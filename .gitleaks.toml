@@ -1,0 +1,15 @@
+# gitleaks config. `gitleaks git .` (the Jenkinsfile's source stage) reads this file from the repo root.
+title = "mnmsw-api-spec"
+
+[extend]
+# Keep every default rule; the allowlist below only removes one known false positive.
+useDefault = true
+
+[allowlist]
+description = "The Jenkins plugin list is meant to be committed"
+# images/jenkins-controller/plugins.txt is a generated list of Jenkins plugin pins (`oic-auth:4.737.vb_3d1a_0e7cf0b_`,
+# 72 lines). The default `generic-api-key` rule sees a plugin NAME with `auth`, `token` or `credentials` in it followed
+# by a random-looking version and reports it as an API key. A line-shape regex was too loose (`token:9f8e7d...` would
+# have been allowed in every file), so the exemption is by path, and the jenkins-image workflow fails unless EVERY
+# line of that file is a plugin pin, so nothing else can be hidden in it.
+paths = ['''^images/jenkins-controller/plugins\.txt$''']

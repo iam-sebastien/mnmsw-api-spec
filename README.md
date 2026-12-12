@@ -53,3 +53,14 @@ Before the build, Gitleaks, Trivy and SonarQube check the source (parameter `SOU
    never touched by the pipeline itself. `UP_TO` stops the delivery earlier: `dev`, `staging`, `zap`, `prod`.
 
 See the roadmap in mnmsw-k8s for the order and the reasons.
+
+## The Jenkins controller image
+
+`images/jenkins-controller` builds the Jenkins controller of the homelab cluster: upstream Jenkins plus every plugin at
+an exact version, installed at build time so a Jenkins start downloads nothing. `.github/workflows/jenkins-image.yaml`
+builds it on every change and, on `main`, pushes `ghcr.io/iam-sebastien/jenkins-controller:<tag>`. The tag is a hash of the
+Dockerfile and `plugins.txt` (`scripts/jenkins-image-tag.sh`), so it is known before the image exists and is never
+overwritten. To change a plugin: `scripts/jenkins-plugin-lock.py > images/jenkins-controller/plugins.txt`, merge here and
+let the workflow publish, then put the new tag in `platform/jenkins/values.yaml` of mnmsw-k8s by pull request and sync
+the `jenkins` Application. `plugins.txt` is exempt from Gitleaks by path (`.gitleaks.toml`), because plugin names such as
+`oic-auth` look like credentials; the workflow fails unless every line is a `name:version` pin.
