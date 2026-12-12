@@ -38,7 +38,7 @@
 // "/" and little else: the baseline here checks response headers and similar, not the API's logic. Following the service's
 // routes (an OpenAPI file and zap-api-scan.py) is the next step. ZAP reaches the service by its Kubernetes Service name over
 // plain HTTP, inside the cluster: it does not test Traefik's TLS (the private CA would also have to be imported into ZAP's
-// Java keystore). A scan with warnings makes the build UNSTABLE (yellow), not failed: it shows in the approval question.
+// Java keystore). ZAP warnings or findings fail the delivery, so no production approval can be reached after a bad scan.
 //
 // THE ZAP IMAGE IS BIG: about 1 GiB compressed on the wire. A pull that size on the nodes' shared HDD is what stalled the
 // control plane before, so the pod only runs on the node labelled lab.internal/zap-ready=true (the image is pulled ONCE,
@@ -380,8 +380,8 @@ spec:
       steps {
         container('zap') {
           script {
-            // Exit codes of zap-baseline.py: 0 clean, 1 at least one FAIL (none is configured, so none can happen yet),
-            // 2 warnings only, 3 the scan itself failed. The reports are copied out of /zap/wrk before the exit.
+            // Exit codes of zap-baseline.py: 0 clean, 1 at least one FAIL, 2 warnings only, 3 the scan itself failed.
+            // The reports are copied out of /zap/wrk before the exit.
             def rc = sh(returnStatus: true, script: '''#!/bin/sh
               zap-baseline.py -t "$STAGING_URL" -m 2 -r zap-report.html -w zap-report.md -J zap-report.json -z "-Xmx1g"
               rc=$?
@@ -389,10 +389,8 @@ spec:
               exit $rc
             ''')
             archiveArtifacts artifacts: 'zap-report.*', allowEmptyArchive: true
-            if (rc == 2) {
-              unstable('ZAP reported warnings: read zap-report.html (a build artifact) before approving.')
-            } else if (rc != 0) {
-              error("The ZAP baseline scan failed with exit code ${rc}.")
+            if (rc != 0) {
+              error("ZAP scan failed with exit code ${rc}. Read zap-report.html (a build artifact) before retrying.")
             }
           }
         }

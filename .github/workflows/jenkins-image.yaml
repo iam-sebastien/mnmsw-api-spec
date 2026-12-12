@@ -3,7 +3,8 @@ name: jenkins-image
 # Builds the Jenkins controller image (upstream jenkins/jenkins + the plugins in plugins.txt, installed at
 # build time) and publishes it to ghcr.io so a Jenkins pod start downloads nothing.
 #   pull request: build only, to prove the Dockerfile and the plugin list install. Nothing is pushed.
-#   push to main / manual run: build and push ghcr.io/iam-sebastien/jenkins-controller:<tag>.
+#   push to main / manual run on main: build and push ghcr.io/iam-sebastien/jenkins-controller:<tag>.
+#   manual run on another branch: build only.
 # <tag> is derived from the build inputs (scripts/jenkins-image-tag.sh), so it is known before the image exists.
 # It is the tag that platform/jenkins/values.yaml in mnmsw-k8s names, and a tag that already exists is never
 # overwritten. Publish here first, then put the tag in that file by pull request there.
@@ -24,15 +25,20 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: jenkins-image-${{ github.ref }}
+  cancel-in-progress: false
+
 env:
   IMAGE: ghcr.io/iam-sebastien/jenkins-controller
 
 jobs:
-  image:
+  verify:
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      packages: write   # GITHUB_TOKEN may push to this repository's own package; nothing else
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
@@ -44,16 +50,73 @@ jobs:
       # look like credentials. So it may hold nothing but `name:version` pins, and any other line fails here.
       - name: plugins.txt holds only plugin pins
         run: |
-          if bad=$(grep -nvE '^[a-z][a-z0-9-]*:[0-9][A-Za-z0-9._-]*$' images/jenkins-controller/plugins.txt); then
+          file=images/jenkins-controller/plugins.txt
+          if [ ! -s "$file" ]; then
+            echo "$file is missing or empty" >&2
+            exit 1
+          fi
+          if bad=$(grep -nvE '^[a-z][a-z0-9-]*:[0-9][A-Za-z0-9._-]*$' "$file"); then
             echo "plugins.txt has lines that are not plugin pins (the file is exempt from Gitleaks):"
             echo "$bad"
             exit 1
+          else
+            rc=$?
+            if [ "$rc" -ne 1 ]; then
+              echo "Could not validate $file (grep exit code $rc)" >&2
+              exit "$rc"
+            fi
+          fi
+
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+
+      - name: Build without publishing
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: images/jenkins-controller
+          push: false
+          tags: ${{ env.IMAGE }}:${{ steps.tag.outputs.tag }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.description=Jenkins controller with plugins baked in
+          provenance: false
+          sbom: false
+
+  publish:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Compute the tag
+        id: tag
+        run: echo "tag=$(./scripts/jenkins-image-tag.sh)" >> "$GITHUB_OUTPUT"
+
+      - name: Validate plugin pins
+        run: |
+          file=images/jenkins-controller/plugins.txt
+          if [ ! -s "$file" ]; then
+            echo "$file is missing or empty" >&2
+            exit 1
+          fi
+          if bad=$(grep -nvE '^[a-z][a-z0-9-]*:[0-9][A-Za-z0-9._-]*$' "$file"); then
+            echo "plugins.txt has lines that are not plugin pins (the file is exempt from Gitleaks):"
+            echo "$bad"
+            exit 1
+          else
+            rc=$?
+            if [ "$rc" -ne 1 ]; then
+              echo "Could not validate $file (grep exit code $rc)" >&2
+              exit "$rc"
+            fi
           fi
 
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
 
       - name: Log in to ghcr.io
-        if: github.event_name != 'pull_request'
         uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with:
           registry: ghcr.io
@@ -64,7 +127,6 @@ jobs:
       # a byte-different copy (new timestamps), and a node that cached the old one would hold another digest.
       - name: Does the tag already exist?
         id: exists
-        if: github.event_name != 'pull_request'
         run: |
           if docker buildx imagetools inspect "$IMAGE:${{ steps.tag.outputs.tag }}" >/dev/null 2>&1; then
             echo "exists=true" >> "$GITHUB_OUTPUT"
@@ -73,12 +135,12 @@ jobs:
             echo "exists=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Build (and push, outside pull requests)
+      - name: Build and publish
         if: steps.exists.outputs.exists != 'true'
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
           context: images/jenkins-controller
-          push: ${{ github.event_name != 'pull_request' }}
+          push: true
           tags: ${{ env.IMAGE }}:${{ steps.tag.outputs.tag }}
           # Links the package to this repository (it appears under the repo's Packages and may use
           # GITHUB_TOKEN to push). A plain single-platform image: no attestation manifests, so the
@@ -94,7 +156,7 @@ jobs:
           {
             echo "### Jenkins controller image"
             echo "- tag: \`${{ steps.tag.outputs.tag }}\`"
-            echo "- event: ${{ github.event_name }} (images are pushed only outside pull requests)"
+            echo "- event: ${{ github.event_name }} (published only from main)"
             echo "- mnmsw-k8s, platform/jenkins/values.yaml, must say \`tag: \"${{ steps.tag.outputs.tag }}\"\` (set it by pull request there, then sync the jenkins Application)"
             echo "- after the first push, make the package public once: GitHub profile, Packages, jenkins-controller, Package settings, Change visibility"
           } >> "$GITHUB_STEP_SUMMARY"

@@ -69,7 +69,7 @@ def _metrics_text():
     lines += [
         "# HELP sample_app_info The running version.",
         "# TYPE sample_app_info gauge",
-        'sample_app_info{version="%s"} 1' % version().replace("\\", "").replace('"', ""),
+        'sample_app_info{version="%s"} 1' % _prometheus_escape(version()),
     ]
     return "\n".join(lines) + "\n"
 
@@ -80,6 +80,10 @@ def _send(start_response, status, body, content_type, head=False, extra=()):
     headers += SECURITY_HEADERS + list(extra)
     start_response(status, headers)
     return [] if head else [data]
+
+
+def _prometheus_escape(value):
+    return value.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
 
 
 def _json(start_response, status, payload, head=False, extra=()):
