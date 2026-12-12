@@ -1,0 +1,83 @@
+name: app-ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    name: test-and-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Validate release version
+        run: python scripts/validate_version.py
+
+      - name: Install test dependencies
+        run: python -m pip install --require-hashes -r requirements-dev.txt
+
+      - name: Test with coverage
+        run: |
+          python -m coverage run --branch --source=app -m unittest discover -s tests -t . -v
+          python -m coverage report
+
+      - name: Prepare SemVer build argument
+        id: version
+        run: echo "value=$(cat VERSION)" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+
+      - name: Build runtime image without publishing
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: false
+          load: true
+          tags: mnmsw-sample-app:ci
+          build-args: |
+            APP_VERSION=ci
+            APP_RELEASE_VERSION=${{ steps.version.outputs.value }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          provenance: false
+          sbom: false
+
+      - name: Smoke test runtime image
+        run: |
+          docker run -d --name mnmsw-sample-app-ci \
+            -p 127.0.0.1:18080:8080 \
+            --health-interval=2s --health-timeout=2s --health-retries=3 --health-start-period=2s \
+            mnmsw-sample-app:ci
+          trap 'docker rm -f mnmsw-sample-app-ci >/dev/null' EXIT
+          test "$(docker inspect --format '{{.Config.User}}' mnmsw-sample-app-ci)" = "10001"
+          ready=false
+          for attempt in $(seq 1 15); do
+            if curl --fail --silent http://127.0.0.1:18080/healthz >/dev/null; then
+              ready=true
+              break
+            fi
+            sleep 1
+          done
+          if [ "$ready" != true ]; then
+            docker logs mnmsw-sample-app-ci
+            exit 1
+          fi
+          curl --fail --silent --show-error http://127.0.0.1:18080/ \
+            | python -c 'import json, sys; assert json.load(sys.stdin)["version"] == "ci"'
+          curl --fail --silent --show-error 'http://127.0.0.1:18080/api/greet?name=Ada' \
+            | python -c 'import json, sys; assert json.load(sys.stdin)["message"] == "Hello, Ada!"'

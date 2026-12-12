@@ -25,25 +25,39 @@ With coverage (what the pipeline hands to SonarQube): `pip install -r requiremen
 ## Image
 
 ```bash
-docker build --build-arg APP_VERSION=local -t mnmsw-sample-app .
+docker build --build-arg APP_VERSION=local --build-arg APP_RELEASE_VERSION="$(cat VERSION)" -t mnmsw-sample-app .
 docker run --rm -p 8080:8080 mnmsw-sample-app
 ```
 
 The base image is pinned by digest and the dependency install checks hashes. The container runs as uid 10001; with a
-read-only root filesystem, mount an `emptyDir` at `/tmp` (gunicorn's heartbeat files).
+read-only root filesystem, mount an `emptyDir` at `/tmp` (gunicorn's heartbeat files). The image includes a
+`/healthz` Docker healthcheck and Gunicorn shutdown/request timeout settings.
+
+## Versioning and changelog
+
+`VERSION` is the canonical SemVer 2.0.0 version for the next release and is validated by the Jenkins test stage.
+Update it according to the change's compatibility impact, and update the `[Unreleased]` section in
+[CHANGELOG.md](./CHANGELOG.md) in the same change. At release time, move those notes under a dated version heading.
+The SemVer is stored as the OCI image's `org.opencontainers.image.version` label; the app's reported `APP_VERSION`
+remains the unique commit/build identifier used by the deployment pipeline.
 
 ## Pipeline
 
 The `Jenkinsfile` is run by Jenkins on the homelab cluster (job `mnmsw-sample-app`, defined in
-[mnmsw-k8s](https://github.com/iam-sebastien/mnmsw-k8s)). Manual for now, one stage more per run (parameter `UP_TO`):
+[mnmsw-k8s](https://github.com/iam-sebastien/mnmsw-k8s)). The source security gates run on every build and cannot be
+disabled by a build parameter. `UP_TO` limits later image and delivery stages; it does not skip tests or source checks.
+The `app-ci` GitHub Actions workflow runs tests, builds the runtime image, and smoke-tests it without publishing on pull
+requests and pushes to `main`.
 
 1. **test**: unit tests with coverage (`coverage.xml` is archived).
 2. **build**: Kaniko builds the Dockerfile and pushes it to the registry in Nexus (`registry.lab.internal`), tagged
-   `<commit>-<build number>`. Without the registry credential it builds and does not push.
-3. **scan**: Trivy scans the pushed image by digest and writes its SBOM (CycloneDX). Report-only for now.
+   `<commit>-<build number>`. If `UP_TO=build`, a missing registry credential permits only a local, non-pushed build.
+   Requesting scan, sign, or delivery without the credential fails.
+3. **scan**: Trivy scans the pushed image by digest, fails on every HIGH/CRITICAL finding (including unfixed findings),
+   and writes its SBOM (CycloneDX).
 4. **sign**: Cosign signs the image and attests the SBOM with a key held as a sealed secret, then verifies both.
 
-Before the build, Gitleaks, Trivy and SonarQube check the source (parameter `SOURCE_CHECKS`).
+Before the build, Gitleaks, Trivy and SonarQube always check the source.
 
 5. **deliver** (`UP_TO=deliver`): hands the signed image to a second job, `mnmsw-sample-app-deliver`, which runs
    `Jenkinsfile.deliver`: it checks the signature again, opens a pull request in mnmsw-k8s that deploys the image digest
@@ -53,6 +67,15 @@ Before the build, Gitleaks, Trivy and SonarQube check the source (parameter `SOU
    never touched by the pipeline itself. `UP_TO` stops the delivery earlier: `dev`, `staging`, `zap`, `prod`.
 
 See the roadmap in mnmsw-k8s for the order and the reasons.
+
+### Production deployment prerequisites
+
+This repository cannot enforce Jenkins controller or cluster policy. Before using it for production, configure Jenkins
+so only trusted, authorized users can change pipeline parameters, replay builds, or modify trusted pipeline code; keep
+production secrets unavailable to untrusted pull-request builds; and protect the deployment repository's production
+branch with required reviews and status checks. Back up the Jenkins controller and its credential configuration, and
+monitor pipeline failures and deployed service health. The delivery job's approval and pull-request flow do not replace
+those controller, branch-protection, backup, and monitoring controls.
 
 ## The Jenkins controller image
 

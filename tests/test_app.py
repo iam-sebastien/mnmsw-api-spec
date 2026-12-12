@@ -99,6 +99,12 @@ class AppTest(unittest.TestCase):
         self.assertIn('sample_app_info{version="9.9"} 1', body)
         self.assertTrue(body.endswith("\n"))
 
+    def test_metrics_escape_version_label(self):
+        with mock.patch.dict(os.environ, {"APP_VERSION": 'release"\\\nnext'}):
+            _, _, body = call("/metrics")
+
+        self.assertIn('sample_app_info{version="release\\"\\\\\\nnext"} 1', body)
+
 
 if __name__ == "__main__":
     unittest.main()

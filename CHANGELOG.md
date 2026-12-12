@@ -1,0 +1,24 @@
+# Changelog
+
+Notable changes to this project are documented here. This changelog follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and release versions follow
+[Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- Add a canonical SemVer version in `VERSION` and expose it in the OCI image metadata.
+- Test changes, build the runtime image, and smoke-test it on pull requests and pushes to `main`.
+- Escape Prometheus label values in the application version metric.
+
+### Changed
+
+- Run source security checks on every Jenkins build and fail closed when scan, signing, or delivery prerequisites are
+  missing.
+- Fail delivery on ZAP warnings or findings.
+
+### Security
+
+- Restrict Jenkins controller image publishing to builds from `main`; pull requests and non-main manual runs only build.
+- Separate read-only verification from the job with package publishing permissions.

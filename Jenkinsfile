@@ -19,26 +19,24 @@
 //               scans staging with OWASP ZAP and waits for an
 //               approval (Jenkinsfile.deliver)
 //
-// The source checks run on EVERY run unless the parameter SOURCE_CHECKS narrows them (none, one tool, or all, which is
-// the default). Gitleaks fails the run on any finding. Trivy and SonarQube are REPORT-ONLY for now, like the image
-// scan, until somebody has read what they say about this code. SonarQube needs its own optional Secret (below).
+// The source checks run on EVERY run and cannot be disabled by a build parameter. Gitleaks fails on any finding.
+// Trivy and SonarQube fail on findings or quality gate failures. SonarQube needs its project-specific Secret (below).
 //
 // MANUAL for now, in steps. The 7 cluster nodes share one HDD, and pulling a big image is what stalled the control
 // plane during the Phase 3 rollout, so each tool image is introduced alone: run UP_TO=test, then build, then scan,
 // then sign, with the control plane calm in between. Each run goes UP TO the stage it names (the scan needs the image
 // the build pushed, so a scan run builds first).
 //
-// Two optional Secrets in the `ci` namespace switch the later stages on, like the Nexus and SonarQube ones in the
-// mnmsw-k8s pipelines (a missing Secret makes a stage say so and skip; it never fails the run):
+// Registry, signing, and Sonar Secrets in the `ci` namespace:
 //   registry-push  a Docker config.json for registry.lab.internal      scripts/seal-registry-push.sh in mnmsw-k8s
-//                  without it the Build stage builds the image but does NOT push it, and Scan and Sign do not run
+//                  required to push; without it UP_TO=build makes a local-only image, while scan/sign/deliver fail
 //   cosign-key     cosign.key + its password + cosign.pub               scripts/seal-cosign-key.sh in mnmsw-k8s
-//   sonarqube-scanner-mnmsw-sample-app   a SonarQube Project Analysis Token for the project `mnmsw-sample-app`
-//                  without it the SonarQube stage says it skipped       scripts/seal-sonarqube-scanner.sh --project mnmsw-sample-app
+//                  required when UP_TO is sign or deliver; otherwise signing fails
+//   sonarqube-scanner-mnmsw-sample-app   a REQUIRED SonarQube Project Analysis Token for the project `mnmsw-sample-app`
+//                  without it the SonarQube stage fails the run       scripts/seal-sonarqube-scanner.sh --project mnmsw-sample-app
 //
-// REPORT-ONLY for now: Trivy exits 0 whatever it finds (TRIVY_EXIT_CODE), because nobody has seen what it says
-// about this image yet. After the first findings are read, set it to 1 (with a .trivyignore for what is accepted),
-// and the scan will fail the run BEFORE the image is signed. An image that is pushed but not signed has not passed.
+// Trivy fails the run on HIGH or CRITICAL findings, including findings that do not yet have a fix. Use a reviewed
+// .trivyignore for a temporary accepted exception. An image that is pushed but not signed has not passed.
 //
 // A signed image here carries a key-based Cosign signature with NO public transparency log: this cluster has no
 // OIDC identity for keyless signing, and the registry is private, so uploading image names to the public log
@@ -63,21 +61,12 @@ def reaches(String stageName) {
   return order[params.UP_TO ?: 'test'] >= order[stageName]
 }
 
-// Which source checks run: SOURCE_CHECKS is all (default), none, or the name of one. A run that Jenkins starts before
-// it knows the parameter gets the default: all.
-def wants(String check) {
-  def chosen = params.SOURCE_CHECKS ?: 'all'
-  return chosen == 'all' || chosen == check
-}
-
 pipeline {
   agent none
 
   parameters {
     choice(name: 'UP_TO', choices: ['test', 'build', 'scan', 'sign', 'deliver'],
            description: 'The last stage to run. Each stage after test starts a pod with its own tool image: run them one at a time the first time, with the control plane calm in between.')
-    choice(name: 'SOURCE_CHECKS', choices: ['all', 'gitleaks', 'trivy', 'sonarqube', 'none'],
-           description: 'Which checks of the source code run before the image is built. Trivy and SonarQube each start a pod with a big image of their own: if the control plane is not calm, run them one at a time.')
   }
 
   options {
@@ -89,16 +78,12 @@ pipeline {
   environment {
     REGISTRY        = 'registry.lab.internal'
     IMAGE_NAME      = 'mnmsw-sample-app'
-    // 0 = report only. 1 = fail the Scan stage when Trivy finds a HIGH or CRITICAL issue that has a fix.
-    TRIVY_EXIT_CODE = '0'
+    // 1 = fail the source and image scans for every HIGH or CRITICAL issue.
+    TRIVY_EXIT_CODE = '1'
   }
 
   stages {
     stage('Source: secrets in the git history (Gitleaks)') {
-      when {
-        beforeAgent true
-        expression { wants('gitleaks') }
-      }
       agent {
         kubernetes {
           yaml '''
@@ -145,10 +130,6 @@ spec:
     }
 
     stage('Source: dependencies, Dockerfile, licences (Trivy)') {
-      when {
-        beforeAgent true
-        expression { wants('trivy') }
-      }
       agent {
         kubernetes {
           yaml '''
@@ -201,7 +182,7 @@ spec:
             trivy --version
             trivy fs --no-progress \
               --scanners vuln,misconfig,license \
-              --severity HIGH,CRITICAL --ignore-unfixed \
+              --severity HIGH,CRITICAL \
               --skip-dirs .git \
               --exit-code "$TRIVY_EXIT_CODE" \
               .
@@ -263,6 +244,7 @@ spec:
           // `coverage xml` is for the SonarQube stage that comes later.
           sh '''
             python --version
+            python scripts/validate_version.py
             pip install --user --require-hashes -r requirements-dev.txt
             python -m coverage run --branch --source=app -m unittest discover -s tests -t . -v
             python -m coverage report
@@ -276,10 +258,6 @@ spec:
     }
 
     stage('Source: static analysis (SonarQube)') {
-      when {
-        beforeAgent true
-        expression { wants('sonarqube') }
-      }
       agent {
         kubernetes {
           yaml '''
@@ -298,7 +276,7 @@ spec:
     - name: sonarqube-scanner
       secret:
         secretName: sonarqube-scanner-mnmsw-sample-app
-        optional: true
+        optional: false
         defaultMode: 0440
   containers:
     - name: jnlp
@@ -336,9 +314,9 @@ spec:
         unstash 'coverage'
         container('sonar') {
           script {
-            // The token is the Secret `sonarqube-scanner-mnmsw-sample-app`, OPTIONAL like the others: until it exists
-            // this stage says it skips. A SonarQube Project Analysis Token is bound to ONE project, which is why this
-            // app has its own and not the one of mnmsw-k8s. No -x in the shebang: the shell would print the token.
+            // The token is the REQUIRED Secret `sonarqube-scanner-mnmsw-sample-app`. A SonarQube Project Analysis Token
+            // is bound to ONE project, which is why this app has its own and not the one of mnmsw-k8s.
+            // No -x in the shebang: the shell would print the token.
             if (sh(returnStatus: true, script: 'test -r /run/sonarqube-scanner/token') == 0) {
               sh '''#!/bin/sh -e
                 SONAR_TOKEN="$(cat /run/sonarqube-scanner/token)"
@@ -346,7 +324,7 @@ spec:
                 sonar-scanner -Dsonar.projectBaseDir="$PWD"
               '''
             } else {
-              echo 'SKIPPED: no Secret ci/sonarqube-scanner-mnmsw-sample-app, so nothing is analysed. See scripts/seal-sonarqube-scanner.sh --project mnmsw-sample-app in mnmsw-k8s.'
+              error('REFUSED: no Secret ci/sonarqube-scanner-mnmsw-sample-app, so the quality gate cannot be evaluated. See scripts/seal-sonarqube-scanner.sh --project mnmsw-sample-app in mnmsw-k8s.')
             }
           }
         }
@@ -410,17 +388,19 @@ spec:
           // The tag says which commit and which run made the image. A rerun of the same commit gets a new tag, so
           // it also works when the Nexus repository does not allow redeploying a tag.
           env.IMAGE_TAG = "${env.GIT_SHA.take(12)}-${env.BUILD_NUMBER}"
+          env.RELEASE_VERSION = readFile('VERSION').trim()
           env.IMAGE_REF = ''
         }
         container('kaniko') {
           script {
-            // The credential is the Secret `registry-push`, a Docker config.json mounted as a file. It is OPTIONAL:
-            // without it the image is built (which proves the Dockerfile) but not pushed.
+            // The credential is the Secret `registry-push`, a Docker config.json mounted as a file. A local-only
+            // build is allowed only when UP_TO stops before the scan stage.
             if (sh(returnStatus: true, script: 'test -r /kaniko/.docker/config.json') == 0) {
               sh '''
                 /kaniko/executor \
                   --context "dir://$PWD" --dockerfile Dockerfile \
                   --build-arg APP_VERSION="$IMAGE_TAG" \
+                  --build-arg APP_RELEASE_VERSION="$RELEASE_VERSION" \
                   --label org.opencontainers.image.revision="$GIT_SHA" \
                   --registry-certificate "$REGISTRY=/etc/lab-ca/ca.crt" \
                   --destination "$REGISTRY/$IMAGE_NAME:$IMAGE_TAG" \
@@ -430,12 +410,15 @@ spec:
               // Later stages use the DIGEST, not the tag: a tag can be moved, a digest cannot.
               env.IMAGE_REF = "${env.REGISTRY}/${env.IMAGE_NAME}@" + readFile('image.digest').trim()
               echo "Pushed ${env.IMAGE_REF} (tag ${env.IMAGE_TAG})"
+            } else if (reaches('scan')) {
+              error('REFUSED: no Secret ci/registry-push; image scanning, signing, and delivery require a pushed image. See scripts/seal-registry-push.sh in mnmsw-k8s.')
             } else {
-              echo 'NOT PUSHED: no Secret ci/registry-push (see scripts/seal-registry-push.sh in mnmsw-k8s). Building only, to prove the Dockerfile; Scan and Sign will not run.'
+              echo 'NOT PUSHED: no Secret ci/registry-push (see scripts/seal-registry-push.sh in mnmsw-k8s). Building locally only because UP_TO stops before scan.'
               sh '''
                 /kaniko/executor \
                   --context "dir://$PWD" --dockerfile Dockerfile \
                   --build-arg APP_VERSION="$IMAGE_TAG" \
+                  --build-arg APP_RELEASE_VERSION="$RELEASE_VERSION" \
                   --label org.opencontainers.image.revision="$GIT_SHA" \
                   --destination "$REGISTRY/$IMAGE_NAME:$IMAGE_TAG" \
                   --no-push
@@ -449,7 +432,7 @@ spec:
     stage('Scan image and make the SBOM (Trivy)') {
       when {
         beforeAgent true
-        expression { reaches('scan') && env.IMAGE_REF }
+        expression { reaches('scan') }
       }
       agent {
         kubernetes {
@@ -508,13 +491,18 @@ spec:
         }
       }
       steps {
+        script {
+          if (!env.IMAGE_REF) {
+            error('REFUSED: image scan requested but the build did not produce a pushed image digest.')
+          }
+        }
         container('trivy') {
           // The image is read straight from the registry (--image-src remote: there is no container runtime here).
           // First the vulnerability report, then the SBOM (CycloneDX) of the same image, which Cosign attests next.
           sh '''
             trivy --version
             trivy image --no-progress --image-src remote \
-              --severity HIGH,CRITICAL --ignore-unfixed \
+              --severity HIGH,CRITICAL \
               --exit-code "$TRIVY_EXIT_CODE" \
               "$IMAGE_REF"
             trivy image --no-progress --image-src remote \
@@ -530,7 +518,7 @@ spec:
     stage('Sign image and attest the SBOM (Cosign)') {
       when {
         beforeAgent true
-        expression { reaches('sign') && env.IMAGE_REF }
+        expression { reaches('sign') }
       }
       agent {
         kubernetes {
@@ -595,10 +583,12 @@ spec:
         unstash 'sbom'
         container('cosign') {
           script {
-            // The key is the Secret `cosign-key`, OPTIONAL: until it exists this stage says it skips
-            // (scripts/seal-cosign-key.sh in mnmsw-k8s). The shebang has no -x: with the shell's trace the key's
+            // The key is the Secret `cosign-key` (scripts/seal-cosign-key.sh in mnmsw-k8s). The shebang has no -x:
+            // with the shell's trace the key's
             // password would be printed.
-            if (sh(returnStatus: true, script: 'test -r /run/cosign-key/cosign.key') == 0) {
+            if (!env.IMAGE_REF) {
+              error('REFUSED: signing requested but the build did not produce a pushed image digest.')
+            } else if (sh(returnStatus: true, script: 'test -r /run/cosign-key/cosign.key && test -r /run/cosign-key/cosign.password && test -r /run/cosign-key/cosign.pub') == 0) {
               sh '''#!/bin/sh -e
                 COSIGN_PASSWORD="$(cat /run/cosign-key/cosign.password)"
                 export COSIGN_PASSWORD
@@ -614,7 +604,7 @@ spec:
                 echo "SIGNED and verified: $IMAGE_REF"
               '''
             } else {
-              echo 'SKIPPED: no Secret ci/cosign-key, so the image is not signed. See scripts/seal-cosign-key.sh in mnmsw-k8s.'
+              error('REFUSED: no complete Secret ci/cosign-key; the image cannot be signed and verified. See scripts/seal-cosign-key.sh in mnmsw-k8s.')
             }
           }
         }
@@ -623,14 +613,19 @@ spec:
 
     // Starts the delivery job and does NOT wait for it: that job spends hours waiting for people (two pull requests and an
     // approval), and this one should not hold an executor for it. The delivery job checks the signature itself, so an image
-    // this run did not sign (no key yet) is refused there, whoever starts it.
+    // this run did not sign is refused here as well.
     stage('Hand over to delivery') {
-      when { expression { reaches('deliver') && env.IMAGE_REF } }
+      when { expression { reaches('deliver') } }
       steps {
-        build job: 'mnmsw-sample-app-deliver', wait: false, parameters: [
-          string(name: 'IMAGE_REF', value: env.IMAGE_REF),
-          string(name: 'IMAGE_TAG', value: env.IMAGE_TAG),
-        ]
+        script {
+          if (!env.IMAGE_REF) {
+            error('REFUSED: delivery requested but the build did not produce a pushed image digest.')
+          }
+          build job: 'mnmsw-sample-app-deliver', wait: false, parameters: [
+            string(name: 'IMAGE_REF', value: env.IMAGE_REF),
+            string(name: 'IMAGE_TAG', value: env.IMAGE_TAG),
+          ]
+        }
       }
     }
   }

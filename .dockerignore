@@ -1,6 +1,17 @@
 .git
 .gitignore
 .dockerignore
+.claude-flow
+.github
+CHANGELOG.md
+Jenkinsfile
+Jenkinsfile.deliver
+VERSION
+images
+scripts
+sonar-project.properties
+.coveragerc
+.gitleaks.toml
 tests
 **/__pycache__
 *.pyc
@@ -8,3 +19,5 @@ tests
 coverage.xml
 requirements-dev.txt
 README.md
+.venv
+dist
