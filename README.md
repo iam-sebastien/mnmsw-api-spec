@@ -43,7 +43,7 @@ remains the unique commit/build identifier used by the deployment pipeline.
 
 ## Pipeline
 
-The `Jenkinsfile` is run by Jenkins on the homelab cluster (job `mnmsw-sample-app`, defined in
+The `Jenkinsfile` is run by Jenkins on the homelab cluster (job `mnmsw-api-spec`, defined in
 [mnmsw-k8s](https://github.com/iam-sebastien/mnmsw-k8s)). The source security gates run on every build and cannot be
 disabled by a build parameter. `UP_TO` limits later image and delivery stages; it does not skip tests or source checks.
 The `app-ci` GitHub Actions workflow runs tests, builds the runtime image, and smoke-tests it without publishing on pull

@@ -1,4 +1,4 @@
-// CI/CD pipeline of mnmsw-sample-app, run by the in-cluster Jenkins as the job `mnmsw-sample-app` (defined as code in
+// CI/CD pipeline of the sample service (image mnmsw-sample-app), run by the in-cluster Jenkins as the job `mnmsw-api-spec` (defined as code in
 // platform/jenkins/values.yaml of https://github.com/iam-sebastien/mnmsw-k8s). It is step 2 of the DevSecOps pipeline
 // in that repository's docs/roadmap.md:
 //

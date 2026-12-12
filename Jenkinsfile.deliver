@@ -1,4 +1,4 @@
-// DELIVERY of mnmsw-sample-app, run by the in-cluster Jenkins as the job `mnmsw-api-spec-deliver` (defined as code in
+// DELIVERY of the sample service (image mnmsw-sample-app), run by the in-cluster Jenkins as the job `mnmsw-api-spec-deliver` (defined as code in
 // platform/jenkins/values.yaml of https://github.com/iam-sebastien/mnmsw-k8s). It starts where the build pipeline
 // (Jenkinsfile) ends: with ONE signed image, named by its digest. Steps 3 and 4 of the DevSecOps order in that
 // repository's docs/roadmap.md.
@@ -17,7 +17,7 @@
 // A second, separate approval (the one in this page) sits between staging and production, after the ZAP report. A build
 // travels dev, then staging, then prod, and each only takes the digest the one before it runs (promote-image.sh enforces it).
 //
-// Started by mnmsw-sample-app with UP_TO=deliver, or by hand ("Build with Parameters") with the IMAGE_REF and IMAGE_TAG of a
+// Started by the job mnmsw-api-spec with UP_TO=deliver, or by hand ("Build with Parameters") with the IMAGE_REF and IMAGE_TAG of a
 // finished build. UP_TO stops it earlier: dev (verify, dev pull request, wait), staging (also staging), zap (also scan), prod
 // (everything).
 //
