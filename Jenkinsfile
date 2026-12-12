@@ -1,4 +1,4 @@
-// CI/CD pipeline of mnmsw-sample-app, run by the in-cluster Jenkins as the job `mnmsw-sample-app` (defined as code in
+// CI/CD pipeline of the sample service (image mnmsw-sample-app), run by the in-cluster Jenkins as the job `mnmsw-api-spec` (defined as code in
 // platform/jenkins/values.yaml of https://github.com/iam-sebastien/mnmsw-k8s). It is step 2 of the DevSecOps pipeline
 // in that repository's docs/roadmap.md:
 //
@@ -14,7 +14,7 @@
 //   Sign        Cosign signs the image, attests the SBOM, and    Cosign                (small)
 //               checks both again
 //   Deliver     with UP_TO=deliver: hands the signed image to     (no pod)
-//               the job mnmsw-sample-app-deliver, which opens
+//               the job mnmsw-api-spec-deliver, which opens
 //               the pull requests for staging and production,
 //               scans staging with OWASP ZAP and waits for an
 //               approval (Jenkinsfile.deliver)
@@ -627,7 +627,7 @@ spec:
     stage('Hand over to delivery') {
       when { expression { reaches('deliver') && env.IMAGE_REF } }
       steps {
-        build job: 'mnmsw-sample-app-deliver', wait: false, parameters: [
+        build job: 'mnmsw-api-spec-deliver', wait: false, parameters: [
           string(name: 'IMAGE_REF', value: env.IMAGE_REF),
           string(name: 'IMAGE_TAG', value: env.IMAGE_TAG),
         ]
