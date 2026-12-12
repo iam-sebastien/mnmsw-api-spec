@@ -43,8 +43,9 @@ remains the unique commit/build identifier used by the deployment pipeline.
 
 ## Pipeline
 
-The `Jenkinsfile` is run by Jenkins on the homelab cluster (job `mnmsw-api-spec`, defined in
-[mnmsw-k8s](https://github.com/iam-sebastien/mnmsw-k8s)). The source security gates run on every build and cannot be
+The `Jenkinsfile` is run by Jenkins on the homelab cluster. The `jenkins/jobs.groovy` file in this repository defines
+the application jobs; a seed job in [mnmsw-k8s](https://github.com/iam-sebastien/mnmsw-k8s) loads those definitions.
+The source security gates run on every build and cannot be
 disabled by a build parameter. `UP_TO` limits later image and delivery stages; it does not skip tests or source checks.
 The `app-ci` GitHub Actions workflow runs tests, builds the runtime image, and smoke-tests it without publishing on pull
 requests and pushes to `main`.
@@ -76,6 +77,12 @@ production secrets unavailable to untrusted pull-request builds; and protect the
 branch with required reviews and status checks. Back up the Jenkins controller and its credential configuration, and
 monitor pipeline failures and deployed service health. The delivery job's approval and pull-request flow do not replace
 those controller, branch-protection, backup, and monitoring controls.
+
+## Jenkins images and jobs
+
+`images/ci-tools` builds the pinned tools image used by this repository's Jenkins pipelines. The
+`ci-tools-image` workflow tests and publishes it to GHCR. Job definitions and seed pipeline live under `jenkins/`;
+the Kubernetes deployment and cluster-specific sealed credentials remain in mnmsw-k8s.
 
 ## The Jenkins controller image
 

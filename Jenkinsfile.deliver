@@ -1,7 +1,6 @@
-// DELIVERY of the sample service (image mnmsw-sample-app), run by the in-cluster Jenkins as the job `mnmsw-api-spec-deliver` (defined as code in
-// platform/jenkins/values.yaml of https://github.com/iam-sebastien/mnmsw-k8s). It starts where the build pipeline
-// (Jenkinsfile) ends: with ONE signed image, named by its digest. Steps 3 and 4 of the DevSecOps order in that
-// repository's docs/roadmap.md.
+// DELIVERY of the sample service. Jenkins provisions this job from jenkins/jobs.groovy using
+// the seed job bootstrapped in platform/jenkins/values.yaml of mnmsw-k8s. It starts where the build pipeline
+// (Jenkinsfile) ends: with ONE signed image, named by its digest.
 //
 //   Verify    Cosign checks the signature and the SBOM attestation again   a pod of its own (cosign)
 //   Dev       a pull request in mnmsw-k8s changes the dev digest;          a pod with the CI tools (git, curl)
@@ -83,7 +82,7 @@ spec:
         allowPrivilegeEscalation: false
         capabilities: { drop: [ALL] }
     - name: tools
-      image: ghcr.io/iam-sebastien/ci-tools:1.34.13-c7807ded6a47
+      image: ghcr.io/iam-sebastien/mnmsw-api-spec-ci-tools:1.34.13-cdd534fbd9f6
       command: ["sleep"]
       args: ["18000"]
       resources:

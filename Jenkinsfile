@@ -1,8 +1,7 @@
-// CI/CD pipeline of the sample service (image mnmsw-sample-app), run by the in-cluster Jenkins as the job `mnmsw-api-spec` (defined as code in
-// platform/jenkins/values.yaml of https://github.com/iam-sebastien/mnmsw-k8s). It is step 2 of the DevSecOps pipeline
-// in that repository's docs/roadmap.md:
+// CI/CD pipeline for the sample service. Jenkins provisions this job from jenkins/jobs.groovy using
+// the seed job bootstrapped in platform/jenkins/values.yaml of mnmsw-k8s.
 //
-//   Source      Gitleaks: secrets anywhere in the git history    ci-tools              (cached on 2 nodes)
+//   Source      Gitleaks: secrets anywhere in the git history    mnmsw-api-spec-ci-tools
 //   Source      Trivy: vulnerable dependencies, misconfigured     Trivy                 (big)
 //               Dockerfile, dependency licences
 //   Test        unit tests with coverage                         python image          (small)
@@ -106,7 +105,7 @@ spec:
         allowPrivilegeEscalation: false
         capabilities: { drop: [ALL] }
     - name: tools
-      image: ghcr.io/iam-sebastien/ci-tools:1.34.13-c7807ded6a47
+      image: ghcr.io/iam-sebastien/mnmsw-api-spec-ci-tools:1.34.13-cdd534fbd9f6
       command: ["sleep"]
       args: ["infinity"]
       resources:
@@ -123,7 +122,7 @@ spec:
         container('tools') {
           // The whole history, not only this commit: a secret removed in a later commit is still in the history. The
           // finding is redacted in the log. Unlike the two scanners below this one FAILS the run: there is no
-          // acceptable secret to leave in a repository. The same image runs the same check on mnmsw-k8s.
+          // acceptable secret to leave in a repository.
           sh 'gitleaks git --verbose --redact --no-banner .'
         }
       }
@@ -177,7 +176,7 @@ spec:
         container('trivy') {
           // vuln: the pinned dependencies with a known fix. misconfig: the Dockerfile. license: the licences of those
           // dependencies. Secrets are Gitleaks' job (the stage before), so the secret scanner is off. This is the same
-          // image and flags as the repository scan in mnmsw-k8s (Jenkinsfile.security), so it is pulled once for both.
+          // image and flags are reused by the later image scan.
           sh '''
             trivy --version
             trivy fs --no-progress \
@@ -324,7 +323,7 @@ spec:
                 sonar-scanner -Dsonar.projectBaseDir="$PWD"
               '''
             } else {
-              error('REFUSED: no Secret ci/sonarqube-scanner-mnmsw-sample-app, so the quality gate cannot be evaluated. See scripts/seal-sonarqube-scanner.sh --project mnmsw-sample-app in mnmsw-k8s.')
+              error('REFUSED: no Secret ci/sonarqube-scanner-mnmsw-sample-app, so the quality gate cannot be evaluated. See the cluster secret-sealing runbook in mnmsw-k8s.')
             }
           }
         }
