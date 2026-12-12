@@ -30,7 +30,8 @@
 // WHO OPENS THE PULL REQUESTS: a GitHub App, `<name>[bot]`, not a personal token. A personal token acts as its owner, the
 // repository's administrator, so no branch protection could tell this pipeline from the owner. The App is not an
 // administrator: it cannot bypass the protection of `main`, and it cannot approve a pull request it opened. The pod trades the
-// App's private key for an installation token that lives one hour (scripts/github-app-token.sh) just before it needs it.
+// App's private key for an installation token that lives one hour (scripts/github-app-token.sh in this repo) just before it
+// needs it.
 //
 // WHAT THE SCAN IS: zap-baseline.py, ZAP's passive scan. It spiders the service and looks at every response; it sends no
 // attacks, so it is safe to run against a shared environment. This service has no links to follow, so the spider sees
@@ -236,7 +237,7 @@ spec:
                 def rc = sh(returnStatus: true, script: '''#!/bin/sh
                   test -r /run/github-app/private-key.pem || { echo "REFUSED: no Secret ci/github-app. See scripts/seal-github-app.sh in mnmsw-k8s."; exit 1; }
                   TOKEN="$PWD/github-token"
-                  ./k8s/scripts/github-app-token.sh --app-dir /run/github-app --out "$TOKEN" || exit 1
+                  ./scripts/github-app-token.sh --app-dir /run/github-app --out "$TOKEN" || exit 1
                   cd k8s
                   ./scripts/promote-image.sh --env dev --digest "$IMAGE_DIGEST" --version "$IMAGE_TAG" --open-pr --token-file "$TOKEN" --build-url "$BUILD_URL" > ../promote.out 2>&1
                   rc=$?
@@ -262,7 +263,10 @@ spec:
             container('tools') {
               sh '''#!/bin/sh
                 if [ -n "$DEV_PR" ]; then
-                  ./k8s/scripts/wait-for-promotion.sh --url "$DEV_URL" --version "$IMAGE_TAG" --timeout-min "$WAIT_MINUTES" --pr "$DEV_PR" --app-dir /run/github-app
+                  ./k8s/scripts/wait-for-promotion.sh \
+                    --url "$DEV_URL" --version "$IMAGE_TAG" --timeout-min "$WAIT_MINUTES" \
+                    --pr "$DEV_PR" --app-dir /run/github-app \
+                    --token-helper "$WORKSPACE/scripts/github-app-token.sh"
                 else
                   ./k8s/scripts/wait-for-promotion.sh --url "$DEV_URL" --version "$IMAGE_TAG" --timeout-min "$WAIT_MINUTES"
                 fi
@@ -290,7 +294,7 @@ spec:
                 def rc = sh(returnStatus: true, script: '''#!/bin/sh
                   test -r /run/github-app/private-key.pem || { echo "REFUSED: no Secret ci/github-app. See scripts/seal-github-app.sh in mnmsw-k8s."; exit 1; }
                   TOKEN="$PWD/github-token"
-                  ./k8s/scripts/github-app-token.sh --app-dir /run/github-app --out "$TOKEN" || exit 1
+                  ./scripts/github-app-token.sh --app-dir /run/github-app --out "$TOKEN" || exit 1
                   cd k8s
                   ./scripts/promote-image.sh --env staging --digest "$IMAGE_DIGEST" --version "$IMAGE_TAG" --open-pr --token-file "$TOKEN" --build-url "$BUILD_URL" > ../promote.out 2>&1
                   rc=$?
@@ -316,7 +320,10 @@ spec:
             container('tools') {
               sh '''#!/bin/sh
                 if [ -n "$STAGING_PR" ]; then
-                  ./k8s/scripts/wait-for-promotion.sh --url "$STAGING_URL" --version "$IMAGE_TAG" --timeout-min "$WAIT_MINUTES" --pr "$STAGING_PR" --app-dir /run/github-app
+                  ./k8s/scripts/wait-for-promotion.sh \
+                    --url "$STAGING_URL" --version "$IMAGE_TAG" --timeout-min "$WAIT_MINUTES" \
+                    --pr "$STAGING_PR" --app-dir /run/github-app \
+                    --token-helper "$WORKSPACE/scripts/github-app-token.sh"
                 else
                   ./k8s/scripts/wait-for-promotion.sh --url "$STAGING_URL" --version "$IMAGE_TAG" --timeout-min "$WAIT_MINUTES"
                 fi
@@ -427,7 +434,7 @@ spec:
                 def rc = sh(returnStatus: true, script: '''#!/bin/sh
                   test -r /run/github-app/private-key.pem || { echo "REFUSED: no Secret ci/github-app. See scripts/seal-github-app.sh in mnmsw-k8s."; exit 1; }
                   TOKEN="$PWD/github-token"
-                  ./k8s/scripts/github-app-token.sh --app-dir /run/github-app --out "$TOKEN" || exit 1
+                  ./scripts/github-app-token.sh --app-dir /run/github-app --out "$TOKEN" || exit 1
                   cd k8s
                   ./scripts/promote-image.sh --env prod --digest "$IMAGE_DIGEST" --version "$IMAGE_TAG" --open-pr --token-file "$TOKEN" --build-url "$BUILD_URL" --note "Approved in the Jenkins job after the ZAP scan of staging." > ../promote.out 2>&1
                   rc=$?
@@ -453,7 +460,10 @@ spec:
             container('tools') {
               sh '''#!/bin/sh
                 if [ -n "$PROD_PR" ]; then
-                  ./k8s/scripts/wait-for-promotion.sh --url "$PROD_URL" --version "$IMAGE_TAG" --timeout-min "$WAIT_MINUTES" --pr "$PROD_PR" --app-dir /run/github-app
+                  ./k8s/scripts/wait-for-promotion.sh \
+                    --url "$PROD_URL" --version "$IMAGE_TAG" --timeout-min "$WAIT_MINUTES" \
+                    --pr "$PROD_PR" --app-dir /run/github-app \
+                    --token-helper "$WORKSPACE/scripts/github-app-token.sh"
                 else
                   ./k8s/scripts/wait-for-promotion.sh --url "$PROD_URL" --version "$IMAGE_TAG" --timeout-min "$WAIT_MINUTES"
                 fi
