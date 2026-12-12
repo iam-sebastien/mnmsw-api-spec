@@ -265,8 +265,7 @@ spec:
                 if [ -n "$DEV_PR" ]; then
                   ./k8s/scripts/wait-for-promotion.sh \
                     --url "$DEV_URL" --version "$IMAGE_TAG" --timeout-min "$WAIT_MINUTES" \
-                    --pr "$DEV_PR" --app-dir /run/github-app \
-                    --token-helper "$WORKSPACE/scripts/github-app-token.sh"
+                    --pr "$DEV_PR" --app-dir /run/github-app
                 else
                   ./k8s/scripts/wait-for-promotion.sh --url "$DEV_URL" --version "$IMAGE_TAG" --timeout-min "$WAIT_MINUTES"
                 fi
@@ -322,8 +321,7 @@ spec:
                 if [ -n "$STAGING_PR" ]; then
                   ./k8s/scripts/wait-for-promotion.sh \
                     --url "$STAGING_URL" --version "$IMAGE_TAG" --timeout-min "$WAIT_MINUTES" \
-                    --pr "$STAGING_PR" --app-dir /run/github-app \
-                    --token-helper "$WORKSPACE/scripts/github-app-token.sh"
+                    --pr "$STAGING_PR" --app-dir /run/github-app
                 else
                   ./k8s/scripts/wait-for-promotion.sh --url "$STAGING_URL" --version "$IMAGE_TAG" --timeout-min "$WAIT_MINUTES"
                 fi
@@ -462,8 +460,7 @@ spec:
                 if [ -n "$PROD_PR" ]; then
                   ./k8s/scripts/wait-for-promotion.sh \
                     --url "$PROD_URL" --version "$IMAGE_TAG" --timeout-min "$WAIT_MINUTES" \
-                    --pr "$PROD_PR" --app-dir /run/github-app \
-                    --token-helper "$WORKSPACE/scripts/github-app-token.sh"
+                    --pr "$PROD_PR" --app-dir /run/github-app
                 else
                   ./k8s/scripts/wait-for-promotion.sh --url "$PROD_URL" --version "$IMAGE_TAG" --timeout-min "$WAIT_MINUTES"
                 fi

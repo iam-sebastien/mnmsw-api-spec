@@ -66,8 +66,8 @@ Before the build, Gitleaks, Trivy and SonarQube always check the source.
    scans staging with OWASP ZAP, waits for a person to approve in Jenkins, then opens the pull request for production
    (which only takes the digest staging runs). Merging those pull requests is what deploys (Argo CD), so the cluster is
    never touched by the pipeline itself. `UP_TO` stops the delivery earlier: `dev`, `staging`, `zap`, `prod`.
-   The GitHub App token helper is maintained in this repository (`scripts/github-app-token.sh`) and passed to the GitOps
-   wait script so it can refresh credentials during long promotion waits.
+   The GitHub App token helper is maintained in this repository (`scripts/github-app-token.sh`) and used by the GitOps wait
+   script to refresh credentials during long promotion waits.
 
 See the roadmap in mnmsw-k8s for the order and the reasons.
 
