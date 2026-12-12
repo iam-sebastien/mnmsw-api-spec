@@ -1,0 +1,96 @@
+name: ci-tools-image
+
+on:
+  pull_request:
+    paths:
+      - images/ci-tools/**
+      - scripts/ci-tools-image-tag.sh
+      - Jenkinsfile
+      - Jenkinsfile.deliver
+      - .github/workflows/ci-tools-image.yaml
+  push:
+    branches: [main]
+    paths:
+      - images/ci-tools/**
+      - scripts/ci-tools-image-tag.sh
+      - .github/workflows/ci-tools-image.yaml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/iam-sebastien/mnmsw-api-spec-ci-tools
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Compute tag and verify pipeline references
+        id: tag
+        run: |
+          tag="$(./scripts/ci-tools-image-tag.sh)"
+          for pipeline in Jenkinsfile Jenkinsfile.deliver; do
+            grep -qF "$IMAGE:$tag" "$pipeline" || {
+              echo "$pipeline must use $IMAGE:$tag" >&2
+              exit 1
+            }
+          done
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+
+      - name: Log in to ghcr.io
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Check whether the immutable tag already exists
+        id: exists
+        if: github.event_name != 'pull_request'
+        run: |
+          if docker buildx imagetools inspect "$IMAGE:${{ steps.tag.outputs.tag }}" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build
+        if: steps.exists.outputs.exists != 'true'
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: images/ci-tools
+          load: true
+          tags: ${{ env.IMAGE }}:${{ steps.tag.outputs.tag }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.description=Pinned tools for the mnmsw-api-spec Jenkins pipelines
+          provenance: false
+          sbom: false
+
+      - name: Smoke-test the tools image
+        if: steps.exists.outputs.exists != 'true'
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp \
+            "${IMAGE}:${{ steps.tag.outputs.tag }}" \
+            bash -euo pipefail -c '
+              kubectl version --client
+              helm version --short
+              kubeconform -v
+              gitleaks version
+              ruby -v
+              git --version
+              curl --version
+            '
+
+      - name: Push
+        if: github.event_name != 'pull_request' && steps.exists.outputs.exists != 'true'
+        run: docker push "$IMAGE:${{ steps.tag.outputs.tag }}"

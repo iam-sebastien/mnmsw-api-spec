@@ -43,8 +43,9 @@ remains the unique commit/build identifier used by the deployment pipeline.
 
 ## Pipeline
 
-The `Jenkinsfile` is run by Jenkins on the homelab cluster (job `mnmsw-api-spec`, defined in
-[mnmsw-k8s](https://github.com/iam-sebastien/mnmsw-k8s)). The source security gates run on every build and cannot be
+The `Jenkinsfile` is run by Jenkins on the homelab cluster. The `jenkins/jobs.groovy` file in this repository defines
+the application jobs; a seed job in [mnmsw-k8s](https://github.com/iam-sebastien/mnmsw-k8s) loads those definitions.
+The source security gates run on every build and cannot be
 disabled by a build parameter. `UP_TO` limits later image and delivery stages; it does not skip tests or source checks.
 The `app-ci` GitHub Actions workflow runs tests, builds the runtime image, and smoke-tests it without publishing on pull
 requests and pushes to `main`.
@@ -65,6 +66,8 @@ Before the build, Gitleaks, Trivy and SonarQube always check the source.
    scans staging with OWASP ZAP, waits for a person to approve in Jenkins, then opens the pull request for production
    (which only takes the digest staging runs). Merging those pull requests is what deploys (Argo CD), so the cluster is
    never touched by the pipeline itself. `UP_TO` stops the delivery earlier: `dev`, `staging`, `zap`, `prod`.
+   The GitHub App token helper is maintained in this repository (`scripts/github-app-token.sh`) and used by the GitOps wait
+   script to refresh credentials during long promotion waits.
 
 See the roadmap in mnmsw-k8s for the order and the reasons.
 
@@ -76,6 +79,12 @@ production secrets unavailable to untrusted pull-request builds; and protect the
 branch with required reviews and status checks. Back up the Jenkins controller and its credential configuration, and
 monitor pipeline failures and deployed service health. The delivery job's approval and pull-request flow do not replace
 those controller, branch-protection, backup, and monitoring controls.
+
+## Jenkins images and jobs
+
+`images/ci-tools` builds the pinned tools image used by this repository's Jenkins pipelines. The
+`ci-tools-image` workflow tests and publishes it to GHCR. Job definitions and seed pipeline live under `jenkins/`;
+the Kubernetes deployment and cluster-specific sealed credentials remain in mnmsw-k8s.
 
 ## The Jenkins controller image
 
