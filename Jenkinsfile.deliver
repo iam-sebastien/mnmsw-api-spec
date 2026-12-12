@@ -1,4 +1,4 @@
-// DELIVERY of mnmsw-sample-app, run by the in-cluster Jenkins as the job `mnmsw-sample-app-deliver` (defined as code in
+// DELIVERY of mnmsw-sample-app, run by the in-cluster Jenkins as the job `mnmsw-api-spec-deliver` (defined as code in
 // platform/jenkins/values.yaml of https://github.com/iam-sebastien/mnmsw-k8s). It starts where the build pipeline
 // (Jenkinsfile) ends: with ONE signed image, named by its digest. Steps 3 and 4 of the DevSecOps order in that
 // repository's docs/roadmap.md.

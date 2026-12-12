@@ -59,7 +59,7 @@ requests and pushes to `main`.
 
 Before the build, Gitleaks, Trivy and SonarQube always check the source.
 
-5. **deliver** (`UP_TO=deliver`): hands the signed image to a second job, `mnmsw-sample-app-deliver`, which runs
+5. **deliver** (`UP_TO=deliver`): hands the signed image to a second job, `mnmsw-api-spec-deliver`, which runs
    `Jenkinsfile.deliver`: it checks the signature again, opens a pull request in mnmsw-k8s that deploys the image digest
    to dev, waits until dev answers with the new version, does the same for staging (which only takes the digest dev runs),
    scans staging with OWASP ZAP, waits for a person to approve in Jenkins, then opens the pull request for production
