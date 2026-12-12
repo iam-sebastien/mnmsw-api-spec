@@ -1,4 +1,4 @@
-# mnmsw-sample-app
+# mnmsw-api-spec
 
 A small HTTP service whose job is to be **built, scanned, signed and deployed** by the homelab's CI/CD pipeline
 (Jenkins on the [mnmsw-k8s](https://github.com/iam-sebastien/mnmsw-k8s) cluster). The service itself is deliberately
