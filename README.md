@@ -76,7 +76,8 @@ See the roadmap in mnmsw-k8s for the order and the reasons.
 This repository cannot enforce Jenkins controller or cluster policy. Before using it for production, configure Jenkins
 so only trusted, authorized users can change pipeline parameters, replay builds, or modify trusted pipeline code; keep
 production secrets unavailable to untrusted pull-request builds; and protect the deployment repository's production
-branch with required reviews and status checks. Back up the Jenkins controller and its credential configuration, and
+branch with required reviews and status checks. Keep the Job DSL sandbox enabled and run the seed job as a dedicated,
+non-admin Jenkins identity. Back up the Jenkins controller and its credential configuration, and
 monitor pipeline failures and deployed service health. The delivery job's approval and pull-request flow do not replace
 those controller, branch-protection, backup, and monitoring controls.
 
