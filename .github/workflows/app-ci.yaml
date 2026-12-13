@@ -48,7 +48,7 @@ jobs:
           platforms: linux/amd64
           push: false
           load: true
-          tags: mnmsw-sample-app:ci
+          tags: mnmsw-api-spec:ci
           build-args: |
             APP_VERSION=ci
             APP_RELEASE_VERSION=${{ steps.version.outputs.value }}
@@ -59,12 +59,12 @@ jobs:
 
       - name: Smoke test runtime image
         run: |
-          docker run -d --name mnmsw-sample-app-ci \
+          docker run -d --name mnmsw-api-spec-ci \
             -p 127.0.0.1:18080:8080 \
             --health-interval=2s --health-timeout=2s --health-retries=3 --health-start-period=2s \
-            mnmsw-sample-app:ci
-          trap 'docker rm -f mnmsw-sample-app-ci >/dev/null' EXIT
-          test "$(docker inspect --format '{{.Config.User}}' mnmsw-sample-app-ci)" = "10001"
+            mnmsw-api-spec:ci
+          trap 'docker rm -f mnmsw-api-spec-ci >/dev/null' EXIT
+          test "$(docker inspect --format '{{.Config.User}}' mnmsw-api-spec-ci)" = "10001"
           ready=false
           for attempt in $(seq 1 15); do
             if curl --fail --silent http://127.0.0.1:18080/healthz >/dev/null; then
@@ -74,7 +74,7 @@ jobs:
             sleep 1
           done
           if [ "$ready" != true ]; then
-            docker logs mnmsw-sample-app-ci
+            docker logs mnmsw-api-spec-ci
             exit 1
           fi
           curl --fail --silent --show-error http://127.0.0.1:18080/ \

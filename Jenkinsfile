@@ -31,8 +31,8 @@
 //                  required to push; without it UP_TO=build makes a local-only image, while scan/sign/deliver fail
 //   cosign-key     cosign.key + its password + cosign.pub               scripts/seal-cosign-key.sh in mnmsw-k8s
 //                  required when UP_TO is sign or deliver; otherwise signing fails
-//   sonarqube-scanner-mnmsw-sample-app   a REQUIRED SonarQube Project Analysis Token for the project `mnmsw-sample-app`
-//                  without it the SonarQube stage fails the run       scripts/seal-sonarqube-scanner.sh --project mnmsw-sample-app
+//   sonarqube-scanner-mnmsw-api-spec   a REQUIRED SonarQube Project Analysis Token for the project `mnmsw-api-spec`
+//                  without it the SonarQube stage fails the run       scripts/seal-sonarqube-scanner.sh --project mnmsw-api-spec
 //
 // Trivy fails the run on HIGH or CRITICAL findings, including findings that do not yet have a fix. Use a reviewed
 // .trivyignore for a temporary accepted exception. An image that is pushed but not signed has not passed.
@@ -76,7 +76,7 @@ pipeline {
 
   environment {
     REGISTRY        = 'registry.lab.internal'
-    IMAGE_NAME      = 'mnmsw-sample-app'
+    IMAGE_NAME      = 'mnmsw-api-spec'
     // 1 = fail the source and image scans for every HIGH or CRITICAL issue.
     TRIVY_EXIT_CODE = '1'
   }
@@ -275,7 +275,7 @@ spec:
       emptyDir: {}
     - name: sonarqube-scanner
       secret:
-        secretName: sonarqube-scanner-mnmsw-sample-app
+        secretName: sonarqube-scanner-mnmsw-api-spec
         optional: false
         defaultMode: 0440
   containers:
@@ -309,13 +309,13 @@ spec:
         }
       }
       steps {
-        echo 'SAST: SonarQube analyzes the service source using the unit-test coverage report and submits results for mnmsw-sample-app.'
+        echo 'SAST: SonarQube analyzes the service source using the unit-test coverage report and submits results for mnmsw-api-spec.'
         checkout scm
         // The coverage report the Test stage wrote (a different pod, so it was stashed there).
         unstash 'coverage'
         container('sonar') {
           script {
-            // The token is the REQUIRED Secret `sonarqube-scanner-mnmsw-sample-app`. A SonarQube Project Analysis Token
+            // The token is the REQUIRED Secret `sonarqube-scanner-mnmsw-api-spec`. A SonarQube Project Analysis Token
             // is bound to ONE project, which is why this app has its own and not the one of mnmsw-k8s.
             // No -x in the shebang: the shell would print the token.
             if (sh(returnStatus: true, script: 'test -r /run/sonarqube-scanner/token') == 0) {
@@ -325,7 +325,7 @@ spec:
                 sonar-scanner -Dsonar.projectBaseDir="$PWD"
               '''
             } else {
-              error('REFUSED: no Secret ci/sonarqube-scanner-mnmsw-sample-app, so the quality gate cannot be evaluated. See the cluster secret-sealing runbook in mnmsw-k8s.')
+              error('REFUSED: no Secret ci/sonarqube-scanner-mnmsw-api-spec, so the quality gate cannot be evaluated. See the cluster secret-sealing runbook in mnmsw-k8s.')
             }
           }
         }

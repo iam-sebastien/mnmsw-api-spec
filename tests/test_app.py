@@ -29,7 +29,7 @@ class AppTest(unittest.TestCase):
         with mock.patch.dict(os.environ, {"APP_VERSION": "1.2.3"}):
             status, _, body = call("/")
         self.assertEqual(status, "200 OK")
-        self.assertEqual(json.loads(body), {"service": "mnmsw-sample-app", "version": "1.2.3"})
+        self.assertEqual(json.loads(body), {"service": "mnmsw-api-spec", "version": "1.2.3"})
 
     def test_version_defaults_to_dev(self):
         with mock.patch.dict(os.environ, clear=True):

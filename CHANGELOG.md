@@ -18,6 +18,8 @@ Notable changes to this project are documented here. This changelog follows
 - Run source security checks on every Jenkins build and fail closed when scan, signing, or delivery prerequisites are
   missing.
 - Fail delivery on ZAP warnings or findings.
+- Rename the service from `mnmsw-sample-app` to `mnmsw-api-spec`: the image name, the `service` field of the HTTP
+  response, the Kubernetes Service address and the SonarQube project key. Nothing had been published under the old name.
 
 ### Security
 
