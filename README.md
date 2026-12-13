@@ -51,12 +51,12 @@ the application jobs; a seed job in [mnmsw-k8s](https://github.com/iam-sebastien
 The Jenkins application jobs are intentionally manual while the cluster's shared disk is being managed; they have no SCM
 trigger. The `app-ci` GitHub Actions workflow is the automatic pull-request gate: it runs Gitleaks, Trivy dependency/build
 checks, builds and scans the runtime image, and smoke-tests it without publishing. A weekly scheduled run repeats those
-checks against the current base image and dependencies. `UP_TO` limits later Jenkins image and delivery stages; it does not
+checks against the current base image and dependencies. `UP_TO` limits later Jenkins build, scan and signing stages; it does not
 skip tests or source checks.
 
 ### End-to-end flow
 
-The diagram below shows the two paths through the project: GitHub Actions provides the
+The diagram below shows this repository's CI boundary: GitHub Actions provides the
 automatic pull-request and scheduled checks, while Jenkins performs the manually
 controlled signed release. Jenkins never changes the cluster directly; it proposes
 GitOps pull requests, Argo CD applies merged changes, and Kyverno verifies the image
@@ -71,30 +71,30 @@ be reviewed and updated alongside the pipeline.
 2. **build**: Kaniko builds the Dockerfile and pushes it to the registry in Nexus (`registry.lab.internal`), tagged
    `<VERSION>-<12-hex-commit>-<build number>`. If `UP_TO=build`, a missing registry credential permits only a local,
    non-pushed build.
-   Requesting scan, sign, or delivery without the credential fails.
-3. **scan**: Trivy scans the pushed image by digest, fails on every HIGH/CRITICAL finding (including unfixed findings),
+   A pushed build archives `image-ref.txt` and `image-tag.txt`; these are the immutable artifact coordinates for every
+   later run. Requesting scan, sign, or delivery without the credential fails.
+3. **scan**: Run again with the archived `IMAGE_REF` and `IMAGE_TAG`; Trivy scans that exact pushed image by digest,
+   never rebuilding it. It fails on every HIGH/CRITICAL finding (including unfixed findings),
    and writes its SBOM (CycloneDX).
-4. **sign**: Cosign signs the image and attests the SBOM with a key held as a sealed secret, then verifies both.
+4. **sign**: Run with the same `IMAGE_REF` and `IMAGE_TAG`; Cosign signs that exact image and attests the SBOM with a key
+   held as a sealed secret, then verifies both. A later `deliver` run only verifies the existing signature.
 
 Before the build, Gitleaks, Trivy and SonarQube always check the source.
 
-5. **deliver** (`UP_TO=deliver`): hands the signed image to a second job, `mnmsw-api-spec-deliver`, which runs
-   `Jenkinsfile.deliver`: it checks the signature again, opens a pull request in mnmsw-k8s that deploys the image digest
-   to dev, waits until dev answers with the new version, does the same for staging (which only takes the digest dev runs),
-    scans the documented routes in staging with OWASP ZAP using `openapi.yaml`, waits for a person to approve in Jenkins, then opens the pull request for production
-   (which only takes the digest staging runs). Merging those pull requests is what deploys (Argo CD), so the cluster is
-   never touched by the pipeline itself. `UP_TO` stops the delivery earlier: `dev`, `staging`, `zap`, `prod`.
-   The GitHub App token helper is maintained in this repository (`scripts/github-app-token.sh`) and used by the GitOps wait
-   script to refresh credentials during long promotion waits.
+5. **handoff**: the CI contract is the signed image digest, image tag, CycloneDX SBOM,
+   scan reports, test results and Cosign verification evidence. A separate CD repository
+   will consume this contract for environment promotion and deployment. The existing
+   `Jenkinsfile.deliver` path is a transition-era implementation and is intentionally
+   outside the target CI diagram; it will be retired when the CD pipeline is ready.
 
-See the roadmap in mnmsw-k8s for the order and the reasons.
+The future CD repository owns environment promotion, deployment order, Argo CD and
+cluster admission. This repository owns the CI artifact contract only.
 
 The operator procedure for releases, rollbacks, stuck promotions, and key rotation is
 [`docs/runbooks/production-release.md`](docs/runbooks/production-release.md).
 
-The delivery job verifies the Cosign signature before opening each promotion pull request. The `mnmsw-k8s` Kyverno
-`ImageValidatingPolicy` repeats that verification at admission for the three application namespaces, so a later GitOps
-change cannot deploy an unsigned `mnmsw-api-spec` digest.
+The signed digest and Cosign evidence are handed to the CD system, which is responsible
+for verifying the signature again before deployment and enforcing admission policy.
 
 ### Production deployment prerequisites
 
