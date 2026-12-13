@@ -58,11 +58,23 @@ skip tests or source checks.
 
 The diagram below shows this repository's CI boundary: GitHub Actions provides the
 automatic pull-request and scheduled checks, while Jenkins performs the manually
+controlled build, security gates, SBOM generation and Cosign signing. The output is a
+verified, immutable image digest and evidence bundle for the separate CD repository.
+Environment deployment, promotion, Argo CD and admission belong to that CD system and
+are intentionally not shown here.
 controlled signed release. Jenkins never changes the cluster directly; it proposes
 GitOps pull requests, Argo CD applies merged changes, and Kyverno verifies the image
 signature at admission.
 
 ![mnmsw-api-spec production CI/CD flow](docs/ci-cd-flow.svg)
+
+The diagram shows the developer push, pull-request validation, Jenkins CI build,
+security gates, signed artifact contract and handoff to the separate CD repository.
+
+![mnmsw-api-spec CI/CD flow](docs/ci-cd-flow.svg)
+
+The broader flow is retained below as a companion reference while the CD repository is
+being separated from this CI repository.
 
 The source for this diagram is [`docs/ci-cd-flow.svg`](docs/ci-cd-flow.svg), so it can
 be reviewed and updated alongside the pipeline.
