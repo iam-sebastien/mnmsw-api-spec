@@ -7,7 +7,7 @@
 //             when a person merges it, Argo CD deploys; this job waits
 //             until the service answers with the new version
 //   Staging   the same, for staging: it only takes the digest dev runs
-//   ZAP       OWASP ZAP baseline scan of the service in staging            a pod with ZAP, on ONE labelled node
+//   DAST      OWASP ZAP baseline scan of the service in staging            a pod with ZAP, on ONE labelled node
 //   Approve   a person approves in THIS page (the job pauses, no pod)
 //   Prod      a pull request changes the production digest; same wait
 //
@@ -332,7 +332,7 @@ spec:
       }
     }
 
-    stage('OWASP ZAP baseline scan of staging') {
+    stage('DAST | OWASP ZAP baseline scan of staging') {
       when {
         beforeAgent true
         expression { reaches('zap') }
@@ -382,6 +382,7 @@ spec:
         }
       }
       steps {
+        echo 'DAST: ZAP passively crawls the staging service and checks its responses. Review the reports; any non-zero scan result blocks production approval.'
         container('zap') {
           script {
             // Exit codes of zap-baseline.py: 0 clean, 1 at least one FAIL, 2 warnings only, 3 the scan itself failed.
