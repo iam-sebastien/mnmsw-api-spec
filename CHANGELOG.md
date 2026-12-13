@@ -16,6 +16,9 @@ Notable changes to this project are documented here. This changelog follows
 
 ### Changed
 
+- Send `Permissions-Policy` and the three cross-origin isolation headers (`Cross-Origin-Resource-Policy`,
+  `Cross-Origin-Opener-Policy`, `Cross-Origin-Embedder-Policy`) with every response. The OWASP ZAP baseline scan in the
+  delivery pipeline warns about each of them when they are missing, and a warning stops the delivery before production.
 - Run source security checks on every Jenkins build and fail closed when scan, signing, or delivery prerequisites are
   missing.
 - Use Jenkins' global SonarQube installation and project-scoped credential for analysis and quality-gate enforcement.
