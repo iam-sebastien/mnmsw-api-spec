@@ -616,15 +616,20 @@ spec:
         unstash 'sbom'
         container('cosign') {
           script {
-            // The key is the Secret `cosign-key` (scripts/seal-cosign-key.sh in mnmsw-k8s). The shebang has no -x:
-            // with the shell's trace the key's
-            // password would be printed.
+            // The key is the Secret `cosign-key` (scripts/seal-cosign-key.sh in mnmsw-k8s). Jenkins runs a script with
+            // `sh -xe`, and the shell's trace would print the key's password, so the script turns the trace off while it
+            // reads the password. It has no `#!` line on purpose: the cosign image has no /bin/sh (a `#!/bin/sh` script
+            // stopped with "script.sh.copy: not found"), only the `sh` that is found through PATH.
             if (!env.IMAGE_REF) {
               error('REFUSED: signing requested but the build did not produce a pushed image digest.')
             } else if (sh(returnStatus: true, script: 'test -r /run/cosign-key/cosign.key && test -r /run/cosign-key/cosign.password && test -r /run/cosign-key/cosign.pub') == 0) {
-              sh '''#!/bin/sh -e
-                COSIGN_PASSWORD="$(cat /run/cosign-key/cosign.password)"
+              sh '''
+                set +x
+                # `read` is built into the shell (the image may have no `cat`). The second test keeps a password file
+                # without a final newline from counting as a failure under -e.
+                IFS= read -r COSIGN_PASSWORD < /run/cosign-key/cosign.password || [ -n "$COSIGN_PASSWORD" ]
                 export COSIGN_PASSWORD
+                set -x
                 # Key-based signing without any Sigstore service: no signing config, no transparency log, the old
                 # signature format (see the header). All three flags are deprecated and still work in v3.
                 OFFLINE="--use-signing-config=false --tlog-upload=false --new-bundle-format=false"

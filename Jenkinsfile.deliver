@@ -215,7 +215,9 @@ spec:
       steps {
         container('cosign') {
           // The build job may have skipped signing (no key yet): an image that is not signed does not get delivered.
-          sh '''#!/bin/sh -e
+          // No `#!` line: the cosign image has no /bin/sh, only the `sh` that is found through PATH. Jenkins runs the
+          // script with `sh -xe`, and nothing here is secret (the public key, the registry login's file name).
+          sh '''
             test -r /run/cosign-key/cosign.pub || { echo "REFUSED: no public key (Secret ci/cosign-key), so the signature cannot be checked. See scripts/seal-cosign-key.sh in mnmsw-k8s."; exit 1; }
             test -r /run/registry-push/config.json || { echo "REFUSED: no Secret ci/registry-push, so the image cannot be read from the registry. See scripts/seal-registry-push.sh in mnmsw-k8s."; exit 1; }
             cosign verify --key /run/cosign-key/cosign.pub --insecure-ignore-tlog=true "$IMAGE_REF" > /dev/null

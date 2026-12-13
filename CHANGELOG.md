@@ -28,6 +28,9 @@ Notable changes to this project are documented here. This changelog follows
 
 ### Fixed
 
+- Sign and verify the image in the Cosign container. The first signing run stopped with `script.sh.copy: not found`
+  because the scripts began with `#!/bin/sh`, and that image has no `/bin/sh`. The scripts now run with the `sh` that is
+  found through PATH, and the signing script turns the shell trace off while it reads the key's password.
 - Make the image scan pass without lowering the bar. The first full run failed on 56 HIGH findings (19 CVEs). The 8 that
   have a fix are fixed: the image now applies Debian's published security updates (OpenSSL, glibc, zstd) and no longer
   ships pip, setuptools and wheel (the bundled msgpack, urllib3 and setuptools). The 11 that Debian has not fixed yet
