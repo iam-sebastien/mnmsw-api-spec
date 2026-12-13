@@ -19,20 +19,21 @@
 //               approval (Jenkinsfile.deliver)
 //
 // The source checks run on EVERY run and cannot be disabled by a build parameter. Gitleaks fails on any finding.
-// Trivy and SonarQube fail on findings or quality gate failures. SonarQube needs its project-specific Secret (below).
+// Trivy and SonarQube fail on findings or quality gate failures. SonarQube uses the Jenkins global installation
+// `SonarQube` and the Global Secret Text credential `sonarqube-mnmsw-sample-app`.
 //
 // MANUAL for now, in steps. The 7 cluster nodes share one HDD, and pulling a big image is what stalled the control
 // plane during the Phase 3 rollout, so each tool image is introduced alone: run UP_TO=test, then build, then scan,
 // then sign, with the control plane calm in between. Each run goes UP TO the stage it names (the scan needs the image
 // the build pushed, so a scan run builds first).
 //
-// Registry, signing, and Sonar Secrets in the `ci` namespace:
+// Registry and signing Secrets in the `ci` namespace:
 //   registry-push  a Docker config.json for registry.lab.internal      scripts/seal-registry-push.sh in mnmsw-k8s
 //                  required to push; without it UP_TO=build makes a local-only image, while scan/sign/deliver fail
 //   cosign-key     cosign.key + its password + cosign.pub               scripts/seal-cosign-key.sh in mnmsw-k8s
 //                  required when UP_TO is sign or deliver; otherwise signing fails
-//   sonarqube-scanner-mnmsw-api-spec   a REQUIRED SonarQube Project Analysis Token for the project `mnmsw-api-spec`
-//                  without it the SonarQube stage fails the run       scripts/seal-sonarqube-scanner.sh --project mnmsw-api-spec
+// SonarQube uses the Jenkins Global credential `sonarqube-mnmsw-sample-app`, a Project Analysis Token for
+// `mnmsw-api-spec`, selected by the Jenkins global installation named `SonarQube`.
 //
 // Trivy fails the run on HIGH or CRITICAL findings, including findings that do not yet have a fix. Use a reviewed
 // .trivyignore for a temporary accepted exception. An image that is pushed but not signed has not passed.
@@ -273,11 +274,6 @@ spec:
   volumes:
     - name: tmp
       emptyDir: {}
-    - name: sonarqube-scanner
-      secret:
-        secretName: sonarqube-scanner-mnmsw-api-spec
-        optional: false
-        defaultMode: 0440
   containers:
     - name: jnlp
       image: docker.io/jenkins/inbound-agent:3396.ve02b_5cde31b_2-5-jdk25
@@ -294,7 +290,6 @@ spec:
       env:
         - { name: HOME, value: /tmp }
         - { name: SONAR_USER_HOME, value: /tmp/.sonar }
-        - { name: SONAR_HOST_URL, value: "http://sonarqube-sonarqube.sonarqube.svc.cluster.local:9000" }
         - { name: SONAR_SCANNER_JAVA_OPTS, value: "-Xmx1g" }
       resources:
         requests: { cpu: 250m, memory: 768Mi }
@@ -304,29 +299,17 @@ spec:
         capabilities: { drop: [ALL] }
       volumeMounts:
         - { name: tmp, mountPath: /tmp }
-        - { name: sonarqube-scanner, mountPath: /run/sonarqube-scanner, readOnly: true }
 '''
         }
       }
       steps {
-        echo 'SAST: SonarQube analyzes the service source using the unit-test coverage report and submits results for mnmsw-api-spec.'
+        echo 'SAST: SonarQube analyzes the service using its Jenkins global integration and the unit-test coverage report.'
         checkout scm
         // The coverage report the Test stage wrote (a different pod, so it was stashed there).
         unstash 'coverage'
         container('sonar') {
-          script {
-            // The token is the REQUIRED Secret `sonarqube-scanner-mnmsw-api-spec`. A SonarQube Project Analysis Token
-            // is bound to ONE project, which is why this app has its own and not the one of mnmsw-k8s.
-            // No -x in the shebang: the shell would print the token.
-            if (sh(returnStatus: true, script: 'test -r /run/sonarqube-scanner/token') == 0) {
-              sh '''#!/bin/sh -e
-                SONAR_TOKEN="$(cat /run/sonarqube-scanner/token)"
-                export SONAR_TOKEN
-                sonar-scanner -Dsonar.projectBaseDir="$PWD"
-              '''
-            } else {
-              error('REFUSED: no Secret ci/sonarqube-scanner-mnmsw-api-spec, so the quality gate cannot be evaluated. See the cluster secret-sealing runbook in mnmsw-k8s.')
-            }
+          withSonarQubeEnv('SonarQube') {
+            sh 'sonar-scanner -Dsonar.projectBaseDir="$PWD"'
           }
         }
       }
