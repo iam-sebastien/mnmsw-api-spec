@@ -30,6 +30,12 @@ SECURITY_HEADERS = [
     ("Referrer-Policy", "no-referrer"),
     ("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'"),
     ("Cache-Control", "no-store"),
+    # What the OWASP ZAP baseline scan of the delivery pipeline reports as a warning when it is missing, and a warning
+    # stops the delivery before production. A JSON service needs no browser feature and shares nothing with other origins.
+    ("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()"),
+    ("Cross-Origin-Resource-Policy", "same-origin"),
+    ("Cross-Origin-Opener-Policy", "same-origin"),
+    ("Cross-Origin-Embedder-Policy", "require-corp"),
 ]
 
 _ROUTES = ("/", "/healthz", "/api/greet", "/metrics")
