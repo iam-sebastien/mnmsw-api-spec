@@ -63,10 +63,10 @@ verified, immutable image digest and evidence bundle for the separate CD reposit
 Environment deployment, promotion, Argo CD and admission belong to that CD system and
 are intentionally not shown here.
 
-![DevSecOps pipeline overview](docs/devsecops-overview.svg)
+![mnmsw-api-spec CI to CD boundary](docs/ci-to-cd-boundary-preview.svg)
 
-The overview is intentionally concise. The exact CI tools, gates, artifacts and
-notifications are documented in the [detailed CI pipeline](docs/devsecops-pipeline.svg).
+The diagram shows the developer push, pull-request validation, Jenkins CI build,
+security gates, signed artifact contract and handoff to the separate CD repository.
 
 
 1. **test**: unit tests with coverage (`coverage.xml` is archived).
