@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1060" viewBox="0 0 1600 1060" role="img" aria-labelledby="title desc">
+  <title id="title">mnmsw-api-spec production CI/CD flow</title>
+  <desc id="desc">GitHub Actions validates pull requests. Jenkins builds, scans, signs and delivers an image through GitOps pull requests. Argo CD deploys it to Kubernetes and Kyverno verifies the Cosign signature.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L10,3 L0,6 Z" fill="#475569"/>
+    </marker>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.14"/>
+    </filter>
+    <style>
+      .title { font: 700 30px system-ui, -apple-system, sans-serif; fill: #0f172a; }
+      .subtitle { font: 400 16px system-ui, -apple-system, sans-serif; fill: #475569; }
+      .group { font: 700 18px system-ui, -apple-system, sans-serif; fill: #334155; }
+      .node-title { font: 700 16px system-ui, -apple-system, sans-serif; fill: #0f172a; }
+      .node-text { font: 400 13px system-ui, -apple-system, sans-serif; fill: #334155; }
+      .small { font: 400 12px system-ui, -apple-system, sans-serif; fill: #64748b; }
+      .node { filter: url(#shadow); stroke-width: 2; }
+      .arrow { fill: none; stroke: #475569; stroke-width: 2.5; marker-end: url(#arrow); }
+      .dashed { stroke-dasharray: 8 7; }
+    </style>
+  </defs>
+
+  <rect width="1600" height="1060" fill="#f8fafc"/>
+  <text x="60" y="58" class="title">mnmsw-api-spec · production CI/CD flow</text>
+  <text x="60" y="88" class="subtitle">Pull requests are validated automatically; releases are built, signed and promoted through GitOps.</text>
+
+  <!-- GitHub Actions -->
+  <rect x="50" y="125" width="430" height="240" rx="18" fill="#eff6ff" stroke="#93c5fd" stroke-width="2"/>
+  <text x="75" y="157" class="group">GitHub Actions · automatic gates</text>
+  <rect x="75" y="185" width="175" height="105" rx="12" class="node" fill="#fff7ed" stroke="#fb923c"/>
+  <text x="92" y="212" class="node-title">Pull request checks</text>
+  <text x="92" y="236" class="node-text">Gitleaks</text>
+  <text x="92" y="256" class="node-text">Trivy source scan</text>
+  <text x="92" y="276" class="node-text">Tests + coverage</text>
+  <rect x="280" y="185" width="175" height="105" rx="12" class="node" fill="#fff7ed" stroke="#fb923c"/>
+  <text x="297" y="212" class="node-title">Image validation</text>
+  <text x="297" y="236" class="node-text">Build runtime image</text>
+  <text x="297" y="256" class="node-text">Smoke test</text>
+  <text x="297" y="276" class="node-text">Trivy image scan</text>
+  <path d="M250 237 L280 237" class="arrow"/>
+  <text x="75" y="330" class="small">Also runs weekly to catch newly disclosed base-image CVEs.</text>
+
+  <!-- Jenkins -->
+  <rect x="535" y="125" width="530" height="240" rx="18" fill="#fefce8" stroke="#facc15" stroke-width="2"/>
+  <text x="560" y="157" class="group">Jenkins · manually controlled release</text>
+  <rect x="560" y="185" width="110" height="105" rx="12" class="node" fill="#fff7ed" stroke="#fb923c"/>
+  <text x="575" y="212" class="node-title">Source</text>
+  <text x="575" y="237" class="node-text">Gitleaks</text>
+  <text x="575" y="257" class="node-text">Trivy</text>
+  <text x="575" y="277" class="node-text">SonarQube</text>
+  <rect x="700" y="185" width="110" height="105" rx="12" class="node" fill="#f1f5f9" stroke="#94a3b8"/>
+  <text x="722" y="212" class="node-title">Build</text>
+  <text x="715" y="237" class="node-text">Kaniko</text>
+  <text x="715" y="257" class="node-text">Immutable</text>
+  <text x="715" y="277" class="node-text">digest</text>
+  <rect x="840" y="185" width="110" height="105" rx="12" class="node" fill="#fff7ed" stroke="#fb923c"/>
+  <text x="856" y="212" class="node-title">Secure</text>
+  <text x="855" y="237" class="node-text">Trivy + SBOM</text>
+  <text x="855" y="257" class="node-text">Cosign sign</text>
+  <text x="855" y="277" class="node-text">Verify</text>
+  <rect x="980" y="185" width="60" height="105" rx="12" class="node" fill="#fef2f2" stroke="#f87171"/>
+  <text x="993" y="225" class="node-title">Hand</text>
+  <text x="991" y="247" class="node-title">off</text>
+  <path d="M670 237 L700 237 M810 237 L840 237 M950 237 L980 237" class="arrow"/>
+  <text x="560" y="330" class="small">Jenkins does not mutate Kubernetes directly.</text>
+
+  <!-- Delivery -->
+  <rect x="50" y="410" width="1015" height="275" rx="18" fill="#f0fdf4" stroke="#86efac" stroke-width="2"/>
+  <text x="75" y="442" class="group">Jenkins delivery job · digest promotion</text>
+  <g class="node">
+    <rect x="75" y="475" width="135" height="100" rx="12" fill="#fef2f2" stroke="#f87171"/>
+    <text x="96" y="503" class="node-title">Verify</text><text x="96" y="528" class="node-text">Cosign signature</text><text x="96" y="549" class="node-text">+ SBOM</text>
+    <rect x="235" y="475" width="135" height="100" rx="12" fill="#ecfdf5" stroke="#34d399"/>
+    <text x="264" y="503" class="node-title">Dev</text><text x="256" y="528" class="node-text">GitOps PR</text><text x="251" y="549" class="node-text">wait + health</text>
+    <rect x="395" y="475" width="135" height="100" rx="12" fill="#ecfdf5" stroke="#34d399"/>
+    <text x="414" y="503" class="node-title">Staging</text><text x="416" y="528" class="node-text">GitOps PR</text><text x="411" y="549" class="node-text">wait + health</text>
+    <rect x="555" y="475" width="135" height="100" rx="12" fill="#fff7ed" stroke="#fb923c"/>
+    <text x="582" y="503" class="node-title">ZAP API scan</text><text x="581" y="528" class="node-text">OpenAPI routes</text><text x="578" y="549" class="node-text">staging only</text>
+    <rect x="715" y="475" width="135" height="100" rx="12" fill="#fefce8" stroke="#facc15"/>
+    <text x="738" y="503" class="node-title">Approval</text><text x="739" y="528" class="node-text">Human gate</text><text x="739" y="549" class="node-text">Jenkins audit</text>
+    <rect x="875" y="475" width="135" height="100" rx="12" fill="#ecfdf5" stroke="#34d399"/>
+    <text x="899" y="503" class="node-title">Production</text><text x="896" y="528" class="node-text">GitOps PR</text><text x="897" y="549" class="node-text">merge to deploy</text>
+  </g>
+  <path d="M210 525 L235 525 M370 525 L395 525 M530 525 L555 525 M690 525 L715 525 M850 525 L875 525" class="arrow"/>
+  <text x="75" y="630" class="small">Every promotion is digest-pinned; stale pipeline-owned PRs are superseded by newer deliveries.</text>
+
+  <!-- GitOps and cluster -->
+  <rect x="1120" y="125" width="430" height="560" rx="18" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="2"/>
+  <text x="1145" y="157" class="group">mnmsw-k8s · GitOps + cluster</text>
+  <rect x="1145" y="185" width="180" height="115" rx="12" class="node" fill="#eef2ff" stroke="#818cf8"/>
+  <text x="1187" y="213" class="node-title">GitOps overlays</text>
+  <text x="1172" y="238" class="node-text">dev / staging / prod</text>
+  <text x="1172" y="260" class="node-text">one image digest</text>
+  <text x="1172" y="282" class="node-text">per environment</text>
+  <rect x="1350" y="185" width="175" height="115" rx="12" class="node" fill="#eef2ff" stroke="#818cf8"/>
+  <text x="1400" y="213" class="node-title">Argo CD</text>
+  <text x="1370" y="238" class="node-text">syncs merged Git</text>
+  <text x="1370" y="260" class="node-text">desired state</text>
+  <path d="M1325 242 L1350 242" class="arrow"/>
+  <rect x="1145" y="355" width="380" height="145" rx="12" class="node" fill="#f0fdf4" stroke="#34d399"/>
+  <text x="1270" y="384" class="node-title">Kubernetes services</text>
+  <text x="1190" y="412" class="node-text">dev · staging · production</text>
+  <text x="1190" y="436" class="node-text">health probes + read-only root filesystem</text>
+  <text x="1190" y="460" class="node-text">non-root containers + resource limits</text>
+  <path d="M1437 300 L1437 355" class="arrow"/>
+  <rect x="1145" y="550" width="380" height="95" rx="12" class="node" fill="#fef2f2" stroke="#f87171"/>
+  <text x="1263" y="580" class="node-title">Kyverno admission</text>
+  <text x="1185" y="606" class="node-text">rejects unsigned mnmsw-api-spec images</text>
+  <text x="1185" y="626" class="node-text">before a pod is admitted</text>
+  <path d="M1335 500 L1335 550" class="arrow dashed"/>
+
+  <!-- Cross-system connections -->
+  <path d="M480 245 C505 245 510 245 535 245" class="arrow"/>
+  <text x="486" y="228" class="small">merge / manual release</text>
+  <path d="M1065 525 L1120 525" class="arrow"/>
+  <text x="1068" y="507" class="small">PRs</text>
+  <text x="60" y="1010" class="small">Security gates fail closed. Production deployment occurs only after reviewed GitOps changes are merged.</text>
+</svg>
