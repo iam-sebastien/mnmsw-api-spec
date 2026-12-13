@@ -16,7 +16,9 @@
 //               the job mnmsw-api-spec-deliver, which opens
 //               the pull requests for staging and production,
 //               runs DAST against staging with OWASP ZAP and waits for an
-//               approval (Jenkinsfile.deliver)
+//               approval (Jenkinsfile.deliver). The approval is a step in
+//               THAT job's page, not in this one; DELIVER_UP_TO says how far
+//               it goes (default prod: all of it)
 //
 // The source checks run on EVERY run and cannot be disabled by a build parameter. Gitleaks fails on any finding.
 // Trivy and SonarQube fail on findings or quality gate failures. SonarQube uses the Jenkins global installation
@@ -70,6 +72,8 @@ pipeline {
   parameters {
     choice(name: 'UP_TO', choices: ['test', 'build', 'scan', 'sign', 'deliver'],
            description: 'The last stage to run. Each stage after test starts a pod with its own tool image: run them one at a time the first time, with the control plane calm in between.')
+    choice(name: 'DELIVER_UP_TO', choices: ['prod', 'zap', 'staging', 'dev'],
+           description: 'Only with UP_TO=deliver: how far the delivery job mnmsw-api-spec-deliver goes. prod is the whole chain: dev, staging, the ZAP scan, the approval in THAT job\'s page, then production. The first time choose dev, which needs no ZAP image and no approval.')
   }
 
   options {
@@ -647,10 +651,15 @@ spec:
           if (!env.IMAGE_REF) {
             error('REFUSED: delivery requested but the build did not produce a pushed image digest.')
           }
+          // The delivery job's own default is dev, so without UP_TO here a delivery started by this run would stop after
+          // dev and never reach staging, the ZAP scan, the approval or production.
+          def deliverUpTo = params.DELIVER_UP_TO ?: 'prod'
           build job: 'mnmsw-api-spec-deliver', wait: false, parameters: [
             string(name: 'IMAGE_REF', value: env.IMAGE_REF),
             string(name: 'IMAGE_TAG', value: env.IMAGE_TAG),
+            string(name: 'UP_TO', value: deliverUpTo),
           ]
+          echo "Delivery started up to ${deliverUpTo}. The approval before production is a step in the page of the job mnmsw-api-spec-deliver, not of this one."
         }
       }
     }

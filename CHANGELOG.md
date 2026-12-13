@@ -33,6 +33,9 @@ Notable changes to this project are documented here. This changelog follows
 - Bundle the SonarQube Scanner plugin (`sonar`) in the Jenkins controller image. It had been installed by hand in the UI,
   and a controller start removes plugins that are not in `plugins.txt`, so the next run of the pipeline would have failed
   at `withSonarQubeEnv`.
+- Pass the delivery depth from the build job to the delivery job. The hand-over passed only the image, so the delivery
+  job used its own default (dev) and a delivery started by `UP_TO=deliver` never reached staging, the ZAP scan, the
+  approval or production. The new build parameter `DELIVER_UP_TO` (default `prod`) sets it.
 
 ### Security
 
