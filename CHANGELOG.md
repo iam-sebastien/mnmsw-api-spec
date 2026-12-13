@@ -28,6 +28,10 @@ Notable changes to this project are documented here. This changelog follows
 
 ### Fixed
 
+- Make the image scan pass without lowering the bar. The first full run failed on 56 HIGH findings (19 CVEs). The 8 that
+  have a fix are fixed: the image now applies Debian's published security updates (OpenSSL, glibc, zstd) and no longer
+  ships pip, setuptools and wheel (the bundled msgpack, urllib3 and setuptools). The 11 that Debian has not fixed yet
+  are listed one by one in `.trivyignore.yaml`, each with a statement and an expiry date, and the image scan reads it.
 - Check out this repository in the delivery pipeline. It skipped the checkout, so the stages that open the dev, staging
   and production pull requests could not find `scripts/github-app-token.sh` and failed before opening anything.
 - Bundle the SonarQube Scanner plugin (`sonar`) in the Jenkins controller image. It had been installed by hand in the UI,

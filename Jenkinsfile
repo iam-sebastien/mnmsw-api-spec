@@ -40,8 +40,10 @@
 // SonarQube uses the Jenkins Global credential `sonarqube-mnmsw-sample-app`, a Project Analysis Token for
 // `mnmsw-api-spec`, selected by the Jenkins global installation named `SonarQube`.
 //
-// Trivy fails the run on HIGH or CRITICAL findings, including findings that do not yet have a fix. Use a reviewed
-// .trivyignore for a temporary accepted exception. An image that is pushed but not signed has not passed.
+// Trivy fails the run on HIGH or CRITICAL findings, including findings that do not yet have a fix. A finding that has
+// no fix yet can only be accepted in the reviewed `.trivyignore.yaml` at the repository root: one entry per CVE, with a
+// statement and an `expired_at` date, so the exception comes back for review. The image scan reads that file. An
+// image that is pushed but not signed has not passed.
 //
 // A signed image here carries a key-based Cosign signature with NO public transparency log: this cluster has no
 // OIDC identity for keyless signing, and the registry is private, so uploading image names to the public log
@@ -533,6 +535,7 @@ spec:
             trivy --version
             trivy image --no-progress --image-src remote \
               --severity HIGH,CRITICAL \
+              --ignorefile .trivyignore.yaml \
               --exit-code "$TRIVY_EXIT_CODE" \
               "$IMAGE_REF"
             trivy image --no-progress --image-src remote \
