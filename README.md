@@ -61,9 +61,9 @@ pull-request check, then a manually controlled Jenkins build produces a signed i
 and evidence bundle for the separate CD repository. Deployment and environment
 promotion are intentionally outside this diagram.
 
-![mnmsw-api-spec CI to CD boundary](docs/ci-to-cd-boundary.svg)
+![mnmsw-api-spec CI to CD boundary](docs/ci-to-cd-boundary-preview.svg)
 
-The source for this diagram is [`docs/ci-to-cd-boundary.svg`](docs/ci-to-cd-boundary.svg), so it can
+The source for this diagram is [`docs/ci-to-cd-boundary-preview.svg`](docs/ci-to-cd-boundary-preview.svg), so it can
 be reviewed and updated alongside the pipeline.
 
 1. **test**: unit tests with coverage (`coverage.xml` is archived).
