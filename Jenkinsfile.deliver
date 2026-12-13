@@ -7,7 +7,7 @@
 //             when a person merges it, Argo CD deploys; this job waits
 //             until the service answers with the new version
 //   Staging   the same, for staging: it only takes the digest dev runs
-//   DAST      OWASP ZAP baseline scan of the service in staging            a pod with ZAP, on ONE labelled node
+//   DAST      OWASP ZAP API scan of the documented routes in staging        a pod with ZAP, on ONE labelled node
 //   Approve   a person approves in THIS page (the job pauses, no pod)
 //   Prod      a pull request changes the production digest; same wait
 //
@@ -33,12 +33,12 @@
 // App's private key for an installation token that lives one hour (scripts/github-app-token.sh in this repo) just before it
 // needs it.
 //
-// WHAT THE SCAN IS: zap-baseline.py, ZAP's passive scan. It spiders the service and looks at every response; it sends no
-// attacks, so it is safe to run against a shared environment. This service has no links to follow, so the spider sees
-// "/" and little else: the baseline here checks response headers and similar, not the API's logic. Following the service's
-// routes (an OpenAPI file and zap-api-scan.py) is the next step. ZAP reaches the service by its Kubernetes Service name over
-// plain HTTP, inside the cluster: it does not test Traefik's TLS (the private CA would also have to be imported into ZAP's
-// Java keystore). ZAP warnings or findings fail the delivery, so no production approval can be reached after a bad scan.
+// WHAT THE SCAN IS: zap-api-scan.py in safe mode (-S). It imports openapi.yaml, so every documented route is in scope,
+// then runs ZAP's passive baseline checks and sends no attacks; it is safe to run against a shared environment. The
+// baseline spider alone saw only "/" because this API has no links. ZAP reaches the service by its Kubernetes Service name
+// over plain HTTP, inside the cluster: it does not test Traefik's TLS (the private CA would also have to be imported into
+// ZAP's Java keystore). ZAP warnings or findings fail the delivery, so no production approval can be reached after a bad
+// scan.
 //
 // THE ZAP IMAGE IS BIG: about 1 GiB compressed on the wire. A pull that size on the nodes' shared HDD is what stalled the
 // control plane before, so the pod only runs on the node labelled lab.internal/zap-ready=true (the image is pulled ONCE,
@@ -47,7 +47,22 @@
 // The scripts it runs (promote-image.sh, wait-for-promotion.sh) come from a fresh clone of mnmsw-k8s `main`, a public
 // repository only its owner merges to, the same trust as the manifests this job proposes to deploy. The one script that
 // comes from THIS repository is scripts/github-app-token.sh, from the job's own checkout of this commit.
-// Images are pinned by tag AND digest. Every container runs as uid 1000 with no privileges and states requests and limits.
+// Tool images are pinned by digest; the CI tools image uses its content-hash tag, which the
+// ci-tools-image workflow never overwrites. Every container runs as uid 1000 with no privileges and
+// states requests and limits.
+
+// The JNLP agent image is defined once so every pod template uses the same digest. A method keeps it visible
+// from the CPS helper methods below (a `def` local at script scope is not visible inside a method in Groovy).
+def jnlpImage() {
+  return 'docker.io/jenkins/inbound-agent:3396.ve02b_5cde31b_2-5-jdk25@sha256:f4199977fecfc539e8e79158e962531845f241d8f7b0b32ee5fc1369f7144c16'
+}
+
+// The delivery job's outcome is invisible in the build job that handed it off. Report it here, and never let a missing
+// `slack-ci-token` turn a delivery failure into a different failure.
+def slackNotify(String color, String text) {
+  slackSend(channel: '#ci-builds', color: color, message: text,
+            tokenCredentialId: 'slack-ci-token', botUser: true, failOnError: false)
+}
 
 // How far this run goes. A run that Jenkins starts before it knows the parameter gets the default: dev, the first and safest.
 def reaches(String stageName) {
@@ -58,10 +73,11 @@ def reaches(String stageName) {
 // The pod for the stages that talk to git and to the cluster's services. It sleeps for five hours because the stages that
 // wait for people (the pull request merge, up to WAIT_MINUTES) run inside it.
 def toolsPod() {
-  return '''
+  return """
 apiVersion: v1
 kind: Pod
 spec:
+  automountServiceAccountToken: false
   securityContext:
     runAsNonRoot: true
     runAsUser: 1000
@@ -76,7 +92,7 @@ spec:
         defaultMode: 0440
   containers:
     - name: jnlp
-      image: docker.io/jenkins/inbound-agent:3396.ve02b_5cde31b_2-5-jdk25
+      image: ${jnlpImage()}
       resources:
         requests: { cpu: 100m, memory: 256Mi }
         limits: { cpu: 500m, memory: 512Mi }
@@ -84,7 +100,7 @@ spec:
         allowPrivilegeEscalation: false
         capabilities: { drop: [ALL] }
     - name: tools
-      image: ghcr.io/iam-sebastien/mnmsw-api-spec-ci-tools:1.34.13-cdd534fbd9f6
+      image: ghcr.io/iam-sebastien/mnmsw-api-spec-ci-tools:1.34.13-cd82c34ecada
       command: ["sleep"]
       args: ["18000"]
       resources:
@@ -95,7 +111,7 @@ spec:
         capabilities: { drop: [ALL] }
       volumeMounts:
         - { name: github-app, mountPath: /run/github-app, readOnly: true }
-'''
+"""
 }
 
 pipeline {
@@ -106,14 +122,21 @@ pipeline {
            description: 'The image to deliver, by DIGEST: registry.lab.internal/mnmsw-api-spec@sha256:<64 hex characters>. Filled in by the build job.')
     string(name: 'IMAGE_TAG', defaultValue: '',
            description: 'The tag that build gave the image, <VERSION>-<12 hex>-<build number>, for example 0.1.0-c854ab69546e-11. The running service reports it as its version, which is how this job knows the new image is the one answering.')
+    string(name: 'UPSTREAM_BUILD_URL', defaultValue: '',
+           description: 'The build URL that handed this image to delivery. Used only for traceability in the build description and promotion PRs.')
     choice(name: 'UP_TO', choices: ['dev', 'staging', 'zap', 'prod'],
            description: 'The last part to run. The first time, go one part at a time: the ZAP pod pulls a 1 GiB image onto the node labelled lab.internal/zap-ready, with the control plane calm.')
   }
 
   options {
-    // Three pull requests and one approval are people's time. Each wait has its own limit (WAIT_MINUTES, the approval's 24 h).
-    timeout(time: 36, unit: 'HOURS')
-    disableConcurrentBuilds()
+    // Three promotion waits of 4 h and one approval of 24 h are 36 h before any signature check, checkout, ZAP scan, or
+    // registry time. 60 h leaves a full day of headroom, so a person can use the whole approval window and the job still
+    // reaches production.
+    timeout(time: 60, unit: 'HOURS')
+    // A newer image supersedes an older delivery. Without this, a delivery waiting for approval holds the job for up to
+    // 60 h and every newer image waits behind it. The aborted build still notifies (see post); the next delivery closes
+    // stale pipeline-owned promotion PRs before opening its own.
+    disableConcurrentBuilds(abortPrevious: true)
     buildDiscarder(logRotator(numToKeepStr: '20'))
     // No skipDefaultCheckout: each stage with an agent checks out THIS repository, because the pull request stages run
     // ./scripts/github-app-token.sh from it, and wait-for-promotion.sh looks for it at $WORKSPACE/scripts/. (With the
@@ -143,8 +166,13 @@ pipeline {
           if (!((params.IMAGE_TAG ?: '') ==~ '[0-9]+\\.[0-9]+\\.[0-9]+[A-Za-z0-9._-]*-[0-9a-f]{12}-[0-9]+') || params.IMAGE_TAG.size() > 64) {
             error('IMAGE_TAG must be <VERSION>-<12 hex characters>-<build number>, at most 64 characters (the tag the build gave the image), for example 0.1.0-c854ab69546e-11.')
           }
+          if (params.UPSTREAM_BUILD_URL && !(params.UPSTREAM_BUILD_URL ==~ 'https?://[A-Za-z0-9._:/-]+')) {
+            error('UPSTREAM_BUILD_URL must be an http(s) Jenkins build URL.')
+          }
           env.IMAGE_DIGEST = params.IMAGE_REF.substring(params.IMAGE_REF.indexOf('@') + 1)
-          currentBuild.description = params.IMAGE_TAG
+          currentBuild.description = params.UPSTREAM_BUILD_URL
+            ? "${params.IMAGE_TAG} (from ${params.UPSTREAM_BUILD_URL})"
+            : params.IMAGE_TAG
         }
       }
     }
@@ -152,10 +180,11 @@ pipeline {
     stage('Verify the signature (Cosign)') {
       agent {
         kubernetes {
-          yaml '''
+          yaml """
 apiVersion: v1
 kind: Pod
 spec:
+  automountServiceAccountToken: false
   securityContext:
     runAsNonRoot: true
     runAsUser: 1000
@@ -183,7 +212,7 @@ spec:
           - { key: cosign.pub, path: cosign.pub }
   containers:
     - name: jnlp
-      image: docker.io/jenkins/inbound-agent:3396.ve02b_5cde31b_2-5-jdk25
+      image: ${jnlpImage()}
       resources:
         requests: { cpu: 100m, memory: 256Mi }
         limits: { cpu: 500m, memory: 512Mi }
@@ -191,7 +220,7 @@ spec:
         allowPrivilegeEscalation: false
         capabilities: { drop: [ALL] }
     - name: cosign
-      image: ghcr.io/sigstore/cosign/cosign:v3.1.6-dev@sha256:92c6e36fa840ec72f6c54a2c064a9de5c64fd6f489ce7eaa04641c8ee84cca58
+      image: ghcr.io/sigstore/cosign/cosign:v3.1.6@sha256:7d08ec40d6f6fd9ced81a498c367ee6d4dd90d73218f58a791f78661bdbef769
       command: ["sleep"]
       args: ["3600"]
       env:
@@ -204,12 +233,13 @@ spec:
       securityContext:
         allowPrivilegeEscalation: false
         capabilities: { drop: [ALL] }
+        readOnlyRootFilesystem: true
       volumeMounts:
         - { name: tmp, mountPath: /tmp }
         - { name: lab-ca, mountPath: /etc/lab-ca/ca.crt, subPath: ca.crt, readOnly: true }
         - { name: registry-push, mountPath: /run/registry-push, readOnly: true }
         - { name: cosign-key, mountPath: /run/cosign-key, readOnly: true }
-'''
+"""
         }
       }
       steps {
@@ -246,7 +276,7 @@ spec:
                   TOKEN="$PWD/github-token"
                   ./scripts/github-app-token.sh --app-dir /run/github-app --out "$TOKEN" || exit 1
                   cd k8s
-                  ./scripts/promote-image.sh --env dev --digest "$IMAGE_DIGEST" --version "$IMAGE_TAG" --open-pr --token-file "$TOKEN" --build-url "$BUILD_URL" > ../promote.out 2>&1
+                   ./scripts/promote-image.sh --env dev --digest "$IMAGE_DIGEST" --version "$IMAGE_TAG" --open-pr --supersede-open --token-file "$TOKEN" --build-url "$BUILD_URL" > ../promote.out 2>&1
                   rc=$?
                   cat ../promote.out
                   rm -f "$TOKEN"
@@ -255,6 +285,7 @@ spec:
                 if (rc == 0) {
                   env.DEV_PR = sh(returnStdout: true, script: "sed -n 's/^PR_NUMBER=//p' promote.out").trim()
                   echo "Pull request #${env.DEV_PR} for dev is open. Merge it to deploy."
+                  slackNotify('warning', "DELIVERY WAITING: merge the dev pull request #${env.DEV_PR} for ${params.IMAGE_TAG}. (<${env.BUILD_URL}|Open>)")
                 } else if (rc == 10) {
                   env.DEV_PR = ''
                   echo 'Dev already runs this digest: no pull request needed.'
@@ -302,7 +333,7 @@ spec:
                   TOKEN="$PWD/github-token"
                   ./scripts/github-app-token.sh --app-dir /run/github-app --out "$TOKEN" || exit 1
                   cd k8s
-                  ./scripts/promote-image.sh --env staging --digest "$IMAGE_DIGEST" --version "$IMAGE_TAG" --open-pr --token-file "$TOKEN" --build-url "$BUILD_URL" > ../promote.out 2>&1
+                   ./scripts/promote-image.sh --env staging --digest "$IMAGE_DIGEST" --version "$IMAGE_TAG" --open-pr --supersede-open --token-file "$TOKEN" --build-url "$BUILD_URL" > ../promote.out 2>&1
                   rc=$?
                   cat ../promote.out
                   rm -f "$TOKEN"
@@ -311,6 +342,7 @@ spec:
                 if (rc == 0) {
                   env.STAGING_PR = sh(returnStdout: true, script: "sed -n 's/^PR_NUMBER=//p' promote.out").trim()
                   echo "Pull request #${env.STAGING_PR} for staging is open. Merge it to deploy."
+                  slackNotify('warning', "DELIVERY WAITING: merge the staging pull request #${env.STAGING_PR} for ${params.IMAGE_TAG}. (<${env.BUILD_URL}|Open>)")
                 } else if (rc == 10) {
                   env.STAGING_PR = ''
                   echo 'Staging already runs this digest: no pull request needed.'
@@ -339,17 +371,18 @@ spec:
       }
     }
 
-    stage('DAST | OWASP ZAP baseline scan of staging') {
+    stage('DAST | OWASP ZAP API scan of staging') {
       when {
         beforeAgent true
         expression { reaches('zap') }
       }
       agent {
         kubernetes {
-          yaml '''
+          yaml """
 apiVersion: v1
 kind: Pod
 spec:
+  automountServiceAccountToken: false
   # The ZAP image is ~1 GiB: it is pulled onto ONE node, the one labelled for it (see the header).
   nodeSelector:
     lab.internal/zap-ready: "true"
@@ -360,12 +393,12 @@ spec:
     fsGroup: 1000
     seccompProfile: { type: RuntimeDefault }
   volumes:
-    # zap-baseline.py reads and writes its files in /zap/wrk.
+    # zap-api-scan.py reads and writes its files in /zap/wrk.
     - name: zap-wrk
       emptyDir: {}
   containers:
     - name: jnlp
-      image: docker.io/jenkins/inbound-agent:3396.ve02b_5cde31b_2-5-jdk25
+      image: ${jnlpImage()}
       resources:
         requests: { cpu: 100m, memory: 256Mi }
         limits: { cpu: 500m, memory: 512Mi }
@@ -385,22 +418,24 @@ spec:
         capabilities: { drop: [ALL] }
       volumeMounts:
         - { name: zap-wrk, mountPath: /zap/wrk }
-'''
+"""
         }
       }
       steps {
-        echo 'DAST: ZAP passively crawls the staging service and checks its responses. Review the reports; any non-zero scan result blocks production approval.'
+        echo 'DAST: ZAP imports openapi.yaml and passively scans every documented route of the staging service. Review the reports; any non-zero scan result blocks production approval.'
         container('zap') {
           script {
-            // Exit codes of zap-baseline.py: 0 clean, 1 at least one FAIL, 2 warnings only, 3 the scan itself failed.
-            // The reports are copied out of /zap/wrk before the exit.
+            // Exit codes of zap-api-scan.py: 0 clean, 1 at least one FAIL, 2 warnings only, 3 the scan itself failed.
+            // -S keeps the scan passive (no attack rules) while -O points the spec at this environment, so the OpenAPI
+            // file can stay environment-neutral. The reports are copied out of /zap/wrk before the exit.
             def rc = sh(returnStatus: true, script: '''#!/bin/sh
-              zap-baseline.py -t "$STAGING_URL" -m 2 -r zap-report.html -w zap-report.md -J zap-report.json -z "-Xmx1g"
+              zap-api-scan.py -t "$WORKSPACE/openapi.yaml" -f openapi -S -O "$STAGING_URL" -T 5 \
+                -r zap-report.html -w zap-report.md -J zap-report.json -z "-Xmx1g"
               rc=$?
               cp /zap/wrk/zap-report.* "$WORKSPACE"/ 2>/dev/null
               exit $rc
             ''')
-            archiveArtifacts artifacts: 'zap-report.*', allowEmptyArchive: true
+            archiveArtifacts artifacts: 'zap-report.*', allowEmptyArchive: false
             if (rc != 0) {
               error("ZAP scan failed with exit code ${rc}. Read zap-report.html (a build artifact) before retrying.")
             }
@@ -414,6 +449,7 @@ spec:
       steps {
         script {
           // The job pauses here on the controller, with no pod. Whoever clicks is recorded in the build's audit trail.
+          slackNotify('warning', "DELIVERY WAITING: approve ${params.IMAGE_TAG} for production in the job page (ZAP result: ${currentBuild.currentResult}). (<${env.BUILD_URL}|Open>)")
           def who = ''
           timeout(time: 24, unit: 'HOURS') {
             who = input(message: "Promote ${params.IMAGE_TAG} to PRODUCTION? It runs in staging and the ZAP scan ended ${currentBuild.currentResult}. Read the report (artifact zap-report.html) first.",
@@ -442,7 +478,7 @@ spec:
                   TOKEN="$PWD/github-token"
                   ./scripts/github-app-token.sh --app-dir /run/github-app --out "$TOKEN" || exit 1
                   cd k8s
-                  ./scripts/promote-image.sh --env prod --digest "$IMAGE_DIGEST" --version "$IMAGE_TAG" --open-pr --token-file "$TOKEN" --build-url "$BUILD_URL" --note "Approved in the Jenkins job after the ZAP scan of staging." > ../promote.out 2>&1
+                   ./scripts/promote-image.sh --env prod --digest "$IMAGE_DIGEST" --version "$IMAGE_TAG" --open-pr --supersede-open --token-file "$TOKEN" --build-url "$BUILD_URL" --note "Approved in the Jenkins job after the ZAP scan of staging." > ../promote.out 2>&1
                   rc=$?
                   cat ../promote.out
                   rm -f "$TOKEN"
@@ -451,6 +487,7 @@ spec:
                 if (rc == 0) {
                   env.PROD_PR = sh(returnStdout: true, script: "sed -n 's/^PR_NUMBER=//p' promote.out").trim()
                   echo "Pull request #${env.PROD_PR} for production is open. Merge it to deploy."
+                  slackNotify('warning', "DELIVERY WAITING: merge the production pull request #${env.PROD_PR} for ${params.IMAGE_TAG}. (<${env.BUILD_URL}|Open>)")
                 } else if (rc == 10) {
                   env.PROD_PR = ''
                   echo 'Production already runs this digest: no pull request needed.'
@@ -477,6 +514,23 @@ spec:
           }
         }
       }
+    }
+  }
+
+  post {
+    // The build job that started this one does not wait, so these messages are the only notification of a delivery
+    // failure outside the Jenkins UI. `currentBuild.description` names the image tag set by Check the request.
+    success {
+      slackNotify('good', "DELIVERY SUCCESS: ${env.JOB_NAME} #${env.BUILD_NUMBER} ${currentBuild.description ?: params.IMAGE_TAG} (<${env.BUILD_URL}|Open>)")
+    }
+    failure {
+      slackNotify('danger', "DELIVERY FAILURE: ${env.JOB_NAME} #${env.BUILD_NUMBER} ${currentBuild.description ?: params.IMAGE_TAG} (<${env.BUILD_URL}|Open>)")
+    }
+    aborted {
+      slackNotify('warning', "DELIVERY ABORTED: ${env.JOB_NAME} #${env.BUILD_NUMBER} ${currentBuild.description ?: params.IMAGE_TAG} (<${env.BUILD_URL}|Open>)")
+    }
+    unstable {
+      slackNotify('warning', "DELIVERY UNSTABLE: ${env.JOB_NAME} #${env.BUILD_NUMBER} ${currentBuild.description ?: params.IMAGE_TAG} (<${env.BUILD_URL}|Open>)")
     }
   }
 }

@@ -1,8 +1,20 @@
-# Only the CI test step installs this (coverage, for the report SonarQube reads later). Not in the image.
-# Pinned by version AND hash like requirements.txt: the three wheels are the ones pip can pick for Python 3.13 on
-# the cluster's amd64 nodes (manylinux x86_64), an arm64 machine (manylinux aarch64), and the pure-Python fallback
-# (py3-none-any). To bump: take the new wheels' sha256 from the release page on PyPI.
+# Only the CI test step installs this (coverage for SonarQube and xmlrunner for the JUnit report). Not in the image.
+# Pinned by version AND hash like requirements.txt: coverage's three wheels are the ones pip can pick for Python 3.13
+# on the cluster's amd64 nodes (manylinux x86_64), an arm64 machine (manylinux aarch64), and the pure-Python fallback
+# (py3-none-any); xmlrunner is pure Python. To bump: take the new wheels' sha256 from the release page on PyPI.
 coverage==7.18.0 \
     --hash=sha256:c81ae6c62807cca4aa5df15912f77c2c35584ed5f2b0273953f99789a98d6247 \
     --hash=sha256:7a90f20668cc0a1aedef26d366a0116fed09cb60efcfd4c48effb0f80637cff6 \
     --hash=sha256:b4f867fe47373534b6caed43cbe3882a0f14766aa272e448a1cfc78595538185
+unittest-xml-reporting==3.2.0 \
+    --hash=sha256:f3d7402e5b3ac72a5ee3149278339db1a8f932ee405f48bcb9c681372f2717d5
+# xmlrunner's one dependency. Wheel hashes for the same platforms as coverage (manylinux x86_64 and aarch64, macOS
+# universal2); the sdist is not listed because the CI has no libxml2/libxslt build toolchain.
+lxml==6.2.1 \
+    --hash=sha256:5358dd5661a33aaf60022f2a2367d9296a788f3f2e2560dbcdbefb6d88fefbd3 \
+    --hash=sha256:759d057e3e59f5aace82069c7855016f5a0cb86e2fef517db1e64492efcd4bed \
+    --hash=sha256:037c8cf26067d6be2cd4c43eed07b32fe8e3dc3b110ecc94500671f1b290750e \
+    --hash=sha256:733a303e951317f7219a790ee840b5dc944113ebc099712fb4ca8a1205c66c08 \
+    --hash=sha256:e4f933b8cd9364790f72a2492e67d3b72eb41ec551d2833ba08b3d6473b28f71 \
+    --hash=sha256:de96dab65e791fbd271c937ef5d007dc8993e9c777d693a23bbefc803514ca84 \
+    --hash=sha256:81307344fdc473cb0755f9162dde016dee27eb33de29066b87c35a2c4b6cc169

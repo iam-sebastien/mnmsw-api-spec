@@ -48,14 +48,16 @@ used by the deployment pipeline.
 
 The `Jenkinsfile` is run by Jenkins on the homelab cluster. The `jenkins/jobs.groovy` file in this repository defines
 the application jobs; a seed job in [mnmsw-k8s](https://github.com/iam-sebastien/mnmsw-k8s) loads those definitions.
-The source security gates run on every build and cannot be
-disabled by a build parameter. `UP_TO` limits later image and delivery stages; it does not skip tests or source checks.
-The `app-ci` GitHub Actions workflow runs tests, builds the runtime image, and smoke-tests it without publishing on pull
-requests and pushes to `main`.
+The Jenkins application jobs are intentionally manual while the cluster's shared disk is being managed; they have no SCM
+trigger. The `app-ci` GitHub Actions workflow is the automatic pull-request gate: it runs Gitleaks, Trivy dependency/build
+checks, builds and scans the runtime image, and smoke-tests it without publishing. A weekly scheduled run repeats those
+checks against the current base image and dependencies. `UP_TO` limits later Jenkins image and delivery stages; it does not
+skip tests or source checks.
 
 1. **test**: unit tests with coverage (`coverage.xml` is archived).
 2. **build**: Kaniko builds the Dockerfile and pushes it to the registry in Nexus (`registry.lab.internal`), tagged
-   `<commit>-<build number>`. If `UP_TO=build`, a missing registry credential permits only a local, non-pushed build.
+   `<VERSION>-<12-hex-commit>-<build number>`. If `UP_TO=build`, a missing registry credential permits only a local,
+   non-pushed build.
    Requesting scan, sign, or delivery without the credential fails.
 3. **scan**: Trivy scans the pushed image by digest, fails on every HIGH/CRITICAL finding (including unfixed findings),
    and writes its SBOM (CycloneDX).
@@ -66,13 +68,20 @@ Before the build, Gitleaks, Trivy and SonarQube always check the source.
 5. **deliver** (`UP_TO=deliver`): hands the signed image to a second job, `mnmsw-api-spec-deliver`, which runs
    `Jenkinsfile.deliver`: it checks the signature again, opens a pull request in mnmsw-k8s that deploys the image digest
    to dev, waits until dev answers with the new version, does the same for staging (which only takes the digest dev runs),
-   scans staging with OWASP ZAP, waits for a person to approve in Jenkins, then opens the pull request for production
+    scans the documented routes in staging with OWASP ZAP using `openapi.yaml`, waits for a person to approve in Jenkins, then opens the pull request for production
    (which only takes the digest staging runs). Merging those pull requests is what deploys (Argo CD), so the cluster is
    never touched by the pipeline itself. `UP_TO` stops the delivery earlier: `dev`, `staging`, `zap`, `prod`.
    The GitHub App token helper is maintained in this repository (`scripts/github-app-token.sh`) and used by the GitOps wait
    script to refresh credentials during long promotion waits.
 
 See the roadmap in mnmsw-k8s for the order and the reasons.
+
+The operator procedure for releases, rollbacks, stuck promotions, and key rotation is
+[`docs/runbooks/production-release.md`](docs/runbooks/production-release.md).
+
+The delivery job verifies the Cosign signature before opening each promotion pull request. The `mnmsw-k8s` Kyverno
+`ImageValidatingPolicy` repeats that verification at admission for the three application namespaces, so a later GitOps
+change cannot deploy an unsigned `mnmsw-api-spec` digest.
 
 ### Production deployment prerequisites
 
@@ -81,8 +90,10 @@ so only trusted, authorized users can change pipeline parameters, replay builds,
 production secrets unavailable to untrusted pull-request builds; and protect the deployment repository's production
 branch with required reviews and status checks. Keep the Job DSL sandbox enabled and run the seed job as a dedicated,
 non-admin Jenkins identity. Back up the Jenkins controller and its credential configuration, and
-monitor pipeline failures and deployed service health. The delivery job's approval and pull-request flow do not replace
-those controller, branch-protection, backup, and monitoring controls.
+monitor pipeline failures and deployed service health. Create the following Jenkins credentials before running the full
+pipeline: `registry-push`, `cosign-key`, `github-app`, `sonarqube-mnmsw-sample-app`, and `slack-ci-token`; the first three
+are sealed in `mnmsw-k8s`, while the latter two are Jenkins global credentials. The delivery job's approval and
+pull-request flow do not replace those controller, branch-protection, backup, monitoring, or admission controls.
 
 ## Jenkins images and jobs
 
