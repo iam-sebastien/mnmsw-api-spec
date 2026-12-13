@@ -8,6 +8,7 @@ Notable changes to this project are documented here. This changelog follows
 
 ### Added
 
+- Publish a GitHub release and `v<version>` tag when a changed SemVer reaches `main`.
 - Bundle the Authorize Project plugin so the seed job can run its sandboxed Job DSL as a dedicated non-admin user.
 - Add a canonical SemVer version in `VERSION` and expose it in the OCI image metadata.
 - Test changes, build the runtime image, and smoke-test it on pull requests and pushes to `main`.

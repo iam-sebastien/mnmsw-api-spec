@@ -35,11 +35,14 @@ read-only root filesystem, mount an `emptyDir` at `/tmp` (gunicorn's heartbeat f
 
 ## Versioning and changelog
 
-`VERSION` is the canonical SemVer 2.0.0 version for the next release and is validated by the Jenkins test stage.
-Update it according to the change's compatibility impact, and update the `[Unreleased]` section in
-[CHANGELOG.md](./CHANGELOG.md) in the same change. At release time, move those notes under a dated version heading.
-The SemVer is stored as the OCI image's `org.opencontainers.image.version` label; the app's reported `APP_VERSION`
-remains the unique commit/build identifier used by the deployment pipeline.
+`VERSION` is the canonical SemVer 2.0.0 version for the next release and is validated by CI. Update it according to
+the change's compatibility impact, and update the `[Unreleased]` section in [CHANGELOG.md](./CHANGELOG.md) in the
+same change. When a version change reaches `main`, the release job in `.github/workflows/app-ci.yaml` runs after the
+test-and-build job succeeds, then creates the `v<version>` Git tag and a GitHub Release with generated notes;
+prerelease versions are marked as prereleases. The job only releases changed versions and never moves an existing tag.
+The SemVer is stored as the OCI image's
+`org.opencontainers.image.version` label; the app's reported `APP_VERSION` remains the unique commit/build identifier
+used by the deployment pipeline.
 
 ## Pipeline
 
