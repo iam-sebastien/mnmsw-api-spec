@@ -56,14 +56,15 @@ skip tests or source checks.
 
 ### End-to-end flow
 
-The diagram below shows this repository's CI boundary: a developer push becomes a
-pull-request check, then a manually controlled Jenkins build produces a signed image
-and evidence bundle for the separate CD repository. Deployment and environment
-promotion are intentionally outside this diagram.
+The diagram below shows the two paths through the project: GitHub Actions provides the
+automatic pull-request and scheduled checks, while Jenkins performs the manually
+controlled signed release. Jenkins never changes the cluster directly; it proposes
+GitOps pull requests, Argo CD applies merged changes, and Kyverno verifies the image
+signature at admission.
 
-![mnmsw-api-spec CI to CD boundary](docs/ci-to-cd-boundary.svg)
+![mnmsw-api-spec production CI/CD flow](docs/ci-cd-flow.svg)
 
-The source for this diagram is [`docs/ci-to-cd-boundary.svg`](docs/ci-to-cd-boundary.svg), so it can
+The source for this diagram is [`docs/ci-cd-flow.svg`](docs/ci-cd-flow.svg), so it can
 be reviewed and updated alongside the pipeline.
 
 1. **test**: unit tests with coverage (`coverage.xml` is archived).
