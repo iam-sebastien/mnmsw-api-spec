@@ -2,10 +2,10 @@
 // the seed job bootstrapped in platform/jenkins/values.yaml of mnmsw-k8s.
 //
 //   Source      Gitleaks: secrets anywhere in the git history    mnmsw-api-spec-ci-tools
-//   Source      Trivy: vulnerable dependencies, misconfigured     Trivy                 (big)
+//   SCA         Trivy: vulnerable dependencies, misconfigured      Trivy                 (big)
 //               Dockerfile, dependency licences
 //   Test        unit tests with coverage                         python image          (small)
-//   Source      SonarQube: static analysis of the code, with     sonar-scanner         (~400 MB)
+//   SAST        SonarQube: static analysis of the code, with      sonar-scanner         (~400 MB)
 //               the coverage the tests just wrote (so it runs
 //               AFTER the tests, not before them)
 //   Build       build the Dockerfile and push it to Nexus        Kaniko                (25 MB)
@@ -15,7 +15,7 @@
 //   Deliver     with UP_TO=deliver: hands the signed image to     (no pod)
 //               the job mnmsw-api-spec-deliver, which opens
 //               the pull requests for staging and production,
-//               scans staging with OWASP ZAP and waits for an
+//               runs DAST against staging with OWASP ZAP and waits for an
 //               approval (Jenkinsfile.deliver)
 //
 // The source checks run on EVERY run and cannot be disabled by a build parameter. Gitleaks fails on any finding.
@@ -128,7 +128,7 @@ spec:
       }
     }
 
-    stage('Source: dependencies, Dockerfile, licences (Trivy)') {
+    stage('SCA | Source dependencies, Dockerfile & licences (Trivy)') {
       agent {
         kubernetes {
           yaml '''
@@ -172,6 +172,7 @@ spec:
         }
       }
       steps {
+        echo 'SCA: Trivy checks dependency vulnerabilities, Dockerfile misconfiguration, and dependency licences. HIGH/CRITICAL findings fail the build.'
         checkout scm
         container('trivy') {
           // vuln: the pinned dependencies with a known fix. misconfig: the Dockerfile. license: the licences of those
@@ -256,7 +257,7 @@ spec:
       }
     }
 
-    stage('Source: static analysis (SonarQube)') {
+    stage('SAST | Static code analysis (SonarQube)') {
       agent {
         kubernetes {
           yaml '''
@@ -308,6 +309,7 @@ spec:
         }
       }
       steps {
+        echo 'SAST: SonarQube analyzes the service source using the unit-test coverage report and submits results for mnmsw-sample-app.'
         checkout scm
         // The coverage report the Test stage wrote (a different pod, so it was stashed there).
         unstash 'coverage'
@@ -428,7 +430,7 @@ spec:
       }
     }
 
-    stage('Scan image and make the SBOM (Trivy)') {
+    stage('Container SCA and SBOM (Trivy)') {
       when {
         beforeAgent true
         expression { reaches('scan') }
@@ -490,6 +492,7 @@ spec:
         }
       }
       steps {
+        echo 'Container SCA: Trivy checks the pushed image for HIGH/CRITICAL vulnerabilities and creates a CycloneDX SBOM for signing.'
         script {
           if (!env.IMAGE_REF) {
             error('REFUSED: image scan requested but the build did not produce a pushed image digest.')
