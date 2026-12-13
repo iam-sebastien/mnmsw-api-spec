@@ -13,11 +13,21 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 
+# Security updates that Debian published after the base image was built. The pipeline fails on a HIGH/CRITICAL finding
+# that has a fix, so a base image that lags behind the archive is brought up to date here. The base stays pinned by
+# digest; the packages that end up installed are recorded in the SBOM that is signed with the image.
+RUN apt-get update \
+ && apt-get -y --no-install-recommends upgrade \
+ && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /srv
 
 # Dependencies first, so this layer is reused until requirements.txt changes. Hash-checked install.
 COPY requirements.txt .
-RUN pip install --require-hashes -r requirements.txt
+# pip, setuptools and wheel are build tools: the service does not need them at run time, and the copies of msgpack,
+# urllib3 and setuptools that come with them carry HIGH findings. They are removed once the dependencies are installed.
+RUN pip install --require-hashes -r requirements.txt \
+ && pip uninstall -y pip setuptools wheel
 
 COPY app ./app
 

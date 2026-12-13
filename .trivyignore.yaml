@@ -1,0 +1,54 @@
+# Accepted HIGH/CRITICAL findings for the image scan (Jenkinsfile, stage "Container SCA and SBOM (Trivy)").
+#
+# Only findings that have NO fix yet belong here. A finding with a fix is fixed (in the Dockerfile or in
+# requirements.txt), not listed. Every entry needs a statement and an `expired_at` date: when the date passes, Trivy
+# reports the finding again and the build fails until someone looks at it. Remove an entry as soon as a fix exists.
+#
+# State on 2026-12-13, base image python:3.13-slim (Debian 13.8 "trixie"): Trivy status `affected` means Debian has
+# published no fixed version; `fix_deferred` means Debian decided to fix it later. Review by 2027-01-12.
+#
+# The statements rest on two facts, so re-check them when either changes:
+#   - app/ imports only urllib.parse, json, os, re and threading (plus gunicorn): no sqlite3, subprocess, tarfile,
+#     curses or ctypes, and it starts no other process.
+#   - the pod (mnmsw-k8s, apps/mnmsw-api-spec/base/deployment.yaml) runs as user 10001, all capabilities dropped,
+#     allowPrivilegeEscalation false, read-only root filesystem, runtime default seccomp profile.
+vulnerabilities:
+  # util-linux (bsdutils, libblkid1, libmount1, libsmartcols1, libuuid1, liblastlog2-2, login, mount, util-linux)
+  - id: CVE-2026-76642
+    statement: No fixed version in Debian 13 yet (affected). Needs mount or setuid helpers; the pod runs non-root with all capabilities dropped and no privilege escalation, and the service starts no process.
+    expired_at: 2027-01-12
+  - id: CVE-2026-78408
+    statement: No fixed version in Debian 13 yet (affected). Needs nsenter and cgroup rights; the pod runs non-root with all capabilities dropped, and the service starts no process.
+    expired_at: 2027-01-12
+  - id: CVE-2026-78409
+    statement: No fixed version in Debian 13 yet (affected). Needs mount rights; the pod runs non-root with all capabilities dropped and a read-only root filesystem.
+    expired_at: 2027-01-12
+  - id: CVE-2026-78410
+    statement: No fixed version in Debian 13 yet (affected). Needs mount rights; the pod runs non-root with all capabilities dropped and a read-only root filesystem.
+    expired_at: 2027-01-12
+  # libsqlite3-0
+  - id: CVE-2026-119373
+    statement: No fixed version in Debian 13 yet (affected). The application code does not import sqlite3.
+    expired_at: 2027-01-12
+  - id: CVE-2026-119374
+    statement: No fixed version in Debian 13 yet (affected). The application code does not import sqlite3.
+    expired_at: 2027-01-12
+  - id: CVE-2026-119379
+    statement: No fixed version in Debian 13 yet (affected). The application code does not import sqlite3.
+    expired_at: 2027-01-12
+  # libncursesw6, libtinfo6, ncurses-base
+  - id: CVE-2025-69720
+    statement: No fixed version in Debian 13 yet (affected). The service has no terminal interface and does not import curses.
+    expired_at: 2027-01-12
+  # libsystemd0, libudev1
+  - id: CVE-2026-16742
+    statement: No fixed version in Debian 13 yet (affected). The container runs no systemd and no systemd-homed.
+    expired_at: 2027-01-12
+  # libacl1
+  - id: CVE-2026-54369
+    statement: No fixed version in Debian 13 yet (affected). The application code does no file ACL handling and the root filesystem is read-only.
+    expired_at: 2027-01-12
+  # perl-base
+  - id: CVE-2026-9538
+    statement: Debian deferred the fix (fix_deferred). The service runs no Perl and starts no process; it unpacks no tar archives.
+    expired_at: 2027-01-12
