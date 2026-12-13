@@ -45,7 +45,8 @@
 // there), and the first pull is done alone, with the control plane calm. Without the label the pod waits (Pending).
 //
 // The scripts it runs (promote-image.sh, wait-for-promotion.sh) come from a fresh clone of mnmsw-k8s `main`, a public
-// repository only its owner merges to, the same trust as the manifests this job proposes to deploy.
+// repository only its owner merges to, the same trust as the manifests this job proposes to deploy. The one script that
+// comes from THIS repository is scripts/github-app-token.sh, from the job's own checkout of this commit.
 // Images are pinned by tag AND digest. Every container runs as uid 1000 with no privileges and states requests and limits.
 
 // How far this run goes. A run that Jenkins starts before it knows the parameter gets the default: dev, the first and safest.
@@ -114,8 +115,10 @@ pipeline {
     timeout(time: 36, unit: 'HOURS')
     disableConcurrentBuilds()
     buildDiscarder(logRotator(numToKeepStr: '20'))
-    // Nothing here needs the sample app's source: the stages use the image digest and a clone of mnmsw-k8s.
-    skipDefaultCheckout(true)
+    // No skipDefaultCheckout: each stage with an agent checks out THIS repository, because the pull request stages run
+    // ./scripts/github-app-token.sh from it, and wait-for-promotion.sh looks for it at $WORKSPACE/scripts/. (With the
+    // checkout skipped the three "Open the pull request" stages stopped at "No such file" before opening anything.)
+    // The manifests and promote-image.sh still come from a separate clone of mnmsw-k8s, into ./k8s.
   }
 
   environment {

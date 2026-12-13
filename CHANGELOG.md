@@ -22,6 +22,11 @@ Notable changes to this project are documented here. This changelog follows
 - Rename the service from `mnmsw-sample-app` to `mnmsw-api-spec`: the image name, the `service` field of the HTTP
   response, the Kubernetes Service address and the SonarQube project key. Nothing had been published under the old name.
 
+### Fixed
+
+- Check out this repository in the delivery pipeline. It skipped the checkout, so the stages that open the dev, staging
+  and production pull requests could not find `scripts/github-app-token.sh` and failed before opening anything.
+
 ### Security
 
 - Explicitly run the Jenkins controller image as the non-root `jenkins` user.
