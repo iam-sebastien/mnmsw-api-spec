@@ -1,142 +1,147 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="auto" viewBox="0 0 2200 1420" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="title desc">
-  <title id="title">mnmsw-api-spec detailed production CI/CD flow</title>
-  <desc id="desc">Detailed hand-drawn style swimlane diagram showing SAST, SCA, DAST, tests, image build, SBOM, Cosign signing, Slack notifications, and GitOps promotion through dev, staging, and production.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="960" viewBox="0 0 1600 960" role="img" aria-labelledby="title desc">
+  <title id="title">mnmsw-api-spec hand-drawn production CI/CD flow</title>
+  <desc id="desc">A hand-drawn style diagram showing GitHub Actions pull request checks, Jenkins build and signing, GitOps promotion through dev and staging, Argo CD deployment, and Kyverno signature admission in Kubernetes.</desc>
   <defs>
-    <filter id="wobble" x="-4%" y="-6%" width="108%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.016" numOctaves="1" seed="11" result="noise"/><feDisplacementMap in="SourceGraphic" in2="noise" scale="1.5"/></filter>
-    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="4" orient="auto"><path d="M1 1 L10 4 L1 8" fill="none" stroke="#eee9f2" stroke-width="1.5"/></marker>
-    <marker id="greenArrow" markerWidth="12" markerHeight="12" refX="10" refY="4" orient="auto"><path d="M1 1 L10 4 L1 8" fill="none" stroke="#6ee7b7" stroke-width="1.5"/></marker>
+    <filter id="wobble" x="-5%" y="-8%" width="110%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="1" seed="7" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.7"/>
+    </filter>
+    <filter id="soft" x="-10%" y="-10%" width="120%" height="120%">
+      <feGaussianBlur stdDeviation="0.25"/>
+    </filter>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="4" orient="auto">
+      <path d="M1 1 L10 4 L1 8" fill="none" stroke="#eee9f2" stroke-width="1.5"/>
+    </marker>
     <style>
-      .ink{fill:none;stroke:#eee9f2;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;filter:url(#wobble)}
-      .thin{fill:none;stroke:#aaa1b1;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;filter:url(#wobble)}
-      .arrow{fill:none;stroke:#eee9f2;stroke-width:2;stroke-linecap:round;marker-end:url(#arrow);filter:url(#wobble)}
-      .flow{fill:none;stroke:#6ee7b7;stroke-width:2.2;stroke-linecap:round;marker-end:url(#greenArrow);filter:url(#wobble)}
-      .label{font:700 23px 'Chalkboard SE','Comic Sans MS',cursive;fill:#f5eef7;text-anchor:middle}
-      .small{font:17px 'Chalkboard SE','Comic Sans MS',cursive;fill:#d3cad8;text-anchor:middle}
-      .tiny{font:14px 'Chalkboard SE','Comic Sans MS',cursive;fill:#aaa1b1;text-anchor:middle}
-      .lane{font:700 22px 'Chalkboard SE','Comic Sans MS',cursive;fill:#ffcf70}
-      .gate{font:700 18px 'Chalkboard SE','Comic Sans MS',cursive;fill:#ffcf70;text-anchor:middle}
-      .purple{fill:#8066e9;stroke:#eee9f2;stroke-width:2}.blue{fill:#1976c9;stroke:#eee9f2;stroke-width:2}.orange{fill:#f47755;stroke:#eee9f2;stroke-width:2}.green{fill:#43c994;stroke:#eee9f2;stroke-width:2}.red{fill:#db5b79;stroke:#eee9f2;stroke-width:2}.gray{fill:#34303d;stroke:#eee9f2;stroke-width:2}
+      .ink { fill: none; stroke: #eee9f2; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; filter: url(#wobble); }
+      .thin { fill: none; stroke: #bdb5c4; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; filter: url(#wobble); }
+      .arrow { fill: none; stroke: #eee9f2; stroke-width: 2.2; stroke-linecap: round; marker-end: url(#arrow); filter: url(#wobble); }
+      .label { font: 22px 'Chalkboard SE', 'Comic Sans MS', cursive; fill: #f5eef7; text-anchor: middle; }
+      .small { font: 17px 'Chalkboard SE', 'Comic Sans MS', cursive; fill: #d3cad8; text-anchor: middle; }
+      .tiny { font: 14px 'Chalkboard SE', 'Comic Sans MS', cursive; fill: #a9a0af; text-anchor: middle; }
+      .accent { font: 24px 'Chalkboard SE', 'Comic Sans MS', cursive; fill: #ffcf70; text-anchor: middle; }
+      .purple { fill: #8f6df2; stroke: #eee9f2; stroke-width: 2; }
+      .blue { fill: #2389d7; stroke: #eee9f2; stroke-width: 2; }
+      .orange { fill: #f47b55; stroke: #eee9f2; stroke-width: 2; }
+      .green { fill: #49c99a; stroke: #eee9f2; stroke-width: 2; }
+      .red { fill: #e85d75; stroke: #eee9f2; stroke-width: 2; }
     </style>
   </defs>
 
-  <rect width="2200" height="1420" fill="#17131d"/>
-  <path d="M55 92 Q500 72 1050 90 T2140 78" class="thin" opacity=".55"/>
-  <text x="1100" y="60" class="label" style="font-size:34px">mnmsw-api-spec · production CI/CD</text>
-  <text x="1100" y="92" class="small">explicit security gates · signed digests · GitOps promotions · observable delivery</text>
+  <rect width="1600" height="960" fill="#17131d"/>
+  <path d="M48 82 Q380 65 790 80 T1550 72" class="thin" opacity=".55"/>
+  <text x="800" y="58" class="label" style="font-size:30px">mnmsw-api-spec · production delivery</text>
+  <text x="800" y="103" class="small">build it · scan it · sign it · promote it · admit it</text>
 
-  <!-- Lane 1: Pull request validation -->
-  <rect x="55" y="125" width="2090" height="285" rx="22" fill="#211b2d" stroke="#61537a" stroke-width="2"/>
-  <text x="85" y="165" class="lane">1 · PULL REQUEST / SCHEDULED VALIDATION — GitHub Actions</text>
-  <text x="85" y="194" class="tiny" text-anchor="start">Automatic gate. Builds are not published from this path.</text>
+  <!-- GitHub / pull request lane -->
+  <g transform="translate(92 150)">
+    <path d="M10 28 L55 5 L100 28 L55 52 Z M10 28 L10 80 L55 106 L100 80 L100 28" class="blue"/>
+    <circle cx="55" cy="28" r="7" fill="#17131d" stroke="#eee9f2" stroke-width="2"/>
+    <circle cx="24" cy="70" r="7" fill="#17131d" stroke="#eee9f2" stroke-width="2"/>
+    <circle cx="86" cy="70" r="7" fill="#17131d" stroke="#eee9f2" stroke-width="2"/>
+    <path d="M55 35 L55 58 M55 58 L24 70 M55 58 L86 70" class="thin"/>
+    <text x="55" y="139" class="label">GitHub</text><text x="55" y="164" class="small">pull request</text>
+  </g>
+  <path d="M212 224 C260 215 285 215 326 224" class="arrow"/>
+  <text x="268" y="197" class="small">push / PR</text>
 
-  <g transform="translate(100 240)">
-    <path d="M10 28 L55 5 L100 28 L55 52 Z M10 28 L10 80 L55 106 L100 80 L100 28" class="blue"/><circle cx="55" cy="28" r="7" fill="#17131d" stroke="#eee9f2" stroke-width="2"/><circle cx="24" cy="70" r="7" fill="#17131d" stroke="#eee9f2" stroke-width="2"/><circle cx="86" cy="70" r="7" fill="#17131d" stroke="#eee9f2" stroke-width="2"/><path d="M55 35 L55 58 M55 58 L24 70 M55 58 L86 70" class="thin"/>
-    <text x="55" y="140" class="label">GitHub</text><text x="55" y="164" class="small">pull request</text>
+  <g transform="translate(335 165)">
+    <path d="M18 42 Q15 18 42 17 Q56 2 72 18 Q99 15 98 43 L98 78 Q98 94 82 94 L32 94 Q17 94 18 78 Z" class="orange"/>
+    <circle cx="43" cy="52" r="9" fill="#fff"/><circle cx="74" cy="52" r="9" fill="#fff"/>
+    <circle cx="43" cy="53" r="3" fill="#17131d"/><circle cx="74" cy="53" r="3" fill="#17131d"/>
+    <path d="M48 72 Q58 81 69 72" class="thin"/>
+    <text x="58" y="132" class="label">GitHub Actions</text><text x="58" y="157" class="small">tests · Trivy · smoke test</text>
   </g>
-  <path d="M220 292 C250 286 275 286 305 292" class="arrow"/>
+  <path d="M465 224 C510 217 545 217 584 224" class="arrow"/>
+  <text x="525" y="198" class="small">green</text>
 
-  <g transform="translate(310 225)">
-    <rect width="300" height="140" rx="18" class="gray"/><text x="150" y="35" class="label">Gitleaks</text><text x="150" y="64" class="small">secrets in history</text><path d="M40 89 L260 89" class="thin"/><text x="150" y="119" class="tiny">fail on any finding</text>
+  <!-- Jenkins main lane -->
+  <g transform="translate(585 174)">
+    <circle cx="65" cy="55" r="48" class="purple"/>
+    <path d="M37 68 L48 42 L61 68 M69 68 L82 42 L93 68 M47 56 L83 56" class="thin"/>
+    <text x="65" y="130" class="label">Jenkins</text><text x="65" y="155" class="small">manual release run</text>
   </g>
-  <path d="M610 292 L650 292" class="arrow"/><text x="630" y="273" class="gate">PASS</text>
-  <g transform="translate(655 225)">
-    <rect width="300" height="140" rx="18" class="orange"/><text x="150" y="35" class="label">Trivy · SCA</text><text x="150" y="64" class="small">dependencies + Dockerfile</text><text x="150" y="89" class="small">vulnerabilities + licences</text><text x="150" y="119" class="tiny">HIGH / CRITICAL gate</text>
-  </g>
-  <path d="M955 292 L995 292" class="arrow"/><text x="975" y="273" class="gate">PASS</text>
-  <g transform="translate(1000 225)">
-    <rect width="300" height="140" rx="18" class="gray"/><text x="150" y="35" class="label">Python tests</text><text x="150" y="64" class="small">unittest + coverage</text><text x="150" y="89" class="small">JUnit XML + coverage.xml</text><text x="150" y="119" class="tiny">test trend artifact</text>
-  </g>
-  <path d="M1300 292 L1340 292" class="arrow"/><text x="1320" y="273" class="gate">PASS</text>
-  <g transform="translate(1345 225)">
-    <rect width="300" height="140" rx="18" class="blue"/><text x="150" y="35" class="label">Docker build</text><text x="150" y="64" class="small">runtime image · load only</text><text x="150" y="89" class="small">healthz + /api/greet</text><text x="150" y="119" class="tiny">no registry publish</text>
-  </g>
-  <path d="M1645 292 L1685 292" class="arrow"/><text x="1665" y="273" class="gate">PASS</text>
-  <g transform="translate(1690 225)">
-    <rect width="300" height="140" rx="18" class="orange"/><text x="150" y="35" class="label">Trivy · image</text><text x="150" y="64" class="small">scan the built runtime</text><text x="150" y="89" class="small">HIGH / CRITICAL gate</text><text x="150" y="119" class="tiny">weekly scheduled too</text>
-  </g>
-  <path d="M1990 292 C2025 286 2050 286 2085 292" class="flow"/><text x="2037" y="273" class="gate">MERGE</text>
+  <path d="M725 224 C760 218 785 218 818 224" class="arrow"/>
 
-  <!-- Lane 2: Jenkins build and security -->
-  <rect x="55" y="445" width="2090" height="320" rx="22" fill="#211b2d" stroke="#8066e9" stroke-width="2"/>
-  <text x="85" y="485" class="lane">2 · RELEASE BUILD — Jenkinsfile (manual, parameterized UP_TO)</text>
-  <text x="85" y="514" class="tiny" text-anchor="start">The release path publishes one immutable image digest and never changes Kubernetes directly.</text>
+  <g transform="translate(820 175)">
+    <rect x="0" y="12" width="135" height="87" rx="17" class="ink"/>
+    <text x="67" y="43" class="label">source gates</text><text x="67" y="68" class="tiny">Gitleaks · Trivy</text><text x="67" y="88" class="tiny">SonarQube · tests</text>
+  </g>
+  <path d="M965 224 C1000 218 1025 218 1058 224" class="arrow"/>
 
-  <g transform="translate(105 565)">
-    <circle cx="55" cy="55" r="48" class="purple"/><path d="M28 68 L40 42 L54 68 M62 68 L76 42 L89 68 M39 56 L78 56" class="thin"/><text x="55" y="130" class="label">Jenkins</text><text x="55" y="154" class="tiny">seed + pipeline</text>
+  <g transform="translate(1060 171)">
+    <path d="M14 30 L57 15 L100 30 L91 86 L23 86 Z" class="blue"/>
+    <path d="M27 44 L57 32 L87 44 L57 56 Z" fill="#17131d" stroke="#eee9f2" stroke-width="1.5"/>
+    <text x="57" y="125" class="label">Kaniko</text><text x="57" y="150" class="small">immutable image</text>
   </g>
-  <path d="M220 620 L270 620" class="arrow"/>
-  <g transform="translate(275 548)">
-    <rect width="275" height="145" rx="18" class="gray"/><text x="137" y="34" class="label">SAST</text><text x="137" y="63" class="small">SonarQube scanner</text><text x="137" y="88" class="small">quality gate waits</text><text x="137" y="119" class="tiny">coverage from tests</text>
+  <path d="M1170 224 C1205 218 1230 218 1263 224" class="arrow"/>
+
+  <g transform="translate(1265 168)">
+    <path d="M57 5 L108 35 L91 91 L23 91 L6 35 Z" class="green"/>
+    <path d="M36 50 L51 65 L79 31" class="ink"/>
+    <text x="57" y="130" class="label">Trivy + SBOM</text><text x="57" y="155" class="small">scan the image</text>
   </g>
-  <path d="M550 620 L590 620" class="arrow"/>
-  <g transform="translate(595 548)">
-    <rect width="275" height="145" rx="18" class="orange"/><text x="137" y="34" class="label">SCA</text><text x="137" y="63" class="small">Trivy filesystem scan</text><text x="137" y="88" class="small">vuln · misconfig · licence</text><text x="137" y="119" class="tiny">HIGH / CRITICAL gate</text>
-  </g>
-  <path d="M870 620 L910 620" class="arrow"/>
-  <g transform="translate(915 548)">
-    <rect width="275" height="145" rx="18" class="blue"/><text x="137" y="34" class="label">Kaniko</text><text x="137" y="63" class="small">build + push to Nexus</text><text x="137" y="88" class="small">registry.lab.internal</text><text x="137" y="119" class="tiny">tag + immutable digest</text>
-  </g>
-  <path d="M1190 620 L1230 620" class="arrow"/>
-  <g transform="translate(1235 548)">
-    <rect width="275" height="145" rx="18" class="orange"/><text x="137" y="34" class="label">Trivy · image</text><text x="137" y="63" class="small">remote registry scan</text><text x="137" y="88" class="small">CycloneDX SBOM</text><text x="137" y="119" class="tiny">SBOM archived + stashed</text>
-  </g>
-  <path d="M1510 620 L1550 620" class="arrow"/>
-  <g transform="translate(1555 548)">
-    <rect width="275" height="145" rx="18" class="red"/><text x="137" y="34" class="label">Cosign</text><text x="137" y="63" class="small">sign image digest</text><text x="137" y="88" class="small">attest SBOM</text><text x="137" y="119" class="tiny">verify both again</text>
-  </g>
-  <path d="M1830 620 L1870 620" class="arrow"/>
-  <g transform="translate(1875 548)">
-    <rect width="220" height="145" rx="18" class="green"/><text x="110" y="34" class="label">Delivery</text><text x="110" y="63" class="small">signed digest</text><text x="110" y="88" class="small">+ image tag</text><text x="110" y="119" class="tiny">Jenkins handoff</text>
+  <path d="M1375 224 C1410 218 1435 218 1468 224" class="arrow"/>
+
+  <g transform="translate(1470 174)">
+    <path d="M57 5 L105 31 L105 77 L57 103 L9 77 L9 31 Z" class="red"/>
+    <path d="M34 57 L51 74 L81 37" class="ink"/>
+    <text x="57" y="137" class="label">Cosign</text><text x="57" y="162" class="small">sign + attest</text>
   </g>
 
-  <!-- Registries / notifications -->
-  <path d="M1040 445 C1040 410 1080 395 1120 395 L1120 365" class="thin"/>
-  <g transform="translate(1010 270)">
-    <path d="M15 27 L58 12 L101 27 L92 83 L24 83 Z" class="blue"/><path d="M28 42 L58 29 L88 42 L58 55 Z" fill="#17131d" stroke="#eee9f2" stroke-width="1.5"/><text x="58" y="117" class="label">Nexus</text><text x="58" y="140" class="tiny">registry.lab.internal</text>
-  </g>
-  <g transform="translate(1770 270)">
-    <path d="M60 10 L105 35 L105 78 L60 103 L15 78 L15 35 Z" class="purple"/><path d="M37 57 L51 71 L80 38" class="ink"/><text x="60" y="137" class="label">Slack</text><text x="60" y="160" class="tiny">success · failure · waiting</text>
-  </g>
-  <path d="M1775 548 C1775 475 1800 430 1830 410" class="thin"/>
-  <path d="M1880 410 C1900 440 1900 490 1880 548" class="thin"/>
+  <!-- delivery loop -->
+  <path d="M1515 350 C1515 390 1490 414 1450 414 L245 414 C205 414 180 390 180 350" class="arrow"/>
+  <text x="850" y="393" class="accent">signed digest enters delivery</text>
 
-  <!-- Lane 3: promotion and GitOps -->
-  <rect x="55" y="800" width="2090" height="515" rx="22" fill="#211b2d" stroke="#43c994" stroke-width="2"/>
-  <text x="85" y="840" class="lane">3 · DELIVERY — Jenkinsfile.deliver + GitOps promotions</text>
-  <text x="85" y="869" class="tiny" text-anchor="start">Every environment receives the same signed digest, in order: dev → staging → production.</text>
-
-  <g transform="translate(105 925)">
-    <rect width="270" height="145" rx="18" class="red"/><text x="135" y="34" class="label">Verify</text><text x="135" y="63" class="small">Cosign signature</text><text x="135" y="88" class="small">Cosign SBOM attestation</text><text x="135" y="119" class="tiny">refuse unsigned image</text>
+  <g transform="translate(105 485)">
+    <rect x="0" y="0" width="180" height="108" rx="17" class="ink"/>
+    <circle cx="35" cy="37" r="17" class="green"/><path d="M27 37 L34 44 L47 27" class="thin"/>
+    <text x="102" y="44" class="label">Dev</text><text x="90" y="72" class="small">GitOps PR + wait</text><text x="90" y="94" class="tiny">health + version</text>
   </g>
-  <path d="M375 997 L415 997" class="flow"/>
-  <g transform="translate(420 925)">
-    <rect width="270" height="145" rx="18" class="green"/><text x="135" y="34" class="label">DEV promotion</text><text x="135" y="63" class="small">GitHub App opens PR</text><text x="135" y="88" class="small">mnmsw-k8s/dev overlay</text><text x="135" y="119" class="tiny">merge → Argo CD → dev</text>
+  <path d="M285 540 L345 540" class="arrow"/>
+  <g transform="translate(350 485)">
+    <rect x="0" y="0" width="180" height="108" rx="17" class="ink"/>
+    <circle cx="35" cy="37" r="17" class="green"/><path d="M27 37 L34 44 L47 27" class="thin"/>
+    <text x="100" y="44" class="label">Staging</text><text x="90" y="72" class="small">GitOps PR + wait</text><text x="90" y="94" class="tiny">health + version</text>
   </g>
-  <path d="M690 997 L730 997" class="flow"/>
-  <g transform="translate(735 925)">
-    <rect width="270" height="145" rx="18" class="green"/><text x="135" y="34" class="label">STAGING promotion</text><text x="135" y="63" class="small">only dev's digest</text><text x="135" y="88" class="small">GitOps PR + Argo CD</text><text x="135" y="119" class="tiny">wait for version + health</text>
+  <path d="M530 540 L590 540" class="arrow"/>
+  <g transform="translate(595 485)">
+    <rect x="0" y="0" width="190" height="108" rx="17" class="ink"/>
+    <path d="M28 34 L49 25 L70 34 L62 61 L36 61 Z" class="orange"/>
+    <text x="132" y="44" class="label">ZAP API</text><text x="95" y="72" class="small">OpenAPI scan</text><text x="95" y="94" class="tiny">documented routes</text>
   </g>
-  <path d="M1005 997 L1045 997" class="flow"/>
-  <g transform="translate(1050 925)">
-    <rect width="270" height="145" rx="18" class="orange"/><text x="135" y="34" class="label">DAST</text><text x="135" y="63" class="small">OWASP ZAP API scan</text><text x="135" y="88" class="small">openapi.yaml routes</text><text x="135" y="119" class="tiny">staging only · passive</text>
+  <path d="M785 540 L845 540" class="arrow"/>
+  <g transform="translate(850 485)">
+    <rect x="0" y="0" width="180" height="108" rx="17" class="ink"/>
+    <path d="M40 25 L72 25 L72 52 Q72 72 56 80 Q40 72 40 52 Z" class="purple"/><path d="M49 49 L55 56 L65 42" class="thin"/>
+    <text x="123" y="44" class="label">Approve</text><text x="90" y="72" class="small">human gate</text><text x="90" y="94" class="tiny">Jenkins audit</text>
   </g>
-  <path d="M1320 997 L1360 997" class="flow"/>
-  <g transform="translate(1365 925)">
-    <rect width="270" height="145" rx="18" class="gray"/><path d="M48 30 L78 30 L78 57 Q78 78 63 86 Q48 78 48 57 Z" class="purple"/><path d="M57 54 L63 62 L72 47" class="thin"/><text x="155" y="42" class="label">Approval</text><text x="135" y="72" class="small">human reviews ZAP</text><text x="135" y="98" class="tiny">Jenkins audit trail</text>
-  </g>
-  <path d="M1635 997 L1675 997" class="flow"/>
-  <g transform="translate(1680 925)">
-    <rect width="270" height="145" rx="18" class="blue"/><text x="135" y="34" class="label">PROD promotion</text><text x="135" y="63" class="small">GitHub App opens PR</text><text x="135" y="88" class="small">mnmsw-k8s/prod overlay</text><text x="135" y="119" class="tiny">merge → Argo CD → prod</text>
-  </g>
-  <path d="M1950 997 L1990 997" class="flow"/>
-  <g transform="translate(1995 925)">
-    <path d="M75 5 L105 22 L105 58 Q75 82 45 58 L45 22 Z" class="red"/><path d="M58 42 L70 53 L91 29" class="ink"/><text x="75" y="105" class="label">Kyverno</text><text x="75" y="130" class="tiny">signature admission</text>
+  <path d="M1030 540 L1090 540" class="arrow"/>
+  <g transform="translate(1095 485)">
+    <rect x="0" y="0" width="190" height="108" rx="17" class="ink"/>
+    <path d="M28 30 L58 19 L88 30 L84 72 L32 72 Z" class="blue"/><path d="M39 42 L55 53 L74 38" class="thin"/>
+    <text x="137" y="44" class="label">Prod PR</text><text x="95" y="72" class="small">merge to deploy</text><text x="95" y="94" class="tiny">reviewed GitOps</text>
   </g>
 
-  <!-- environment detail strip -->
-  <path d="M200 1130 Q500 1115 850 1130 T1530 1125 T2070 1130" class="thin"/>
-  <text x="85" y="1175" class="lane">Runtime result</text>
-  <text x="85" y="1210" class="small" text-anchor="start">Argo CD applies only merged overlay changes. Kubernetes runs the image with non-root, read-only filesystem, probes and resource limits.</text>
-  <text x="85" y="1242" class="small" text-anchor="start">Slack receives build success/failure, delivery handoff, waiting-for-PR/approval, and delivery success/failure notifications.</text>
-  <text x="1100" y="1380" class="small">fail closed · preserve evidence · promote the digest, never a mutable tag</text>
+  <!-- GitOps / Argo / Kubernetes -->
+  <path d="M1285 540 C1340 540 1350 540 1395 540" class="arrow"/>
+  <g transform="translate(1400 472)">
+    <path d="M70 10 L120 42 L103 100 L37 100 L20 42 Z" class="blue"/>
+    <path d="M44 56 L65 77 L96 37" class="ink"/>
+    <text x="70" y="137" class="label">Argo CD</text><text x="70" y="162" class="small">sync merged Git</text>
+  </g>
+  <path d="M1470 645 L1470 710" class="arrow"/>
+  <g transform="translate(1365 716)">
+    <path d="M105 0 L130 20 L120 48 L90 62 L60 48 L50 20 L75 0 Z" class="purple"/>
+    <path d="M105 18 L105 47 M82 15 L66 38 M128 15 L144 38 M75 50 L135 50" class="thin"/>
+    <text x="105" y="103" class="label">Kubernetes</text><text x="105" y="128" class="small">dev · staging · prod</text>
+  </g>
+  <path d="M1320 765 C1260 765 1230 765 1170 765" class="arrow dashed"/>
+  <g transform="translate(980 710)">
+    <path d="M75 5 L105 22 L105 58 Q75 82 45 58 L45 22 Z" class="red"/><path d="M58 42 L70 53 L91 29" class="ink"/>
+    <text x="75" y="105" class="label">Kyverno</text><text x="75" y="130" class="small">Cosign admission</text><text x="75" y="151" class="tiny">unsigned image = no pod</text>
+  </g>
+
+  <path d="M60 905 Q400 890 800 907 T1540 900" class="thin" opacity=".55"/>
+  <text x="800" y="930" class="small">Nothing deploys directly: reviewed GitOps changes are the deployment mechanism.</text>
 </svg>
