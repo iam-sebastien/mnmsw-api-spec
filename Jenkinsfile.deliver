@@ -105,7 +105,7 @@ pipeline {
     string(name: 'IMAGE_REF', defaultValue: '',
            description: 'The image to deliver, by DIGEST: registry.lab.internal/mnmsw-api-spec@sha256:<64 hex characters>. Filled in by the build job.')
     string(name: 'IMAGE_TAG', defaultValue: '',
-           description: 'The tag that build gave the image, <12 hex>-<build number>. The running service reports it as its version, which is how this job knows the new image is the one answering.')
+           description: 'The tag that build gave the image, <VERSION>-<12 hex>-<build number>, for example 0.1.0-c854ab69546e-11. The running service reports it as its version, which is how this job knows the new image is the one answering.')
     choice(name: 'UP_TO', choices: ['dev', 'staging', 'zap', 'prod'],
            description: 'The last part to run. The first time, go one part at a time: the ZAP pod pulls a 1 GiB image onto the node labelled lab.internal/zap-ready, with the control plane calm.')
   }
@@ -138,8 +138,10 @@ pipeline {
           if (!((params.IMAGE_REF ?: '') ==~ 'registry\\.lab\\.internal/mnmsw-api-spec@sha256:[0-9a-f]{64}')) {
             error('IMAGE_REF must be registry.lab.internal/mnmsw-api-spec@sha256:<64 hex characters> (the build job prints it as "Pushed ...").')
           }
-          if (!((params.IMAGE_TAG ?: '') ==~ '[0-9a-f]{12}-[0-9]+')) {
-            error('IMAGE_TAG must be <12 hex characters>-<build number> (the tag the build gave the image).')
+          // <VERSION>-<12 hex>-<build number>: a SemVer core, anything a tag may hold, then the commit and the run. The
+          // promotion scripts take at most 64 characters of [A-Za-z0-9._-].
+          if (!((params.IMAGE_TAG ?: '') ==~ '[0-9]+\\.[0-9]+\\.[0-9]+[A-Za-z0-9._-]*-[0-9a-f]{12}-[0-9]+') || params.IMAGE_TAG.size() > 64) {
+            error('IMAGE_TAG must be <VERSION>-<12 hex characters>-<build number>, at most 64 characters (the tag the build gave the image), for example 0.1.0-c854ab69546e-11.')
           }
           env.IMAGE_DIGEST = params.IMAGE_REF.substring(params.IMAGE_REF.indexOf('@') + 1)
           currentBuild.description = params.IMAGE_TAG

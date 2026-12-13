@@ -38,8 +38,12 @@ read-only root filesystem, mount an `emptyDir` at `/tmp` (gunicorn's heartbeat f
 `VERSION` is the canonical SemVer 2.0.0 version for the next release and is validated by the Jenkins test stage.
 Update it according to the change's compatibility impact, and update the `[Unreleased]` section in
 [CHANGELOG.md](./CHANGELOG.md) in the same change. At release time, move those notes under a dated version heading.
-The SemVer is stored as the OCI image's `org.opencontainers.image.version` label; the app's reported `APP_VERSION`
-remains the unique commit/build identifier used by the deployment pipeline.
+The SemVer is stored as the OCI image's `org.opencontainers.image.version` label, and Jenkins also starts every image
+tag with it: `<VERSION>-<12 hex of the commit>-<build number>`, for example `0.1.0-c854ab69546e-11`. That is a valid SemVer
+pre-release of `VERSION` (it sorts below the release itself) and it is unique per build, which the deployment pipeline
+relies on: the app's reported `APP_VERSION` is this tag, and a promotion waits until the service reports it. Jenkins
+names each build the same way (`#11 0.1.0-c854ab69546e-11`). A `+` in `VERSION` (SemVer build metadata) becomes `_` in
+the tag, because a Docker tag cannot hold it.
 
 ## Pipeline
 

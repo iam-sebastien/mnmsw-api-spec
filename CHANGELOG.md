@@ -19,6 +19,9 @@ Notable changes to this project are documented here. This changelog follows
   missing.
 - Use Jenkins' global SonarQube installation and project-scoped credential for analysis and quality-gate enforcement.
 - Fail delivery on ZAP warnings or findings.
+- Start every image tag with the SemVer from `VERSION`: `<VERSION>-<12 hex of the commit>-<build number>` (for example
+  `0.1.0-c854ab69546e-11`, was `c854ab69546e-11`), still unique per build. The build's name in Jenkins shows the version
+  too, and the delivery job accepts the new shape. The service's reported version is this tag, as before.
 - Rename the service from `mnmsw-sample-app` to `mnmsw-api-spec`: the image name, the `service` field of the HTTP
   response, the Kubernetes Service address and the SonarQube project key. Nothing had been published under the old name.
 

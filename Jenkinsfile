@@ -22,6 +22,8 @@
 // Trivy and SonarQube fail on findings or quality gate failures. SonarQube uses the Jenkins global installation
 // `SonarQube` and the Global Secret Text credential `sonarqube-mnmsw-sample-app`.
 // Success and failure notifications use the Slack plugin with the Secret Text credential `slack-ci-token`.
+// The image tag is <VERSION>-<12 hex of the commit>-<build number>, for example 0.1.0-c854ab69546e-11: the SemVer from the
+// VERSION file, then the identity of this build. The build's name in Jenkins shows the same.
 //
 // MANUAL for now, in steps. The 7 cluster nodes share one HDD, and pulling a big image is what stalled the control
 // plane during the Phase 3 rollout, so each tool image is introduced alone: run UP_TO=test, then build, then scan,
@@ -110,6 +112,11 @@ spec:
         }
       }
       steps {
+        script {
+          // Every run is named after the SemVer in VERSION (the checkout above put the file in the workspace), so the
+          // build list shows which version a run belongs to. The stage that pushes an image makes it the full tag.
+          currentBuild.displayName = "#${env.BUILD_NUMBER} ${readFile('VERSION').trim()}"
+        }
         echo 'Repository checkout completed before source checks.'
       }
     }
@@ -395,10 +402,18 @@ spec:
       steps {
         script {
           env.GIT_SHA = sh(returnStdout: true, script: 'git rev-parse HEAD').trim()
-          // The tag says which commit and which run made the image. A rerun of the same commit gets a new tag, so
-          // it also works when the Nexus repository does not allow redeploying a tag.
-          env.IMAGE_TAG = "${env.GIT_SHA.take(12)}-${env.BUILD_NUMBER}"
           env.RELEASE_VERSION = readFile('VERSION').trim()
+          // The tag starts with the SemVer from VERSION, then says which commit and which run made the image:
+          // <VERSION>-<12 hex>-<build number>, for example 0.1.0-c854ab69546e-11. That is still valid SemVer (a
+          // pre-release of VERSION, so it sorts below the release itself) and it is unique: a rerun of the same commit
+          // gets a new tag, so it also works when the Nexus repository does not allow redeploying a tag. A Docker tag
+          // cannot hold the `+` of SemVer build metadata, so a `+` in VERSION becomes `_`. The delivery job and the
+          // promotion scripts take [A-Za-z0-9._-], at most 64 characters.
+          env.IMAGE_TAG = "${env.RELEASE_VERSION.replace('+', '_')}-${env.GIT_SHA.take(12)}-${env.BUILD_NUMBER}"
+          if (!(env.IMAGE_TAG ==~ '[A-Za-z0-9._-]{1,64}')) {
+            error("The image tag ${env.IMAGE_TAG} is longer than 64 characters or holds a character a tag cannot: shorten VERSION.")
+          }
+          currentBuild.displayName = "#${env.BUILD_NUMBER} ${env.IMAGE_TAG}"
           env.IMAGE_REF = ''
         }
         container('kaniko') {
