@@ -68,6 +68,11 @@ are intentionally not shown here.
 The diagram shows the developer push, pull-request validation, Jenkins CI build,
 security gates, signed artifact contract and handoff to the separate CD repository.
 
+![mnmsw-api-spec CI/CD flow](docs/ci-cd-flow.svg)
+
+The broader flow is retained below as a companion reference while the CD repository is
+being separated from this CI repository.
+
 
 1. **test**: unit tests with coverage (`coverage.xml` is archived).
 2. **build**: Kaniko builds the Dockerfile and pushes it to the registry in Nexus (`registry.lab.internal`), tagged
