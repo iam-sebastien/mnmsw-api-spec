@@ -19,3 +19,5 @@ FROM docker.io/jenkins/jenkins@sha256:4d85f6cf5a8939647921564952d12a5a761f32a3bc
 COPY plugins.txt /usr/share/jenkins/ref/plugins.txt
 # Installs into /usr/share/jenkins/ref/plugins; the image's entrypoint copies them into JENKINS_HOME on start.
 RUN jenkins-plugin-cli --war /usr/share/jenkins/jenkins.war --plugin-file /usr/share/jenkins/ref/plugins.txt
+
+USER jenkins
