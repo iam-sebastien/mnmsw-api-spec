@@ -62,8 +62,11 @@ controlled build, security gates, SBOM generation and Cosign signing. The output
 verified, immutable image digest and evidence bundle for the separate CD repository.
 Environment deployment, promotion, Argo CD and admission belong to that CD system and
 are intentionally not shown here.
+controlled signed release. Jenkins never changes the cluster directly; it proposes
+GitOps pull requests, Argo CD applies merged changes, and Kyverno verifies the image
+signature at admission.
 
-![mnmsw-api-spec CI to CD boundary](docs/ci-to-cd-boundary-preview.svg)
+![mnmsw-api-spec production CI/CD flow](docs/ci-cd-flow.svg)
 
 The diagram shows the developer push, pull-request validation, Jenkins CI build,
 security gates, signed artifact contract and handoff to the separate CD repository.
@@ -73,6 +76,8 @@ security gates, signed artifact contract and handoff to the separate CD reposito
 The broader flow is retained below as a companion reference while the CD repository is
 being separated from this CI repository.
 
+The source for this diagram is [`docs/ci-cd-flow.svg`](docs/ci-cd-flow.svg), so it can
+be reviewed and updated alongside the pipeline.
 
 1. **test**: unit tests with coverage (`coverage.xml` is archived).
 2. **build**: Kaniko builds the Dockerfile and pushes it to the registry in Nexus (`registry.lab.internal`), tagged
