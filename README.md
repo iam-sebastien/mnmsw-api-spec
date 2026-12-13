@@ -56,39 +56,47 @@ skip tests or source checks.
 
 ### End-to-end flow
 
-The diagram below shows this repository's CI boundary: a developer push becomes a
-pull-request check, then a manually controlled Jenkins build produces a signed image
-and evidence bundle for the separate CD repository. Deployment and environment
-promotion are intentionally outside this diagram.
+The diagram below shows this repository's CI boundary: GitHub Actions provides the
+automatic pull-request and scheduled checks, while Jenkins performs the manually
+controlled build, security gates, SBOM generation and Cosign signing. The output is a
+verified, immutable image digest and evidence bundle for the separate CD repository.
+Environment deployment, promotion, Argo CD and admission belong to that CD system and
+are intentionally not shown here.
 
-![mnmsw-api-spec CI to CD boundary](docs/ci-to-cd-boundary-preview.svg)
+![DevSecOps pipeline overview](docs/devsecops-overview.svg)
 
-The source for this diagram is [`docs/ci-to-cd-boundary-preview.svg`](docs/ci-to-cd-boundary-preview.svg), so it can
-be reviewed and updated alongside the pipeline.
+The overview is intentionally concise. The exact CI tools, gates, artifacts and
+notifications are documented in the [detailed CI pipeline](docs/devsecops-pipeline.svg).
+
 
 1. **test**: unit tests with coverage (`coverage.xml` is archived).
 2. **build**: Kaniko builds the Dockerfile and pushes it to the registry in Nexus (`registry.lab.internal`), tagged
    `<VERSION>-<12-hex-commit>-<build number>`. If `UP_TO=build`, a missing registry credential permits only a local,
    non-pushed build.
-   Requesting scan, sign, or delivery without the credential fails.
-3. **scan**: Trivy scans the pushed image by digest, fails on every HIGH/CRITICAL finding (including unfixed findings),
+   A pushed build archives `image-ref.txt` and `image-tag.txt`; these are the immutable artifact coordinates for every
+   later run. Requesting scan, sign, or delivery without the credential fails.
+3. **scan**: Run again with the archived `IMAGE_REF` and `IMAGE_TAG`; Trivy scans that exact pushed image by digest,
+   never rebuilding it. It fails on every HIGH/CRITICAL finding (including unfixed findings),
    and writes its SBOM (CycloneDX).
-4. **sign**: Cosign signs the image and attests the SBOM with a key held as a sealed secret, then verifies both.
+4. **sign**: Run with the same `IMAGE_REF` and `IMAGE_TAG`; Cosign signs that exact image and attests the SBOM with a key
+   held as a sealed secret, then verifies both. A later `deliver` run only verifies the existing signature.
 
 Before the build, Gitleaks, Trivy and SonarQube always check the source.
 
-5. **handoff**: CI produces a signed image digest, image tag, CycloneDX SBOM,
+5. **handoff**: the CI contract is the signed image digest, image tag, CycloneDX SBOM,
    scan reports, test results and Cosign verification evidence. A separate CD repository
-   consumes this artifact contract for deployment and environment promotion.
+   will consume this contract for environment promotion and deployment. The existing
+   `Jenkinsfile.deliver` path is a transition-era implementation and is intentionally
+   outside the target CI diagram; it will be retired when the CD pipeline is ready.
 
-See the roadmap in mnmsw-k8s for the order and the reasons.
+The future CD repository owns environment promotion, deployment order, Argo CD and
+cluster admission. This repository owns the CI artifact contract only.
 
 The operator procedure for releases, rollbacks, stuck promotions, and key rotation is
 [`docs/runbooks/production-release.md`](docs/runbooks/production-release.md).
 
-The delivery job verifies the Cosign signature before opening each promotion pull request. The `mnmsw-k8s` Kyverno
-`ImageValidatingPolicy` repeats that verification at admission for the three application namespaces, so a later GitOps
-change cannot deploy an unsigned `mnmsw-api-spec` digest.
+The signed digest and Cosign evidence are handed to the CD system, which is responsible
+for verifying the signature again before deployment and enforcing admission policy.
 
 ### Production deployment prerequisites
 

@@ -88,7 +88,11 @@ pipeline {
 
   parameters {
     choice(name: 'UP_TO', choices: ['test', 'build', 'scan', 'sign', 'deliver'],
-           description: 'The last stage to run. Each stage after test starts a pod with its own tool image: run them one at a time the first time, with the control plane calm in between.')
+           description: 'The last stage to run. build creates the image; scan, sign and deliver require IMAGE_REF/IMAGE_TAG from the build run and never rebuild.')
+    string(name: 'IMAGE_REF', defaultValue: '',
+           description: 'For UP_TO=scan/sign/deliver: existing immutable image, registry.lab.internal/mnmsw-api-spec@sha256:<64 hex>. Copy from the build run artifact.')
+    string(name: 'IMAGE_TAG', defaultValue: '',
+           description: 'For UP_TO=scan/sign/deliver: tag paired with IMAGE_REF, copied from the build run artifact.')
     choice(name: 'DELIVER_UP_TO', choices: ['prod', 'zap', 'staging', 'dev'],
            description: 'Only with UP_TO=deliver: how far the delivery job mnmsw-api-spec-deliver goes. prod is the whole chain: dev, staging, the ZAP scan, the approval in THAT job\'s page, then production. The first time choose dev, which needs no ZAP image and no approval.')
   }
@@ -142,6 +146,34 @@ spec:
           currentBuild.displayName = "#${env.BUILD_NUMBER} ${readFile('VERSION').trim()}"
         }
         echo 'Repository checkout completed before source checks.'
+      }
+    }
+
+    stage('Check pipeline request') {
+      steps {
+        script {
+          def suppliedRef = (params.IMAGE_REF ?: '').trim()
+          def suppliedTag = (params.IMAGE_TAG ?: '').trim()
+          def needsArtifact = (params.UP_TO ?: 'test') in ['scan', 'sign', 'deliver']
+          if (needsArtifact && !suppliedRef) {
+            error("UP_TO=${params.UP_TO} does not build an image. Run UP_TO=build first, then copy image-ref.txt and image-tag.txt into IMAGE_REF and IMAGE_TAG.")
+          }
+          if (suppliedRef && params.UP_TO == 'build') {
+            error('UP_TO=build creates a new image and cannot accept an existing IMAGE_REF. Use UP_TO=scan, sign or deliver to reuse it.')
+          }
+          if (suppliedRef && !(suppliedRef ==~ 'registry\\.lab\\.internal/mnmsw-api-spec@sha256:[0-9a-f]{64}')) {
+            error('IMAGE_REF must be registry.lab.internal/mnmsw-api-spec@sha256:<64 lowercase hex characters>.')
+          }
+          if (needsArtifact && !(suppliedTag ==~ '[0-9]+\\.[0-9]+\\.[0-9]+[A-Za-z0-9._-]*-[0-9a-f]{12}-[0-9]+')) {
+            error('IMAGE_TAG must be the tag paired with IMAGE_REF, for example 0.1.0-c854ab69546e-11.')
+          }
+          if (suppliedRef) {
+            env.IMAGE_REF = suppliedRef
+            env.IMAGE_TAG = suppliedTag
+            currentBuild.displayName = "#${env.BUILD_NUMBER} ${env.IMAGE_TAG} (reuse)"
+            echo "REUSING immutable artifact ${env.IMAGE_REF}; no image build will run."
+          }
+        }
       }
     }
 
@@ -401,7 +433,7 @@ spec:
     stage('Build and push image (Kaniko)') {
       when {
         beforeAgent true
-        expression { reaches('build') }
+        expression { params.UP_TO == 'build' && !(params.IMAGE_REF ?: '').trim() }
       }
       agent {
         kubernetes {
@@ -499,6 +531,14 @@ spec:
                   --no-push
               '''
             }
+          }
+        }
+        script {
+          if (env.IMAGE_REF) {
+            writeFile file: 'image-ref.txt', text: "${env.IMAGE_REF}\n"
+            writeFile file: 'image-tag.txt', text: "${env.IMAGE_TAG}\n"
+            archiveArtifacts artifacts: 'image-ref.txt,image-tag.txt', fingerprint: true
+            echo 'Artifact coordinates archived. Use these exact values for a later scan, sign or deliver run; do not rebuild.'
           }
         }
       }
@@ -673,7 +713,16 @@ spec:
             // reads the password. It has no `#!` line on purpose: the cosign image has no /bin/sh (a `#!/bin/sh` script
             // stopped with "script.sh.copy: not found"), only the `sh` that is found through PATH.
             if (!env.IMAGE_REF) {
-              error('REFUSED: signing requested but the build did not produce a pushed image digest.')
+              error('REFUSED: signing requested but no immutable image artifact was supplied. Run UP_TO=build first.')
+            } else if (params.IMAGE_REF?.trim() && params.UP_TO == 'deliver') {
+              // A delivery run consumes the existing digest. It verifies the signature and attestation, but never signs
+              // or rebuilds the image again. The separate UP_TO=sign run creates the signature for this same digest.
+              sh '''
+                test -r /run/cosign-key/cosign.pub || { echo "REFUSED: no public key for existing artifact verification."; exit 1; }
+                cosign verify --key /run/cosign-key/cosign.pub --insecure-ignore-tlog=true "$IMAGE_REF"
+                cosign verify-attestation --key /run/cosign-key/cosign.pub --type cyclonedx --insecure-ignore-tlog=true "$IMAGE_REF" > /dev/null
+                echo "REUSED and verified: $IMAGE_REF"
+              '''
             } else if (sh(returnStatus: true, script: 'test -r /run/cosign-key/cosign.key && test -r /run/cosign-key/cosign.password && test -r /run/cosign-key/cosign.pub') == 0) {
               sh '''
                 set +x
