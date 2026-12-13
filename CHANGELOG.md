@@ -26,6 +26,9 @@ Notable changes to this project are documented here. This changelog follows
 
 - Check out this repository in the delivery pipeline. It skipped the checkout, so the stages that open the dev, staging
   and production pull requests could not find `scripts/github-app-token.sh` and failed before opening anything.
+- Bundle the SonarQube Scanner plugin (`sonar`) in the Jenkins controller image. It had been installed by hand in the UI,
+  and a controller start removes plugins that are not in `plugins.txt`, so the next run of the pipeline would have failed
+  at `withSonarQubeEnv`.
 
 ### Security
 
