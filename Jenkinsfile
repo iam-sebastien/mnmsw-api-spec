@@ -21,6 +21,7 @@
 // The source checks run on EVERY run and cannot be disabled by a build parameter. Gitleaks fails on any finding.
 // Trivy and SonarQube fail on findings or quality gate failures. SonarQube uses the Jenkins global installation
 // `SonarQube` and the Global Secret Text credential `sonarqube-mnmsw-sample-app`.
+// Success and failure notifications use the Slack plugin with the Secret Text credential `slack-ci-token`.
 //
 // MANUAL for now, in steps. The 7 cluster nodes share one HDD, and pulling a big image is what stalled the control
 // plane during the Phase 3 rollout, so each tool image is introduced alone: run UP_TO=test, then build, then scan,
@@ -83,6 +84,36 @@ pipeline {
   }
 
   stages {
+    stage('Declarative: Checkout SCM') {
+      agent {
+        kubernetes {
+          yaml '''
+apiVersion: v1
+kind: Pod
+spec:
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+    seccompProfile: { type: RuntimeDefault }
+  containers:
+    - name: jnlp
+      image: docker.io/jenkins/inbound-agent:3396.ve02b_5cde31b_2-5-jdk25
+      resources:
+        requests: { cpu: 100m, memory: 256Mi }
+        limits: { cpu: 500m, memory: 512Mi }
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities: { drop: [ALL] }
+'''
+        }
+      }
+      steps {
+        echo 'Repository checkout completed before source checks.'
+      }
+    }
+
     stage('Source: secrets in the git history (Gitleaks)') {
       agent {
         kubernetes {
@@ -119,7 +150,6 @@ spec:
         }
       }
       steps {
-        checkout scm
         container('tools') {
           // The whole history, not only this commit: a secret removed in a later commit is still in the history. The
           // finding is redacted in the log. Unlike the two scanners below this one FAILS the run: there is no
@@ -174,7 +204,6 @@ spec:
       }
       steps {
         echo 'SCA: Trivy checks dependency vulnerabilities, Dockerfile misconfiguration, and dependency licences. HIGH/CRITICAL findings fail the build.'
-        checkout scm
         container('trivy') {
           // vuln: the pinned dependencies with a known fix. misconfig: the Dockerfile. license: the licences of those
           // dependencies. Secrets are Gitleaks' job (the stage before), so the secret scanner is off. This is the same
@@ -238,7 +267,6 @@ spec:
         }
       }
       steps {
-        checkout scm
         sh 'git log -1 --format="%h %an: %s"'
         container('python') {
           // The test tool is installed with `--require-hashes` like the runtime dependency in the image.
@@ -304,7 +332,6 @@ spec:
       }
       steps {
         echo 'SAST: SonarQube analyzes the service using its Jenkins global integration and the unit-test coverage report.'
-        checkout scm
         // The coverage report the Test stage wrote (a different pod, so it was stashed there).
         unstash 'coverage'
         container('sonar') {
@@ -366,7 +393,6 @@ spec:
         }
       }
       steps {
-        checkout scm
         script {
           env.GIT_SHA = sh(returnStdout: true, script: 'git rev-parse HEAD').trim()
           // The tag says which commit and which run made the image. A rerun of the same commit gets a new tag, so
@@ -612,6 +638,29 @@ spec:
           ]
         }
       }
+    }
+  }
+
+  post {
+    success {
+      slackSend(
+        channel: '#ci-builds',
+        color: 'good',
+        message: "SUCCESS: ${env.JOB_NAME} #${env.BUILD_NUMBER} (<${env.BUILD_URL}|Open>)",
+        tokenCredentialId: 'slack-ci-token',
+        botUser: true,
+        failOnError: false
+      )
+    }
+    failure {
+      slackSend(
+        channel: '#ci-builds',
+        color: 'danger',
+        message: "FAILURE: ${env.JOB_NAME} #${env.BUILD_NUMBER} (<${env.BUILD_URL}|Open>)",
+        tokenCredentialId: 'slack-ci-token',
+        botUser: true,
+        failOnError: false
+      )
     }
   }
 }

@@ -1,5 +1,6 @@
 antisamy-markup-formatter:173.v680e3a_b_69ff3
 apache-httpcomponents-client-4-api:4.5.14-269.vfa_2321039a_83
+apache-httpcomponents-client-5-api:5.6.5-212.v736928cef226
 asm-api:9.11.1-226.vff833a_e4c58e
 authentication-tokens:1.144.v5ff4a_5ec5c33
 authorize-project:534.v2f208c45e11c
@@ -7,6 +8,7 @@ bootstrap5-api:5.3.9-1156.va_4c7fef67c56
 bouncycastle-api:2.30.1.87-312.v7904f076cdfd
 branch-api:2.1303.v9f3b_95dc329d
 caffeine-api:3.3.1-214.v18eb_56b_34920
+checks-api:441.v54e82638ca_71
 cloudbees-folder:6.1107.v31f8955765c8
 commons-lang3-api:3.21.0-122.v6a_ea_4fd34049
 commons-text-api:1.15.0-218.va_61573470393
@@ -15,6 +17,7 @@ credentials:1525.va_cb_e1fa_4cc2a_
 credentials-binding:728.v902a_273b_8947
 display-url-api:2.226.vff1391f4a_9c4
 durable-task:693.v48cb_3a_dd448a_
+echarts-api:6.1.0-1321.v86c4c5114494
 font-awesome-api:7.3.1-1013.v0835a_879ec6d
 git:5.11.1
 git-client:6.7.3
@@ -23,6 +26,7 @@ instance-identity:203.v15e81a_1b_7a_38
 ionicons-api:113.ve4e1b_0b_09616
 jackson-annotations2-api:2.23-28.v3db_d0f5f2387
 jackson2-api:2.22.4-449.v4ee9f4ec4123
+jackson3-api:3.3.0-106.v7fce5d2b_e547
 jakarta-activation-api:2.1.4-1
 jakarta-mail-api:2.1.5-1
 jakarta-xml-bind-api:4.0.9-19.v2b_a_5b_44d9a_1c
@@ -30,8 +34,10 @@ javax-activation-api:1.2.0-8
 jaxb:2.3.9-143.v5979df3304e6
 job-dsl:3759.v91c1108cc4dd
 joda-time-api:2.15.1-211.ve499f52b_da_33
+jquery3-api:3.8.0-763.vde263c2767db_
 json-api:20260814-226.v20f9685d642c
 json-path-api:3.0.0-236.v4298487c9d01
+junit:1458.1460.vd53b_087eeb_2c
 kubernetes:4560.vc25b_83890c34
 kubernetes-client-api:7.3.1-256.v788a_0b_787114
 kubernetes-credentials:207.v492f58828b_ed
@@ -60,9 +66,12 @@ plugin-util-api:7.1403.vd380b_c42e90c
 prism-api:1.30.0-830.v51e96b_cd8df4
 scm-api:732.v830c71a_cfed3
 script-security:1436.1438.v3dc5ef7d16f2
+slack:858.v07590e07ffa_e
 snakeyaml-api:2.7-152.vc672728cf536
+snakeyaml-engine-api:3.2-18.v885ed7ff698f
 ssh-credentials:372.va_250881b_08cd
 structs:362.va_b_695ef4fdf9
+token-macro:477.vd4f0dc3cb_cf1
 variant:70.va_d9f17f859e0
 woodstox-core-api:7.3.0-16.v017f30ed004c
 workflow-aggregator:608.v67378e9d3db_1
