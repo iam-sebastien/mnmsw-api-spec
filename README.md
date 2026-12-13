@@ -51,7 +51,7 @@ the application jobs; a seed job in [mnmsw-k8s](https://github.com/iam-sebastien
 The Jenkins application jobs are intentionally manual while the cluster's shared disk is being managed; they have no SCM
 trigger. The `app-ci` GitHub Actions workflow is the automatic pull-request gate: it runs Gitleaks, Trivy dependency/build
 checks, builds and scans the runtime image, and smoke-tests it without publishing. A weekly scheduled run repeats those
-checks against the current base image and dependencies. `UP_TO` limits later Jenkins image and delivery stages; it does not
+checks against the current base image and dependencies. `UP_TO` limits later Jenkins build, scan and signing stages; it does not
 skip tests or source checks.
 
 ### End-to-end flow
@@ -78,14 +78,9 @@ be reviewed and updated alongside the pipeline.
 
 Before the build, Gitleaks, Trivy and SonarQube always check the source.
 
-5. **deliver** (`UP_TO=deliver`): hands the signed image to a second job, `mnmsw-api-spec-deliver`, which runs
-   `Jenkinsfile.deliver`: it checks the signature again, opens a pull request in mnmsw-k8s that deploys the image digest
-   to dev, waits until dev answers with the new version, does the same for staging (which only takes the digest dev runs),
-    scans the documented routes in staging with OWASP ZAP using `openapi.yaml`, waits for a person to approve in Jenkins, then opens the pull request for production
-   (which only takes the digest staging runs). Merging those pull requests is what deploys (Argo CD), so the cluster is
-   never touched by the pipeline itself. `UP_TO` stops the delivery earlier: `dev`, `staging`, `zap`, `prod`.
-   The GitHub App token helper is maintained in this repository (`scripts/github-app-token.sh`) and used by the GitOps wait
-   script to refresh credentials during long promotion waits.
+5. **handoff**: CI produces a signed image digest, image tag, CycloneDX SBOM,
+   scan reports, test results and Cosign verification evidence. A separate CD repository
+   consumes this artifact contract for deployment and environment promotion.
 
 See the roadmap in mnmsw-k8s for the order and the reasons.
 
