@@ -44,73 +44,38 @@ The SemVer is stored as the OCI image's
 `org.opencontainers.image.version` label; the app's reported `APP_VERSION` remains the unique commit/build identifier
 used by the deployment pipeline.
 
-## Pipeline
+## CI pipeline
 
-The `Jenkinsfile` is run by Jenkins on the homelab cluster. The `jenkins/jobs.groovy` file in this repository defines
-the application jobs; a seed job in [mnmsw-k8s](https://github.com/iam-sebastien/mnmsw-k8s) loads those definitions.
-The Jenkins application jobs are intentionally manual while the cluster's shared disk is being managed; they have no SCM
-trigger. The `app-ci` GitHub Actions workflow is the automatic pull-request gate: it runs Gitleaks, Trivy dependency/build
-checks, builds and scans the runtime image, and smoke-tests it without publishing. A weekly scheduled run repeats those
-checks against the current base image and dependencies. `UP_TO` limits later Jenkins build, scan and signing stages; it does not
-skip tests or source checks.
+This repository owns CI: GitHub Actions validates pull requests and scheduled rebuilds,
+while Jenkins runs the controlled release build. Both paths test the application; the
+Jenkins path additionally builds, scans, signs and records the immutable artifact.
+Deployment and environment promotion belong to the separate CD repository.
 
-### End-to-end flow
+![mnmsw-api-spec CI pipeline](docs/ci-to-cd-boundary-preview.svg)
 
-This repository documents the complete boundary between CI and CD. The CI diagram comes
-first: it shows how a developer push becomes a validated, scanned and signed artifact.
-The CD diagram follows: it shows how the separate deployment repository consumes that
-artifact and manages GitOps delivery.
+![mnmsw-k8s CD pipeline](docs/cd-flow.svg)
 
-![mnmsw-api-spec CI to CD boundary](docs/ci-to-cd-boundary-preview.svg)
+### CI artifact contract
 
-The primary diagram shows the developer push, pull-request validation, Jenkins CI build,
-security gates, signed artifact contract and handoff to the separate CD repository.
+A successful Jenkins build produces:
 
-![mnmsw-api-spec CI/CD companion flow](docs/ci-cd-flow.svg)
+- an immutable Nexus image digest and its image tag;
+- Trivy scan results and a CycloneDX SBOM;
+- Cosign signature and SBOM-attestation verification;
+- JUnit, coverage and build evidence artifacts for the CD handoff.
 
-The companion flow is retained as a broader reference while CD is being separated from
-this CI repository.
+Build once with `UP_TO=build`, then reuse the archived `IMAGE_REF` and `IMAGE_TAG` for
+`UP_TO=scan`, `sign` or `deliver`. Later runs never rebuild the image.
 
-1. **test**: unit tests with coverage (`coverage.xml` is archived).
-2. **build**: Kaniko builds the Dockerfile and pushes it to the registry in Nexus (`registry.lab.internal`), tagged
-   `<VERSION>-<12-hex-commit>-<build number>`. If `UP_TO=build`, a missing registry credential permits only a local,
-   non-pushed build.
-   A pushed build archives `image-ref.txt` and `image-tag.txt`; these are the immutable artifact coordinates for every
-   later run. Requesting scan, sign, or delivery without the credential fails.
-3. **scan**: Run again with the archived `IMAGE_REF` and `IMAGE_TAG`; Trivy scans that exact pushed image by digest,
-   never rebuilding it. It fails on every HIGH/CRITICAL finding (including unfixed findings),
-   and writes its SBOM (CycloneDX).
-4. **sign**: Run with the same `IMAGE_REF` and `IMAGE_TAG`; Cosign signs that exact image and attests the SBOM with a key
-   held as a sealed secret, then verifies both. A later `deliver` run only verifies the existing signature.
+The release and recovery procedure is [`docs/runbooks/production-release.md`](docs/runbooks/production-release.md).
 
-Before the build, Gitleaks, Trivy and SonarQube always check the source.
+### Production prerequisites
 
-5. **handoff**: the CI contract is the signed image digest, image tag, CycloneDX SBOM,
-   scan reports, test results and Cosign verification evidence. A separate CD repository
-   will consume this contract for environment promotion and deployment. The existing
-   `Jenkinsfile.deliver` path is a transition-era implementation and is intentionally
-   outside the target CI diagram; it will be retired when the CD pipeline is ready.
-
-The future CD repository owns environment promotion, deployment order, Argo CD and
-cluster admission. This repository owns the CI artifact contract only.
-
-The operator procedure for releases, rollbacks, stuck promotions, and key rotation is
-[`docs/runbooks/production-release.md`](docs/runbooks/production-release.md).
-
-The signed digest and Cosign evidence are handed to the CD system, which is responsible
-for verifying the signature again before deployment and enforcing admission policy.
-
-### Production deployment prerequisites
-
-This repository cannot enforce Jenkins controller or cluster policy. Before using it for production, configure Jenkins
-so only trusted, authorized users can change pipeline parameters, replay builds, or modify trusted pipeline code; keep
-production secrets unavailable to untrusted pull-request builds; and protect the deployment repository's production
-branch with required reviews and status checks. Keep the Job DSL sandbox enabled and run the seed job as a dedicated,
-non-admin Jenkins identity. Back up the Jenkins controller and its credential configuration, and
-monitor pipeline failures and deployed service health. Create the following Jenkins credentials before running the full
-pipeline: `registry-push`, `cosign-key`, `github-app`, `sonarqube-mnmsw-sample-app`, and `slack-ci-token`; the first three
-are sealed in `mnmsw-k8s`, while the latter two are Jenkins global credentials. The delivery job's approval and
-pull-request flow do not replace those controller, branch-protection, backup, monitoring, or admission controls.
+Protect Jenkins parameters, replay and trusted pipeline code; keep production secrets
+unavailable to untrusted builds; protect the CD repository's production branch; keep the
+Job DSL sandbox enabled; and monitor Jenkins, Argo CD and service health. Required Jenkins
+credentials are `registry-push`, `cosign-key`, `github-app`,
+`sonarqube-mnmsw-sample-app` and `slack-ci-token`.
 
 ## Jenkins images and jobs
 
