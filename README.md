@@ -54,6 +54,84 @@ checks, builds and scans the runtime image, and smoke-tests it without publishin
 checks against the current base image and dependencies. `UP_TO` limits later Jenkins image and delivery stages; it does not
 skip tests or source checks.
 
+### End-to-end flow
+
+The diagram below shows the two paths through the project: GitHub Actions provides the
+automatic pull-request and scheduled checks, while Jenkins performs the manually
+controlled signed release. Jenkins never changes the cluster directly; it proposes
+GitOps pull requests, Argo CD applies merged changes, and Kyverno verifies the image
+signature at admission.
+
+```mermaid
+flowchart LR
+    DEV[Developer] --> PR[GitHub pull request]
+
+    subgraph GHA[GitHub Actions: app-ci]
+        GATE[Gitleaks\nTrivy source checks\nUnit tests + coverage]
+        BUILD_TEST[Build runtime image\nSmoke test]
+        IMAGE_TEST[Trivy image scan]
+        GATE --> BUILD_TEST --> IMAGE_TEST
+    end
+    PR --> GATE
+    IMAGE_TEST -->|pass| MERGE[Merge to main]
+
+    subgraph JENKINS[Jenkins: controlled release]
+        SEED[Seed job\nloads jobs.groovy]
+        SOURCE[Source gates\nGitleaks + Trivy + SonarQube]
+        KANIKO[Kaniko build\nregistry.lab.internal]
+        SCAN[Trivy image scan\nCycloneDX SBOM]
+        SIGN[Cosign sign + attest\nverify signature + SBOM]
+        HANDOFF[Hand off signed\ndigest to delivery job]
+        SOURCE --> KANIKO --> SCAN --> SIGN --> HANDOFF
+    end
+    MERGE -->|manual Jenkins run| SOURCE
+    SEED -.-> SOURCE
+
+    subgraph DELIVERY[Jenkins delivery job]
+        VERIFY[Verify Cosign signature]
+        DEVPR[Open dev GitOps PR]
+        DEVWAIT[Wait for dev\nhealth + version]
+        STAGEPR[Open staging GitOps PR]
+        STAGEWAIT[Wait for staging\nhealth + version]
+        ZAP[OWASP ZAP API scan\nusing openapi.yaml]
+        APPROVE[Manual production approval]
+        PRODPR[Open production GitOps PR]
+        VERIFY --> DEVPR --> DEVWAIT --> STAGEPR --> STAGEWAIT --> ZAP --> APPROVE --> PRODPR
+    end
+    HANDOFF --> VERIFY
+
+    subgraph GITOPS[mnmsw-k8s GitOps]
+        DEVGIT[dev overlay]
+        STAGEGIT[staging overlay]
+        PRODGIT[production overlay]
+        ARGO[Argo CD]
+        DEVGIT --> ARGO
+        STAGEGIT --> ARGO
+        PRODGIT --> ARGO
+    end
+    DEVPR --> DEVGIT
+    STAGEPR --> STAGEGIT
+    PRODPR --> PRODGIT
+
+    subgraph CLUSTER[Kubernetes cluster]
+        APPDEV[dev service]
+        APPSTAGE[staging service]
+        APPPROD[production service]
+        POLICY[Kyverno\nCosign admission policy]
+        ARGO --> APPDEV
+        ARGO --> APPSTAGE
+        ARGO --> APPPROD
+        POLICY -. verifies .-> APPDEV
+        POLICY -. verifies .-> APPSTAGE
+        POLICY -. verifies .-> APPPROD
+    end
+
+    classDef gate fill:#fff3cd,stroke:#b58105,color:#111;
+    classDef security fill:#f8d7da,stroke:#a71d2a,color:#111;
+    class GATE,IMAGE_TEST,SOURCE,SCAN,ZAP gate;
+    class SIGN,VERIFY,POLICY security;
+```
+
 1. **test**: unit tests with coverage (`coverage.xml` is archived).
 2. **build**: Kaniko builds the Dockerfile and pushes it to the registry in Nexus (`registry.lab.internal`), tagged
    `<VERSION>-<12-hex-commit>-<build number>`. If `UP_TO=build`, a missing registry credential permits only a local,
