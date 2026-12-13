@@ -25,8 +25,8 @@ With coverage (what the pipeline hands to SonarQube): `pip install -r requiremen
 ## Image
 
 ```bash
-docker build --build-arg APP_VERSION=local --build-arg APP_RELEASE_VERSION="$(cat VERSION)" -t mnmsw-sample-app .
-docker run --rm -p 8080:8080 mnmsw-sample-app
+docker build --build-arg APP_VERSION=local --build-arg APP_RELEASE_VERSION="$(cat VERSION)" -t mnmsw-api-spec .
+docker run --rm -p 8080:8080 mnmsw-api-spec
 ```
 
 The base image is pinned by digest and the dependency install checks hashes. The container runs as uid 10001; with a

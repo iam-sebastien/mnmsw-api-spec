@@ -1,4 +1,4 @@
-"""mnmsw-sample-app: a small HTTP service whose job is to be built, scanned, signed and deployed.
+"""mnmsw-api-spec: a small HTTP service whose job is to be built, scanned, signed and deployed.
 
 It is a plain WSGI application (standard library only), served by gunicorn in the container. There is nothing
 clever here on purpose: the point of the repository is the pipeline around it (tests with coverage, static
@@ -18,7 +18,7 @@ import re
 import threading
 from urllib.parse import parse_qs
 
-SERVICE = "mnmsw-sample-app"
+SERVICE = "mnmsw-api-spec"
 
 # The one input this service accepts. Anything outside it is a 400, not an echo.
 _NAME_RE = re.compile(r"[A-Za-z0-9 ._-]{1,40}")

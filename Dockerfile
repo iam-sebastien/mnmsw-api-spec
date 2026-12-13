@@ -1,4 +1,4 @@
-# mnmsw-sample-app. Base image pinned by digest (python:3.13-slim, amd64: every node of the cluster is amd64).
+# mnmsw-api-spec. Base image pinned by digest (python:3.13-slim, amd64: every node of the cluster is amd64).
 FROM docker.io/library/python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
 
 LABEL org.opencontainers.image.source="https://github.com/iam-sebastien/mnmsw-api-spec" \
