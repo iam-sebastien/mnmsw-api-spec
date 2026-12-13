@@ -15,7 +15,7 @@
 # (scripts/jenkins-image-tag.sh). scripts/validate.sh in mnmsw-k8s checks only that the tag is well formed;
 # that it matches this script's output is checked by hand.
 # jenkins/jenkins:2.580.3-jdk25
-FROM docker.io/jenkins/jenkins@sha256:4d85f6cf5a8939647921564952d12a5a761f32a3bc520c2f4e5c3cafa7ea660f
+FROM docker.io/jenkins/jenkins@sha256:f41f11f190273a28aacbc2e3bef79e7df2804df0d8f93616c75fcce8d21952f0
 
 COPY plugins.txt /usr/share/jenkins/ref/plugins.txt
 # Installs into /usr/share/jenkins/ref/plugins; the image's entrypoint copies them into JENKINS_HOME on start.
