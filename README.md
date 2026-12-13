@@ -61,12 +61,15 @@ first: it shows how a developer push becomes a validated, scanned and signed art
 The CD diagram follows: it shows how the separate deployment repository consumes that
 artifact and manages GitOps delivery.
 
-![mnmsw-api-spec CI pipeline](docs/ci-to-cd-boundary-preview.svg)
+![mnmsw-api-spec CI to CD boundary](docs/ci-to-cd-boundary-preview.svg)
 
-![mnmsw-k8s CD pipeline](docs/cd-flow.svg)
+The primary diagram shows the developer push, pull-request validation, Jenkins CI build,
+security gates, signed artifact contract and handoff to the separate CD repository.
 
-CI produces the signed artifact contract. CD owns deployment, environment promotion,
-Argo CD synchronization, runtime health, admission and rollback.
+![mnmsw-api-spec CI/CD companion flow](docs/ci-cd-flow.svg)
+
+The companion flow is retained as a broader reference while CD is being separated from
+this CI repository.
 
 1. **test**: unit tests with coverage (`coverage.xml` is archived).
 2. **build**: Kaniko builds the Dockerfile and pushes it to the registry in Nexus (`registry.lab.internal`), tagged
