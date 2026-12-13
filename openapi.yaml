@@ -1,0 +1,87 @@
+# OpenAPI description of the service, used by the ZAP API scan in Jenkinsfile.deliver.
+# The server is deliberately environment-neutral: the delivery job passes the staging URL with `-O`.
+openapi: 3.0.3
+info:
+  title: mnmsw-api-spec
+  version: 1.0.0
+  description: A small HTTP service whose job is to be built, scanned, signed and deployed.
+servers:
+  - url: http://localhost:8080
+paths:
+  /:
+    get:
+      summary: Service name and running version
+      operationId: getServiceInfo
+      responses:
+        "200":
+          description: Service name and version
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [service, version]
+                properties:
+                  service:
+                    type: string
+                    example: mnmsw-api-spec
+                  version:
+                    type: string
+                    example: 0.1.0-c854ab69546e-11
+  /healthz:
+    get:
+      summary: Liveness and readiness probe
+      operationId: getHealth
+      responses:
+        "200":
+          description: The service is alive
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: ok
+  /api/greet:
+    get:
+      summary: Return a greeting for a validated name
+      operationId: getGreeting
+      parameters:
+        - name: name
+          in: query
+          required: false
+          description: "1-40 characters: letters, digits, space, dot, underscore or hyphen. Defaults to world."
+          schema:
+            type: string
+            pattern: "^[A-Za-z0-9 ._-]{1,40}$"
+            default: world
+      responses:
+        "200":
+          description: The greeting
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message]
+                properties:
+                  message:
+                    type: string
+                    example: Hello, Ada!
+        "400":
+          description: The name is outside the accepted character set or length
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error:
+                    type: string
+  /metrics:
+    get:
+      summary: Request counters in the Prometheus text format
+      operationId: getMetrics
+      responses:
+        "200":
+          description: Prometheus metrics
+          content:
+            text/plain:
+              schema:
+                type: string
