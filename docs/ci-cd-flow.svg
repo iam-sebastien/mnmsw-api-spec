@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="2200" height="1420" viewBox="0 0 2200 1420" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="auto" viewBox="0 0 2200 1420" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="title desc">
   <title id="title">mnmsw-api-spec detailed production CI/CD flow</title>
   <desc id="desc">Detailed hand-drawn style swimlane diagram showing SAST, SCA, DAST, tests, image build, SBOM, Cosign signing, Slack notifications, and GitOps promotion through dev, staging, and production.</desc>
   <defs>
