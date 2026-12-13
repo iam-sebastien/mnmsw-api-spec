@@ -21,5 +21,6 @@ Notable changes to this project are documented here. This changelog follows
 
 ### Security
 
+- Explicitly run the Jenkins controller image as the non-root `jenkins` user.
 - Restrict Jenkins controller image publishing to builds from `main`; pull requests and non-main manual runs only build.
 - Separate read-only verification from the job with package publishing permissions.
