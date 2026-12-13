@@ -56,25 +56,17 @@ skip tests or source checks.
 
 ### End-to-end flow
 
-The diagram below shows this repository's CI boundary: GitHub Actions provides the
-automatic pull-request and scheduled checks, while Jenkins performs the manually
-controlled build, security gates, SBOM generation and Cosign signing. The output is a
-verified, immutable image digest and evidence bundle for the separate CD repository.
-Environment deployment, promotion, Argo CD and admission belong to that CD system and
-are intentionally not shown here.
-controlled signed release. Jenkins never changes the cluster directly; it proposes
-GitOps pull requests, Argo CD applies merged changes, and Kyverno verifies the image
-signature at admission.
+This repository documents the complete boundary between CI and CD. The CI diagram comes
+first: it shows how a developer push becomes a validated, scanned and signed artifact.
+The CD diagram follows: it shows how the separate deployment repository consumes that
+artifact and manages GitOps delivery.
 
-![mnmsw-api-spec CI to CD boundary](docs/ci-to-cd-boundary-preview.svg)
+![mnmsw-api-spec CI pipeline](docs/ci-to-cd-boundary-preview.svg)
 
-The primary diagram shows the developer push, pull-request validation, Jenkins CI build,
-security gates, signed artifact contract and handoff to the separate CD repository.
+![mnmsw-k8s CD pipeline](docs/cd-flow.svg)
 
-![mnmsw-api-spec CI/CD companion flow](docs/ci-cd-flow.svg)
-
-The companion flow is retained as a broader reference while CD is being separated from
-this CI repository.
+CI produces the signed artifact contract. CD owns deployment, environment promotion,
+Argo CD synchronization, runtime health, admission and rollback.
 
 1. **test**: unit tests with coverage (`coverage.xml` is archived).
 2. **build**: Kaniko builds the Dockerfile and pushes it to the registry in Nexus (`registry.lab.internal`), tagged
