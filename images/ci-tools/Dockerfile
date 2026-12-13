@@ -2,7 +2,7 @@
 # Versions are pinned by version and SHA-256; the base image is pinned by digest. Debian package versions are pinned
 # too, so two serialized publishes cannot silently produce different images from a moving mirror.
 # Built for amd64, matching the homelab nodes. Its tag is derived from this Dockerfile.
-FROM docker.io/library/debian@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+FROM docker.io/library/debian@sha256:3cda3ca472ce45507a5109c6a3907093e24d9ae67d55954c9a07a45665dafba2
 
 ARG KUBECTL_VERSION=v1.34.13
 ARG KUBECTL_SHA256=b4bb494e9466a7a94bb851414548bc0d3e2f8da90757e6eccc3371e648648591
