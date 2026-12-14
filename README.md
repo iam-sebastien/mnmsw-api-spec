@@ -1,17 +1,4 @@
-# mnmsw-api-spec
-
-A small HTTP service whose job is to be **built, scanned, signed and deployed** by the homelab's CI/CD pipeline
-(Jenkins on the [mnmsw-k8s](https://github.com/iam-sebastien/mnmsw-k8s) cluster). The service itself is deliberately
-plain: a WSGI application using only the standard library, served by gunicorn.
-
-| Route | What it does |
-|---|---|
-| `GET /` | service name and version (`APP_VERSION`, set when the image is built) |
-| `GET /healthz` | `ok`, for liveness and readiness probes |
-| `GET /api/greet?name=Ada` | a greeting; `name` is 1-40 of letters, digits, space, `.`, `_`, `-`, anything else is a 400 |
-| `GET /metrics` | request counters in the Prometheus text format |
-
-Every response carries hardening headers (CSP, `nosniff`, `DENY` framing, no caching).
+# mnmsw-api-spec DevSecOps Pipeline
 
 ## Run the tests
 
@@ -53,7 +40,8 @@ artifact and manages GitOps delivery.
 ![mnmsw-api-spec CI to CD boundary](docs/ci-to-cd-boundary-preview.svg)
 
 The primary diagram shows the developer push, pull-request validation, Jenkins CI build,
-security gates, signed artifact contract and handoff to the separate CD repository.
+security gates, signed artifact contract and handoff to the separate CD repository. 
+[mnmsw-k8s](https://github.com/iam-sebastien/mnmsw-k8s) cluster)
 
 ![mnmsw-api-spec CI/CD companion flow](docs/ci-cd-flow.svg)
 
