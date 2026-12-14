@@ -68,63 +68,10 @@ security gates, signed artifact contract and handoff to the separate CD reposito
 
 ![mnmsw-api-spec CI/CD companion flow](docs/ci-cd-flow.svg)
 
-The companion flow is retained as a broader reference while CD is being separated from
-this CI repository.
+## Infrastructure Where This Code Runs
 
-1. **test**: unit tests with coverage (`coverage.xml` is archived).
-2. **build**: Kaniko builds the Dockerfile and pushes it to the registry in Nexus (`registry.lab.internal`), tagged
-   `<VERSION>-<12-hex-commit>-<build number>`. If `UP_TO=build`, a missing registry credential permits only a local,
-   non-pushed build.
-   A pushed build archives `image-ref.txt` and `image-tag.txt`; these are the immutable artifact coordinates for every
-   later run. Requesting scan, sign, or delivery without the credential fails.
-3. **scan**: Run again with the archived `IMAGE_REF` and `IMAGE_TAG`; Trivy scans that exact pushed image by digest,
-   never rebuilding it. It fails on every HIGH/CRITICAL finding (including unfixed findings),
-   and writes its SBOM (CycloneDX).
-4. **sign**: Run with the same `IMAGE_REF` and `IMAGE_TAG`; Cosign signs that exact image and attests the SBOM with a key
-   held as a sealed secret, then verifies both. A later `deliver` run only verifies the existing signature.
+The CI/CD platform runs on a 7-node Kubernetes v1.34 cluster hosted on a high-availability
+Proxmox VE layer over Dell PowerEdge infrastructure, with Tailscale zero-trust access,
+Longhorn storage, NGINX ingress and platform observability.
 
-Before the build, Gitleaks, Trivy and SonarQube always check the source.
-
-5. **handoff**: the CI contract is the signed image digest, image tag, CycloneDX SBOM,
-   scan reports, test results and Cosign verification evidence. A separate CD repository
-   will consume this contract for environment promotion and deployment. The existing
-   `Jenkinsfile.deliver` path is a transition-era implementation and is intentionally
-   outside the target CI diagram; it will be retired when the CD pipeline is ready.
-
-The future CD repository owns environment promotion, deployment order, Argo CD and
-cluster admission. This repository owns the CI artifact contract only.
-
-The operator procedure for releases, rollbacks, stuck promotions, and key rotation is
-[`docs/runbooks/production-release.md`](docs/runbooks/production-release.md).
-
-The signed digest and Cosign evidence are handed to the CD system, which is responsible
-for verifying the signature again before deployment and enforcing admission policy.
-
-### Production deployment prerequisites
-
-This repository cannot enforce Jenkins controller or cluster policy. Before using it for production, configure Jenkins
-so only trusted, authorized users can change pipeline parameters, replay builds, or modify trusted pipeline code; keep
-production secrets unavailable to untrusted pull-request builds; and protect the deployment repository's production
-branch with required reviews and status checks. Keep the Job DSL sandbox enabled and run the seed job as a dedicated,
-non-admin Jenkins identity. Back up the Jenkins controller and its credential configuration, and
-monitor pipeline failures and deployed service health. Create the following Jenkins credentials before running the full
-pipeline: `registry-push`, `cosign-key`, `github-app`, `sonarqube-mnmsw-sample-app`, and `slack-ci-token`; the first three
-are sealed in `mnmsw-k8s`, while the latter two are Jenkins global credentials. The delivery job's approval and
-pull-request flow do not replace those controller, branch-protection, backup, monitoring, or admission controls.
-
-## Jenkins images and jobs
-
-`images/ci-tools` builds the pinned tools image used by this repository's Jenkins pipelines. The
-`ci-tools-image` workflow tests and publishes it to GHCR. Job definitions and seed pipeline live under `jenkins/`;
-the Kubernetes deployment and cluster-specific sealed credentials remain in mnmsw-k8s.
-
-## The Jenkins controller image
-
-`images/jenkins-controller` builds the Jenkins controller of the homelab cluster: upstream Jenkins plus every plugin at
-an exact version, installed at build time so a Jenkins start downloads nothing. `.github/workflows/jenkins-image.yaml`
-builds it on every change and, on `main`, pushes `ghcr.io/iam-sebastien/jenkins-controller:<tag>`. The tag is a hash of the
-Dockerfile and `plugins.txt` (`scripts/jenkins-image-tag.sh`), so it is known before the image exists and is never
-overwritten. To change a plugin: `scripts/jenkins-plugin-lock.py > images/jenkins-controller/plugins.txt`, merge here and
-let the workflow publish, then put the new tag in `platform/jenkins/values.yaml` of mnmsw-k8s by pull request and sync
-the `jenkins` Application. `plugins.txt` is exempt from Gitleaks by path (`.gitleaks.toml`), because plugin names such as
-`oic-auth` look like credentials; the workflow fails unless every line is a `name:version` pin.
+![Enterprise-grade Proxmox and Kubernetes homelab architecture](docs/cluster-architecture.png)
