@@ -67,3 +67,11 @@ The primary diagram shows the developer push, pull-request validation, Jenkins C
 security gates, signed artifact contract and handoff to the separate CD repository.
 
 ![mnmsw-api-spec CI/CD companion flow](docs/ci-cd-flow.svg)
+
+## Infrastructure Where This Code Runs
+
+The CI/CD platform runs on a 7-node Kubernetes v1.34 cluster hosted on a high-availability
+Proxmox VE layer over Dell PowerEdge infrastructure, with Tailscale zero-trust access,
+Longhorn storage, NGINX ingress and platform observability.
+
+![Enterprise-grade Proxmox and Kubernetes homelab architecture](docs/cluster-architecture.png)
