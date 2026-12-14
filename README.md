@@ -16,21 +16,7 @@ docker build --build-arg APP_VERSION=local --build-arg APP_RELEASE_VERSION="$(ca
 docker run --rm -p 8080:8080 mnmsw-api-spec
 ```
 
-The base image is pinned by digest and the dependency install checks hashes. The container runs as uid 10001; with a
-read-only root filesystem, mount an `emptyDir` at `/tmp` (gunicorn's heartbeat files). The image includes a
-`/healthz` Docker healthcheck and Gunicorn shutdown/request timeout settings.
-
-## Pipeline
-
-The `Jenkinsfile` is run by Jenkins on the homelab cluster. The `jenkins/jobs.groovy` file in this repository defines
-the application jobs; a seed job in [mnmsw-k8s](https://github.com/iam-sebastien/mnmsw-k8s) loads those definitions.
-The Jenkins application jobs are intentionally manual while the cluster's shared disk is being managed; they have no SCM
-trigger. The `app-ci` GitHub Actions workflow is the automatic pull-request gate: it runs Gitleaks, Trivy dependency/build
-checks, builds and scans the runtime image, and smoke-tests it without publishing. A weekly scheduled run repeats those
-checks against the current base image and dependencies. `UP_TO` limits later Jenkins build, scan and signing stages; it does not
-skip tests or source checks.
-
-### End-to-end flow
+## Architecture
 
 This repository documents the complete boundary between CI and CD. The CI diagram comes
 first: it shows how a developer push becomes a validated, scanned and signed artifact.
