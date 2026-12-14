@@ -19,6 +19,12 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  # The tag is content-derived and immutable. Serializing publishers prevents two runs from both observing a
+  # missing tag and racing to publish different byte streams built from moving Debian packages.
+  group: ci-tools-image-${{ github.ref }}
+  cancel-in-progress: false
+
 env:
   IMAGE: ghcr.io/iam-sebastien/mnmsw-api-spec-ci-tools
 
@@ -73,6 +79,9 @@ jobs:
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.description=Pinned tools for the mnmsw-api-spec Jenkins pipelines
+          # This job loads the image into the runner for a smoke test and then pushes that exact local image. The
+          # Docker exporter cannot carry BuildKit attestations; the published tag is still immutable and the Jenkins
+          # controller image publishes provenance/SBOM with its registry exporter.
           provenance: false
           sbom: false
 

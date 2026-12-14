@@ -4,6 +4,9 @@ on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    # Rebuild and rescan weekly so newly disclosed base-image and dependency CVEs do not wait for a source change.
+    - cron: '17 3 * * 1'
 
 permissions:
   contents: read
@@ -16,7 +19,7 @@ jobs:
       group: app-ci-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.sha }}
       cancel-in-progress: true
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
@@ -32,8 +35,16 @@ jobs:
 
       - name: Test with coverage
         run: |
-          python -m coverage run --branch --source=app -m unittest discover -s tests -t . -v
+          python -m coverage run --branch --source=app -m xmlrunner discover -s tests -t . -v --output-file test-results.xml
           python -m coverage report
+
+      - name: Publish test results
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: app-test-results-${{ github.run_id }}
+          path: test-results.xml
+          if-no-files-found: error
 
       - name: Prepare SemVer build argument
         id: version
@@ -81,6 +92,25 @@ jobs:
             | python -c 'import json, sys; assert json.load(sys.stdin)["version"] == "ci"'
           curl --fail --silent --show-error 'http://127.0.0.1:18080/api/greet?name=Ada' \
             | python -c 'import json, sys; assert json.load(sys.stdin)["message"] == "Hello, Ada!"'
+
+      - name: Scan source with Trivy
+        run: |
+          docker run --rm \
+            -v "$PWD:/repo:ro" \
+            zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
+            git --redact --no-banner /repo
+          docker run --rm \
+            -v "$PWD:/repo:ro" -v "$HOME/.cache/trivy:/root/.cache/trivy" \
+            ghcr.io/aquasecurity/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
+            fs --scanners vuln,misconfig,license --severity HIGH,CRITICAL \
+            --ignorefile /repo/.trivyignore.yaml --exit-code 1 --skip-dirs /repo/.git /repo
+
+      - name: Scan runtime image with Trivy
+        run: |
+          docker run --rm \
+            -v "$PWD:/repo:ro" -v "$HOME/.cache/trivy:/root/.cache/trivy" \
+            ghcr.io/aquasecurity/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
+            image --severity HIGH,CRITICAL --ignorefile /repo/.trivyignore.yaml --exit-code 1 mnmsw-api-spec:ci
 
   release:
     name: semver-release

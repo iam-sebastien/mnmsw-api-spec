@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="auto" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="title desc">
+  <title id="title">mnmsw-api-spec DevSecOps pipeline poster</title>
+  <desc id="desc">A hand-drawn poster showing the mnmsw-api-spec DevSecOps path from GitHub through Jenkins security gates, image signing, environment promotions, DAST, approval and Kubernetes deployment.</desc>
+  <defs>
+    <filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".018" numOctaves="1" seed="31" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.7"/></filter>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="4" orient="auto"><path d="M1 1L10 4 1 8" fill="none" stroke="#f5eef7" stroke-width="1.5"/></marker>
+    <style>
+      .ink{fill:none;stroke:#f5eef7;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;filter:url(#rough)}
+      .thin{fill:none;stroke:#9b8fa1;stroke-width:1.5;stroke-linecap:round;filter:url(#rough)}
+      .arrow{fill:none;stroke:#f5eef7;stroke-width:2.3;stroke-linecap:round;marker-end:url(#arrow);filter:url(#rough)}
+      .txt{font:700 23px 'Chalkboard SE','Comic Sans MS',cursive;fill:#f5eef7;text-anchor:middle}
+      .sub{font:17px 'Chalkboard SE','Comic Sans MS',cursive;fill:#d1c6d5;text-anchor:middle}
+      .tiny{font:14px 'Chalkboard SE','Comic Sans MS',cursive;fill:#a89eae;text-anchor:middle}
+      .note{font:700 19px 'Chalkboard SE','Comic Sans MS',cursive;fill:#ffd36e;text-anchor:middle}
+      .git{fill:#2089d7;stroke:#f5eef7;stroke-width:2}.jenkins{fill:#8068ed;stroke:#f5eef7;stroke-width:2}.security{fill:#db5b79;stroke:#f5eef7;stroke-width:2}.image{fill:#f47b55;stroke:#f5eef7;stroke-width:2}.env{fill:#43c994;stroke:#f5eef7;stroke-width:2}.argo{fill:#4a81d4;stroke:#f5eef7;stroke-width:2}
+    </style>
+  </defs>
+  <rect width="1600" height="900" fill="#17131d"/>
+  <path d="M45 75Q400 55 800 72T1555 65M45 840Q400 825 800 840T1555 832" class="thin" opacity=".55"/>
+  <text x="800" y="55" class="txt" style="font-size:34px">mnmsw-api-spec</text>
+  <text x="800" y="87" class="sub">DevSecOps pipeline · build, secure, promote, operate</text>
+
+  <!-- top build path -->
+  <g transform="translate(55 155)">
+    <path d="M12 35L62 8 112 35 62 62Z M12 35v55l50 28 50-28V35" class="git"/><circle cx="62" cy="35" r="8" fill="#17131d" stroke="#f5eef7" stroke-width="2"/><circle cx="27" cy="78" r="8" fill="#17131d" stroke="#f5eef7" stroke-width="2"/><circle cx="97" cy="78" r="8" fill="#17131d" stroke="#f5eef7" stroke-width="2"/><path d="M62 43v20M62 63L27 78M62 63l35 15" class="thin"/><text x="62" y="145" class="txt">GitHub</text><text x="62" y="170" class="sub">source + PR</text>
+  </g>
+  <path d="M185 230Q225 210 265 230" class="arrow"/>
+  <g transform="translate(270 162)"><circle cx="62" cy="62" r="53" class="jenkins"/><path d="M34 77l13-31 14 31M67 77l14-31 13 31M45 63h38" class="ink"/><text x="62" y="142" class="txt">Jenkins</text><text x="62" y="167" class="sub">release run</text></g>
+  <path d="M390 230Q425 210 460 230" class="arrow"/>
+  <g transform="translate(465 168)"><path d="M60 4l51 28-17 63H26L9 32Z" class="security"/><path d="M36 58l17 17 31-37" class="ink"/><text x="60" y="137" class="txt">SCA</text><text x="60" y="162" class="sub">Trivy</text><text x="60" y="184" class="tiny">deps · Dockerfile · licences</text></g>
+  <path d="M590 230Q625 210 660 230" class="arrow"/>
+  <g transform="translate(665 168)"><path d="M60 4l51 28-17 63H26L9 32Z" class="security"/><path d="M36 58l17 17 31-37" class="ink"/><text x="60" y="137" class="txt">SAST</text><text x="60" y="162" class="sub">SonarQube</text><text x="60" y="184" class="tiny">quality gate</text></g>
+  <path d="M790 230Q825 210 860 230" class="arrow"/>
+  <g transform="translate(865 168)"><circle cx="60" cy="55" r="48" class="env"/><path d="M34 59l18 17 34-41" class="ink"/><text x="60" y="137" class="txt">Tests</text><text x="60" y="162" class="sub">unittest + coverage</text></g>
+  <path d="M990 230Q1025 210 1060 230" class="arrow"/>
+  <g transform="translate(1065 168)"><path d="M14 30L57 15l43 15-9 56H23Z" class="image"/><path d="M27 44l30-13 30 13-30 13Z" fill="#17131d" stroke="#f5eef7" stroke-width="1.5"/><text x="57" y="137" class="txt">Kaniko</text><text x="57" y="162" class="sub">Nexus image</text><text x="57" y="184" class="tiny">immutable digest</text></g>
+  <path d="M1180 230Q1215 210 1250 230" class="arrow"/>
+  <g transform="translate(1255 168)"><path d="M60 4l49 27v52L60 110 11 83V31Z" class="security"/><path d="M32 58l20 20 35-43" class="ink"/><text x="60" y="137" class="txt">Cosign</text><text x="60" y="162" class="sub">sign + attest</text><text x="60" y="184" class="tiny">SBOM verified</text></g>
+  <path d="M1375 230Q1410 210 1445 230" class="arrow"/>
+  <g transform="translate(1450 168)"><path d="M57 5l43 24v45L57 98 14 74V29Z" class="argo"/><path d="M35 57l17 17 28-35" class="ink"/><text x="57" y="137" class="txt">Deliver</text><text x="57" y="162" class="sub">signed digest</text></g>
+
+  <!-- slack side branch -->
+  <path d="M1360 355Q1360 390 1290 410" class="arrow"/>
+  <g transform="translate(1160 385)"><path d="M62 5L110 31v47L62 104 14 78V31Z" class="jenkins"/><path d="M37 57h50M62 31v52" class="ink"/><text x="62" y="135" class="txt">Slack</text><text x="62" y="160" class="sub">success · failure · waiting</text><text x="62" y="182" class="tiny">handoff + approval alerts</text></g>
+  <text x="800" y="405" class="note">promotion starts only after the image is scanned and signed</text>
+
+  <!-- promotion path -->
+  <path d="M1510 335Q1510 450 1400 500H205Q150 450 150 335" class="arrow"/>
+  <g transform="translate(80 505)"><circle cx="65" cy="55" r="48" class="security"/><path d="M39 57l15 15 29-36" class="ink"/><text x="65" y="137" class="txt">Verify</text><text x="65" y="162" class="tiny">Cosign + SBOM</text></g>
+  <path d="M195 560Q235 540 275 560" class="arrow"/>
+  <g transform="translate(280 505)"><circle cx="65" cy="55" r="48" class="env"/><path d="M39 57l15 15 29-36" class="ink"/><text x="65" y="137" class="txt">DEV</text><text x="65" y="162" class="tiny">GitOps PR → Argo CD</text></g>
+  <path d="M395 560Q435 540 475 560" class="arrow"/>
+  <g transform="translate(480 505)"><circle cx="65" cy="55" r="48" class="env"/><path d="M39 57l15 15 29-36" class="ink"/><text x="65" y="137" class="txt">STAGING</text><text x="65" y="162" class="tiny">only dev's digest</text></g>
+  <path d="M595 560Q635 540 675 560" class="arrow"/>
+  <g transform="translate(680 505)"><path d="M65 5l43 24-14 68H36L22 29Z" class="image"/><path d="M45 55l14 14 27-32" class="ink"/><text x="65" y="137" class="txt">DAST</text><text x="65" y="162" class="tiny">OWASP ZAP</text><text x="65" y="183" class="tiny">openapi.yaml routes</text></g>
+  <path d="M795 560Q835 540 875 560" class="arrow"/>
+  <g transform="translate(880 505)"><path d="M65 5l33 18v32q-33 32-66 0V23Z" class="security"/><path d="M46 48l13 13 24-30" class="ink"/><text x="65" y="137" class="txt">APPROVAL</text><text x="65" y="162" class="tiny">human gate</text></g>
+  <path d="M995 560Q1035 540 1075 560" class="arrow"/>
+  <g transform="translate(1080 505)"><circle cx="65" cy="55" r="48" class="env"/><path d="M39 57l15 15 29-36" class="ink"/><text x="65" y="137" class="txt">PROD</text><text x="65" y="162" class="tiny">GitOps PR → Argo CD</text></g>
+  <path d="M1195 560Q1235 540 1275 560" class="arrow"/>
+  <g transform="translate(1280 505)"><path d="M65 5l43 24v45L65 98 22 74V29Z" class="argo"/><path d="M43 57l17 17 28-35" class="ink"/><text x="65" y="137" class="txt">Kubernetes</text><text x="65" y="162" class="tiny">Argo CD runtime</text></g>
+  <path d="M1395 560Q1435 540 1475 560" class="arrow"/>
+  <g transform="translate(1480 505)"><path d="M65 5l33 18v32q-33 32-66 0V23Z" class="security"/><path d="M46 48l13 13 24-30" class="ink"/><text x="65" y="137" class="txt">KYVERNO</text><text x="65" y="162" class="tiny">Cosign admission</text></g>
+
+  <!-- concrete environment result row -->
+  <path d="M150 735Q500 715 800 730T1450 725" class="thin"/>
+  <text x="800" y="765" class="note">promotion path · DEV → STAGING → DAST → APPROVAL → PROD</text>
+  <g transform="translate(180 805)"><rect width="300" height="70" rx="16" class="env"/><text x="150" y="30" class="txt">DEV SERVICE</text><text x="150" y="55" class="tiny">health + version wait</text></g>
+  <g transform="translate(650 805)"><rect width="300" height="70" rx="16" class="env"/><text x="150" y="30" class="txt">STAGING SERVICE</text><text x="150" y="55" class="tiny">ZAP target</text></g>
+  <g transform="translate(1120 805)"><rect width="300" height="70" rx="16" class="env"/><text x="150" y="30" class="txt">PRODUCTION SERVICE</text><text x="150" y="55" class="tiny">Kyverno-protected runtime</text></g>
+  <text x="800" y="930" class="sub">Evidence: JUnit · coverage.xml · Trivy reports · CycloneDX SBOM · ZAP reports · Cosign verification · Slack events</text>
+</svg>

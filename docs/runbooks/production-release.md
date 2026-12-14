@@ -1,0 +1,88 @@
+# Production release and recovery runbook
+
+This runbook covers the signed-image path from Jenkins to Argo CD. It is intentionally
+operator-focused; credentials and private keys must remain in Jenkins or sealed secrets.
+
+## Before starting
+
+Confirm that the following Jenkins credentials exist and are healthy:
+
+- `registry-push`: registry login for pushing and reading image signatures.
+- `cosign-key`: signing key, password, and public key.
+- `github-app`: App ID, installation ID, and private key for `mnmsw-k8s`.
+- `sonarqube-mnmsw-sample-app`: project analysis token.
+- `slack-ci-token`: notification credential.
+
+Confirm that:
+
+1. The CI tools and Jenkins controller image tags referenced by the platform repository
+   have already been published to their public GHCR packages.
+2. The Jenkins seed job is green and the application and delivery jobs use the current
+   `main` branch definitions.
+3. Argo CD is healthy and the `app-dev`, `app-staging`, and `app-prod` services answer
+   their health endpoints.
+4. Kyverno reports `verify-mnmsw-api-spec-signature` as ready. Do not promote if the
+   signature admission policy is missing or not compiled, or if the Kyverno namespace
+   does not contain the sealed `registry-pull` secret used to read private image
+   signatures.
+
+## Normal release
+
+1. Run `mnmsw-api-spec` with `UP_TO=deliver` and `DELIVER_UP_TO=dev` for the first
+   controlled rollout.
+2. Confirm the image digest, Cosign signature, SBOM attestation, and Trivy results in
+   the Jenkins build artifacts.
+3. Merge the dev promotion PR only after reviewing the digest and pipeline URL.
+4. Confirm the dev service reports the promoted image tag at `/` and is healthy.
+5. Run or continue delivery through staging. Merge the staging PR only after the dev
+   digest and PR checks are correct.
+6. Review the OpenAPI-aware ZAP HTML/JSON artifacts and confirm the staging service is
+   healthy.
+7. Approve production from the delivery job page. The job opens a production PR; it
+   does not merge that PR.
+8. Merge the production PR through normal branch protection and required checks.
+9. Confirm Argo CD sync, the `/healthz` endpoint, the reported version, and application
+   logs/metrics.
+
+## Superseded or stuck delivery
+
+Newer delivery builds abort older waiting delivery builds. Before merging an older
+promotion PR, check that its digest is still the intended release. The promotion script
+closes open pipeline-owned PRs for the same environment when a newer promotion starts.
+
+If a PR remains open after an aborted build:
+
+1. Compare its digest with the current intended build.
+2. Close it if it is stale; never merge it solely because Jenkins created it.
+3. Start a new delivery from the intended signed image digest.
+
+If an environment wait times out, inspect the PR state, Argo sync status, rollout events,
+and the service-reported version before retrying. Do not increase the timeout blindly.
+
+## Rollback
+
+Rollback is a normal GitOps change, not a direct cluster mutation:
+
+1. Identify the last known-good digest from the environment overlay history or Argo CD.
+2. Open a PR restoring that digest in the affected overlay under
+   `apps/mnmsw-api-spec/overlays/<env>/kustomization.yaml`.
+3. Pass the same branch protection and review checks as a forward promotion.
+4. After merge, confirm Argo CD sync, `/healthz`, and the reported version.
+5. Keep the failed release's Jenkins artifacts and PR links attached to the incident.
+
+## Security incidents and key rotation
+
+- If a signing key is exposed, stop promotions, rotate the sealed `cosign-key`, update
+  the Kyverno public key policy, and verify an old image is rejected before resuming.
+- If the GitHub App key is exposed, revoke the installation credentials, reseal the
+  replacement, and confirm old tokens cannot open or merge PRs.
+- If the registry credential is exposed, revoke it and verify both image pull and push
+  behavior with replacement credentials.
+- Never paste credentials, tokens, private keys, or sealed ciphertext into Jenkins logs,
+  Slack, PR comments, or this repository.
+
+## Evidence to retain
+
+For every production release retain the Jenkins build URL, image digest and tag, Trivy
+results, SBOM, Cosign verification output, ZAP report, approval identity, dev/staging/
+production PR URLs, and the final Argo CD sync result.

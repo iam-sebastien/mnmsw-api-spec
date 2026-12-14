@@ -143,13 +143,12 @@ jobs:
           push: true
           tags: ${{ env.IMAGE }}:${{ steps.tag.outputs.tag }}
           # Links the package to this repository (it appears under the repo's Packages and may use
-          # GITHUB_TOKEN to push). A plain single-platform image: no attestation manifests, so the
-          # cluster pulls exactly one manifest and one extra layer on top of the cached base.
+          # GITHUB_TOKEN to push). BuildKit also publishes provenance and an SPDX SBOM for the image.
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.description=Jenkins controller with plugins baked in
-          provenance: false
-          sbom: false
+          provenance: true
+          sbom: true
 
       - name: Summary
         run: |

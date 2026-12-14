@@ -60,7 +60,22 @@
 // the container runtime's default capabilities, so the namespace's Pod Security level (baseline) admits it, and the
 // cluster's run-as-non-root policy (warn and audit only) warns about it. Kaniko's own documentation says it does not
 // make untrusted builds safe: this pipeline builds only code from this repository's main branch.
-// Images are pinned by tag AND digest.
+// Tool images are pinned by digest; the CI tools image uses its content-hash tag, which the
+// ci-tools-image workflow never overwrites.
+
+// The JNLP agent image is defined once so every pod template uses the same digest. It is pullable by
+// tag or digest; the digest is what makes the pod template reproducible. A method keeps it visible from
+// the CPS helper methods below (a `def` local at script scope is not visible inside a method in Groovy).
+def jnlpImage() {
+  return 'docker.io/jenkins/inbound-agent:3396.ve02b_5cde31b_2-5-jdk25@sha256:f4199977fecfc539e8e79158e962531845f241d8f7b0b32ee5fc1369f7144c16'
+}
+
+// One place for the Slack credential and the failOnError policy. A missing `slack-ci-token` logs a warning and never
+// fails a build: notifications are useful, but they are not a gate.
+def slackNotify(String color, String text) {
+  slackSend(channel: '#ci-builds', color: color, message: text,
+            tokenCredentialId: 'slack-ci-token', botUser: true, failOnError: false)
+}
 
 // How far this run goes. A run that Jenkins starts before it knows the parameter gets the default: test.
 def reaches(String stageName) {
@@ -73,13 +88,19 @@ pipeline {
 
   parameters {
     choice(name: 'UP_TO', choices: ['test', 'build', 'scan', 'sign', 'deliver'],
-           description: 'The last stage to run. Each stage after test starts a pod with its own tool image: run them one at a time the first time, with the control plane calm in between.')
+           description: 'The last stage to run. build creates the image; scan, sign and deliver require IMAGE_REF/IMAGE_TAG from the build run and never rebuild.')
+    string(name: 'IMAGE_REF', defaultValue: '',
+           description: 'For UP_TO=scan/sign/deliver: existing immutable image, registry.lab.internal/mnmsw-api-spec@sha256:<64 hex>. Copy from the build run artifact.')
+    string(name: 'IMAGE_TAG', defaultValue: '',
+           description: 'For UP_TO=scan/sign/deliver: tag paired with IMAGE_REF, copied from the build run artifact.')
     choice(name: 'DELIVER_UP_TO', choices: ['prod', 'zap', 'staging', 'dev'],
            description: 'Only with UP_TO=deliver: how far the delivery job mnmsw-api-spec-deliver goes. prod is the whole chain: dev, staging, the ZAP scan, the approval in THAT job\'s page, then production. The first time choose dev, which needs no ZAP image and no approval.')
   }
 
   options {
-    timeout(time: 30, unit: 'MINUTES')
+    // Two Trivy scans (each now reads the shared PVC cache), SonarQube, Kaniko, and the signing step. 30 minutes
+    // left no room for a cold cache or a slow registry on the shared HDD.
+    timeout(time: 60, unit: 'MINUTES')
     disableConcurrentBuilds()
     buildDiscarder(logRotator(numToKeepStr: '20'))
   }
@@ -95,10 +116,11 @@ pipeline {
     stage('Declarative: Checkout SCM') {
       agent {
         kubernetes {
-          yaml '''
+          yaml """
 apiVersion: v1
 kind: Pod
 spec:
+  automountServiceAccountToken: false
   securityContext:
     runAsNonRoot: true
     runAsUser: 1000
@@ -107,14 +129,14 @@ spec:
     seccompProfile: { type: RuntimeDefault }
   containers:
     - name: jnlp
-      image: docker.io/jenkins/inbound-agent:3396.ve02b_5cde31b_2-5-jdk25
+      image: ${jnlpImage()}
       resources:
         requests: { cpu: 100m, memory: 256Mi }
         limits: { cpu: 500m, memory: 512Mi }
       securityContext:
         allowPrivilegeEscalation: false
         capabilities: { drop: [ALL] }
-'''
+"""
         }
       }
       steps {
@@ -127,13 +149,42 @@ spec:
       }
     }
 
+    stage('Check pipeline request') {
+      steps {
+        script {
+          def suppliedRef = (params.IMAGE_REF ?: '').trim()
+          def suppliedTag = (params.IMAGE_TAG ?: '').trim()
+          def needsArtifact = (params.UP_TO ?: 'test') in ['scan', 'sign', 'deliver']
+          if (needsArtifact && !suppliedRef) {
+            error("UP_TO=${params.UP_TO} does not build an image. Run UP_TO=build first, then copy image-ref.txt and image-tag.txt into IMAGE_REF and IMAGE_TAG.")
+          }
+          if (suppliedRef && params.UP_TO == 'build') {
+            error('UP_TO=build creates a new image and cannot accept an existing IMAGE_REF. Use UP_TO=scan, sign or deliver to reuse it.')
+          }
+          if (suppliedRef && !(suppliedRef ==~ 'registry\\.lab\\.internal/mnmsw-api-spec@sha256:[0-9a-f]{64}')) {
+            error('IMAGE_REF must be registry.lab.internal/mnmsw-api-spec@sha256:<64 lowercase hex characters>.')
+          }
+          if (needsArtifact && !(suppliedTag ==~ '[0-9]+\\.[0-9]+\\.[0-9]+[A-Za-z0-9._-]*-[0-9a-f]{12}-[0-9]+')) {
+            error('IMAGE_TAG must be the tag paired with IMAGE_REF, for example 0.1.0-c854ab69546e-11.')
+          }
+          if (suppliedRef) {
+            env.IMAGE_REF = suppliedRef
+            env.IMAGE_TAG = suppliedTag
+            currentBuild.displayName = "#${env.BUILD_NUMBER} ${env.IMAGE_TAG} (reuse)"
+            echo "REUSING immutable artifact ${env.IMAGE_REF}; no image build will run."
+          }
+        }
+      }
+    }
+
     stage('Source: secrets in the git history (Gitleaks)') {
       agent {
         kubernetes {
-          yaml '''
+          yaml """
 apiVersion: v1
 kind: Pod
 spec:
+  automountServiceAccountToken: false
   securityContext:
     runAsNonRoot: true
     runAsUser: 1000
@@ -142,7 +193,7 @@ spec:
     seccompProfile: { type: RuntimeDefault }
   containers:
     - name: jnlp
-      image: docker.io/jenkins/inbound-agent:3396.ve02b_5cde31b_2-5-jdk25
+      image: ${jnlpImage()}
       resources:
         requests: { cpu: 100m, memory: 256Mi }
         limits: { cpu: 500m, memory: 512Mi }
@@ -150,7 +201,7 @@ spec:
         allowPrivilegeEscalation: false
         capabilities: { drop: [ALL] }
     - name: tools
-      image: ghcr.io/iam-sebastien/mnmsw-api-spec-ci-tools:1.34.13-cdd534fbd9f6
+      image: ghcr.io/iam-sebastien/mnmsw-api-spec-ci-tools:1.34.13-cd82c34ecada
       command: ["sleep"]
       args: ["infinity"]
       resources:
@@ -159,7 +210,7 @@ spec:
       securityContext:
         allowPrivilegeEscalation: false
         capabilities: { drop: [ALL] }
-'''
+"""
         }
       }
       steps {
@@ -175,10 +226,11 @@ spec:
     stage('SCA | Source dependencies, Dockerfile & licences (Trivy)') {
       agent {
         kubernetes {
-          yaml '''
+          yaml """
 apiVersion: v1
 kind: Pod
 spec:
+  automountServiceAccountToken: false
   securityContext:
     runAsNonRoot: true
     runAsUser: 1000
@@ -188,9 +240,14 @@ spec:
   volumes:
     - name: tmp
       emptyDir: {}
+    # Shared across the source and image scan pods (and across builds) by a PVC in mnmsw-k8s:
+    # platform/namespaces/trivy-cache.yaml. The two scan stages run one after the other, so ReadWriteOnce is enough.
+    - name: trivy-cache
+      persistentVolumeClaim:
+        claimName: trivy-cache
   containers:
     - name: jnlp
-      image: docker.io/jenkins/inbound-agent:3396.ve02b_5cde31b_2-5-jdk25
+      image: ${jnlpImage()}
       resources:
         requests: { cpu: 100m, memory: 256Mi }
         limits: { cpu: 500m, memory: 512Mi }
@@ -203,16 +260,18 @@ spec:
       args: ["3600"]
       env:
         - { name: HOME, value: /tmp }
-        - { name: TRIVY_CACHE_DIR, value: /tmp/trivy-cache }
+        - { name: TRIVY_CACHE_DIR, value: /trivy-cache }
       resources:
         requests: { cpu: 250m, memory: 512Mi }
         limits: { cpu: "1", memory: 2Gi }
       securityContext:
         allowPrivilegeEscalation: false
         capabilities: { drop: [ALL] }
+        readOnlyRootFilesystem: true
       volumeMounts:
         - { name: tmp, mountPath: /tmp }
-'''
+        - { name: trivy-cache, mountPath: /trivy-cache }
+"""
         }
       }
       steps {
@@ -237,10 +296,11 @@ spec:
     stage('Test') {
       agent {
         kubernetes {
-          yaml '''
+          yaml """
 apiVersion: v1
 kind: Pod
 spec:
+  automountServiceAccountToken: false
   securityContext:
     runAsNonRoot: true
     runAsUser: 1000
@@ -252,7 +312,7 @@ spec:
       emptyDir: {}
   containers:
     - name: jnlp
-      image: docker.io/jenkins/inbound-agent:3396.ve02b_5cde31b_2-5-jdk25
+      image: ${jnlpImage()}
       resources:
         requests: { cpu: 100m, memory: 256Mi }
         limits: { cpu: 500m, memory: 512Mi }
@@ -274,38 +334,52 @@ spec:
       securityContext:
         allowPrivilegeEscalation: false
         capabilities: { drop: [ALL] }
+        readOnlyRootFilesystem: true
       volumeMounts:
         - { name: tmp, mountPath: /tmp }
-'''
+"""
         }
       }
       steps {
         sh 'git log -1 --format="%h %an: %s"'
         container('python') {
-          // The test tool is installed with `--require-hashes` like the runtime dependency in the image.
-          // `coverage xml` is for the SonarQube stage that comes later.
-          sh '''
-            python --version
-            python scripts/validate_version.py
-            pip install --user --require-hashes -r requirements-dev.txt
-            python -m coverage run --branch --source=app -m unittest discover -s tests -t . -v
-            python -m coverage report
-            python -m coverage xml
-          '''
+          script {
+            // The test tool is installed with `--require-hashes` like the runtime dependency in the image.
+            // xmlrunner writes JUnit XML for the build page; coverage xml is for the SonarQube stage that comes
+            // later. Return the test status instead of failing here, so the JUnit report is published even when a
+            // test fails. The coverage reports still run after a failure.
+            def testStatus = sh(returnStatus: true, script: '''
+              python --version
+              python scripts/validate_version.py
+              pip install --user --require-hashes -r requirements-dev.txt
+              set +e
+              python -m coverage run --branch --source=app -m xmlrunner discover -s tests -t . -v --output-file test-results.xml
+              rc=$?
+              set -e
+              python -m coverage report || true
+              python -m coverage xml || true
+              exit $rc
+            ''')
+            junit 'test-results.xml'
+            if (testStatus != 0) {
+              error('Unit tests failed; see test-results.xml.')
+            }
+          }
         }
-        archiveArtifacts artifacts: 'coverage.xml', allowEmptyArchive: true
+        archiveArtifacts artifacts: 'coverage.xml', allowEmptyArchive: false
         // The SonarQube stage runs in another pod and needs this file.
-        stash name: 'coverage', includes: 'coverage.xml', allowEmpty: true
+        stash name: 'coverage', includes: 'coverage.xml', allowEmpty: false
       }
     }
 
     stage('SAST | Static code analysis (SonarQube)') {
       agent {
         kubernetes {
-          yaml '''
+          yaml """
 apiVersion: v1
 kind: Pod
 spec:
+  automountServiceAccountToken: false
   securityContext:
     runAsNonRoot: true
     runAsUser: 1000
@@ -317,7 +391,7 @@ spec:
       emptyDir: {}
   containers:
     - name: jnlp
-      image: docker.io/jenkins/inbound-agent:3396.ve02b_5cde31b_2-5-jdk25
+      image: ${jnlpImage()}
       resources:
         requests: { cpu: 100m, memory: 256Mi }
         limits: { cpu: 500m, memory: 512Mi }
@@ -338,9 +412,10 @@ spec:
       securityContext:
         allowPrivilegeEscalation: false
         capabilities: { drop: [ALL] }
+        readOnlyRootFilesystem: true
       volumeMounts:
         - { name: tmp, mountPath: /tmp }
-'''
+"""
         }
       }
       steps {
@@ -358,14 +433,15 @@ spec:
     stage('Build and push image (Kaniko)') {
       when {
         beforeAgent true
-        expression { reaches('build') }
+        expression { params.UP_TO == 'build' && !(params.IMAGE_REF ?: '').trim() }
       }
       agent {
         kubernetes {
-          yaml '''
+          yaml """
 apiVersion: v1
 kind: Pod
 spec:
+  automountServiceAccountToken: false
   securityContext:
     fsGroup: 1000
     seccompProfile: { type: RuntimeDefault }
@@ -380,7 +456,7 @@ spec:
         defaultMode: 0440
   containers:
     - name: jnlp
-      image: docker.io/jenkins/inbound-agent:3396.ve02b_5cde31b_2-5-jdk25
+      image: ${jnlpImage()}
       resources:
         requests: { cpu: 100m, memory: 256Mi }
         limits: { cpu: 500m, memory: 512Mi }
@@ -402,7 +478,7 @@ spec:
       volumeMounts:
         - { name: lab-ca, mountPath: /etc/lab-ca/ca.crt, subPath: ca.crt, readOnly: true }
         - { name: registry-push, mountPath: /kaniko/.docker, readOnly: true }
-'''
+"""
         }
       }
       steps {
@@ -457,6 +533,14 @@ spec:
             }
           }
         }
+        script {
+          if (env.IMAGE_REF) {
+            writeFile file: 'image-ref.txt', text: "${env.IMAGE_REF}\n"
+            writeFile file: 'image-tag.txt', text: "${env.IMAGE_TAG}\n"
+            archiveArtifacts artifacts: 'image-ref.txt,image-tag.txt', fingerprint: true
+            echo 'Artifact coordinates archived. Use these exact values for a later scan, sign or deliver run; do not rebuild.'
+          }
+        }
       }
     }
 
@@ -467,10 +551,11 @@ spec:
       }
       agent {
         kubernetes {
-          yaml '''
+          yaml """
 apiVersion: v1
 kind: Pod
 spec:
+  automountServiceAccountToken: false
   securityContext:
     runAsNonRoot: true
     runAsUser: 1000
@@ -480,6 +565,9 @@ spec:
   volumes:
     - name: tmp
       emptyDir: {}
+    - name: trivy-cache
+      persistentVolumeClaim:
+        claimName: trivy-cache
     - name: lab-ca
       configMap:
         name: lab-ca
@@ -490,7 +578,7 @@ spec:
         defaultMode: 0440
   containers:
     - name: jnlp
-      image: docker.io/jenkins/inbound-agent:3396.ve02b_5cde31b_2-5-jdk25
+      image: ${jnlpImage()}
       resources:
         requests: { cpu: 100m, memory: 256Mi }
         limits: { cpu: 500m, memory: 512Mi }
@@ -503,7 +591,7 @@ spec:
       args: ["3600"]
       env:
         - { name: HOME, value: /tmp }
-        - { name: TRIVY_CACHE_DIR, value: /tmp/trivy-cache }
+        - { name: TRIVY_CACHE_DIR, value: /trivy-cache }
         # Where Trivy finds the registry login (config.json), and the lab CA next to the system CAs: the vulnerability
         # database still downloads from a public host, the image is read from registry.lab.internal.
         - { name: DOCKER_CONFIG, value: /run/registry-push }
@@ -514,11 +602,13 @@ spec:
       securityContext:
         allowPrivilegeEscalation: false
         capabilities: { drop: [ALL] }
+        readOnlyRootFilesystem: true
       volumeMounts:
         - { name: tmp, mountPath: /tmp }
+        - { name: trivy-cache, mountPath: /trivy-cache }
         - { name: lab-ca, mountPath: /etc/lab-ca/ca.crt, subPath: ca.crt, readOnly: true }
         - { name: registry-push, mountPath: /run/registry-push, readOnly: true }
-'''
+"""
         }
       }
       steps {
@@ -555,10 +645,11 @@ spec:
       }
       agent {
         kubernetes {
-          yaml '''
+          yaml """
 apiVersion: v1
 kind: Pod
 spec:
+  automountServiceAccountToken: false
   securityContext:
     runAsNonRoot: true
     runAsUser: 1000
@@ -583,7 +674,7 @@ spec:
         defaultMode: 0440
   containers:
     - name: jnlp
-      image: docker.io/jenkins/inbound-agent:3396.ve02b_5cde31b_2-5-jdk25
+      image: ${jnlpImage()}
       resources:
         requests: { cpu: 100m, memory: 256Mi }
         limits: { cpu: 500m, memory: 512Mi }
@@ -591,7 +682,7 @@ spec:
         allowPrivilegeEscalation: false
         capabilities: { drop: [ALL] }
     - name: cosign
-      image: ghcr.io/sigstore/cosign/cosign:v3.1.6-dev@sha256:92c6e36fa840ec72f6c54a2c064a9de5c64fd6f489ce7eaa04641c8ee84cca58
+      image: ghcr.io/sigstore/cosign/cosign:v3.1.6@sha256:7d08ec40d6f6fd9ced81a498c367ee6d4dd90d73218f58a791f78661bdbef769
       command: ["sleep"]
       args: ["3600"]
       env:
@@ -604,12 +695,13 @@ spec:
       securityContext:
         allowPrivilegeEscalation: false
         capabilities: { drop: [ALL] }
+        readOnlyRootFilesystem: true
       volumeMounts:
         - { name: tmp, mountPath: /tmp }
         - { name: lab-ca, mountPath: /etc/lab-ca/ca.crt, subPath: ca.crt, readOnly: true }
         - { name: registry-push, mountPath: /run/registry-push, readOnly: true }
         - { name: cosign-key, mountPath: /run/cosign-key, readOnly: true }
-'''
+"""
         }
       }
       steps {
@@ -621,7 +713,16 @@ spec:
             // reads the password. It has no `#!` line on purpose: the cosign image has no /bin/sh (a `#!/bin/sh` script
             // stopped with "script.sh.copy: not found"), only the `sh` that is found through PATH.
             if (!env.IMAGE_REF) {
-              error('REFUSED: signing requested but the build did not produce a pushed image digest.')
+              error('REFUSED: signing requested but no immutable image artifact was supplied. Run UP_TO=build first.')
+            } else if (params.IMAGE_REF?.trim() && params.UP_TO == 'deliver') {
+              // A delivery run consumes the existing digest. It verifies the signature and attestation, but never signs
+              // or rebuilds the image again. The separate UP_TO=sign run creates the signature for this same digest.
+              sh '''
+                test -r /run/cosign-key/cosign.pub || { echo "REFUSED: no public key for existing artifact verification."; exit 1; }
+                cosign verify --key /run/cosign-key/cosign.pub --insecure-ignore-tlog=true "$IMAGE_REF"
+                cosign verify-attestation --key /run/cosign-key/cosign.pub --type cyclonedx --insecure-ignore-tlog=true "$IMAGE_REF" > /dev/null
+                echo "REUSED and verified: $IMAGE_REF"
+              '''
             } else if (sh(returnStatus: true, script: 'test -r /run/cosign-key/cosign.key && test -r /run/cosign-key/cosign.password && test -r /run/cosign-key/cosign.pub') == 0) {
               sh '''
                 set +x
@@ -666,8 +767,10 @@ spec:
             string(name: 'IMAGE_REF', value: env.IMAGE_REF),
             string(name: 'IMAGE_TAG', value: env.IMAGE_TAG),
             string(name: 'UP_TO', value: deliverUpTo),
+            string(name: 'UPSTREAM_BUILD_URL', value: env.BUILD_URL),
           ]
           echo "Delivery started up to ${deliverUpTo}. The approval before production is a step in the page of the job mnmsw-api-spec-deliver, not of this one."
+          slackNotify('warning', "HANDED OFF: ${env.JOB_NAME} #${env.BUILD_NUMBER} started mnmsw-api-spec-deliver for ${env.IMAGE_TAG} (up to ${deliverUpTo}). Delivery success or failure is reported by that job, not this one. (<${env.BUILD_URL}|Open>)")
         }
       }
     }
@@ -675,24 +778,21 @@ spec:
 
   post {
     success {
-      slackSend(
-        channel: '#ci-builds',
-        color: 'good',
-        message: "SUCCESS: ${env.JOB_NAME} #${env.BUILD_NUMBER} (<${env.BUILD_URL}|Open>)",
-        tokenCredentialId: 'slack-ci-token',
-        botUser: true,
-        failOnError: false
-      )
+      // A successful build that only handed the image to the delivery job is NOT a successful delivery. Say so in the
+      // same message, so nobody reads "SUCCESS" as "deployed".
+      def handoff = (params.UP_TO ?: 'test') == 'deliver'
+      slackNotify('good', handoff
+        ? "SUCCESS: ${env.JOB_NAME} #${env.BUILD_NUMBER} handed ${env.IMAGE_TAG} to mnmsw-api-spec-deliver. The delivery result is reported there. (<${env.BUILD_URL}|Open>)"
+        : "SUCCESS: ${env.JOB_NAME} #${env.BUILD_NUMBER} (<${env.BUILD_URL}|Open>)")
     }
     failure {
-      slackSend(
-        channel: '#ci-builds',
-        color: 'danger',
-        message: "FAILURE: ${env.JOB_NAME} #${env.BUILD_NUMBER} (<${env.BUILD_URL}|Open>)",
-        tokenCredentialId: 'slack-ci-token',
-        botUser: true,
-        failOnError: false
-      )
+      slackNotify('danger', "FAILURE: ${env.JOB_NAME} #${env.BUILD_NUMBER} (<${env.BUILD_URL}|Open>)")
+    }
+    aborted {
+      slackNotify('warning', "ABORTED: ${env.JOB_NAME} #${env.BUILD_NUMBER} (<${env.BUILD_URL}|Open>)")
+    }
+    unstable {
+      slackNotify('warning', "UNSTABLE: ${env.JOB_NAME} #${env.BUILD_NUMBER} (<${env.BUILD_URL}|Open>)")
     }
   }
 }

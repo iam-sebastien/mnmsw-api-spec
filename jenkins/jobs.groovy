@@ -26,7 +26,7 @@ pipelineJob('smoke-test') {
 }
 
 pipelineJob('mnmsw-api-spec') {
-  description('CI/CD of mnmsw-api-spec: tests, build, source and image scans, SBOM, Cosign signature; UP_TO=deliver hands the image to mnmsw-api-spec-deliver.')
+  description('Manual CI/CD of mnmsw-api-spec: tests, build, source and image scans, SBOM, Cosign signature; UP_TO=deliver hands the image to mnmsw-api-spec-deliver. No SCM trigger by design; pull-request gates run in GitHub Actions.')
   logRotator { numToKeep(20) }
   definition {
     cpsScm {
@@ -43,7 +43,7 @@ pipelineJob('mnmsw-api-spec') {
 }
 
 pipelineJob('mnmsw-api-spec-deliver') {
-  description('Verifies a signed image, promotes it through dev and staging, runs ZAP, waits for approval, then opens the production pull request.')
+  description('Verifies a signed image, promotes it through dev and staging, runs the OpenAPI-aware ZAP scan, waits for approval, then opens the production pull request. Newer deliveries supersede older waiting deliveries.')
   logRotator { numToKeep(20) }
   definition {
     cpsScm {

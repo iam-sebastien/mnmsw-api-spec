@@ -1,5 +1,6 @@
 # Tools shared by the Jenkins pipelines: kubectl, Helm, kubeconform, Gitleaks, Ruby, Git and curl.
-# Versions are pinned by version and SHA-256; the base image is pinned by digest.
+# Versions are pinned by version and SHA-256; the base image is pinned by digest. Debian package versions are pinned
+# too, so two serialized publishes cannot silently produce different images from a moving mirror.
 # Built for amd64, matching the homelab nodes. Its tag is derived from this Dockerfile.
 FROM docker.io/library/debian@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
 
@@ -12,8 +13,17 @@ ARG KUBECONFORM_SHA256=9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466e
 ARG GITLEAKS_VERSION=8.30.1
 ARG GITLEAKS_SHA256=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
 
+ARG CA_CERTIFICATES_VERSION=20250419+deb13u1
+ARG CURL_VERSION=8.14.1-2+deb13u7
+ARG GIT_VERSION=1:2.47.3-0+deb13u1
+ARG RUBY_VERSION=1:3.3+b1
+
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ca-certificates curl git ruby \
+ && apt-get install -y --no-install-recommends \
+      ca-certificates=${CA_CERTIFICATES_VERSION} \
+      curl=${CURL_VERSION} \
+      git=${GIT_VERSION} \
+      ruby=${RUBY_VERSION} \
  && rm -rf /var/lib/apt/lists/*
 
 RUN set -eux; cd /tmp; \
