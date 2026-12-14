@@ -16,7 +16,7 @@ docker build --build-arg APP_VERSION=local --build-arg APP_RELEASE_VERSION="$(ca
 docker run --rm -p 8080:8080 mnmsw-api-spec
 ```
 
-## Architecture
+### End-to-end flow
 
 This repository documents the complete boundary between CI and CD. The CI diagram comes
 first: it shows how a developer push becomes a validated, scanned and signed artifact.
