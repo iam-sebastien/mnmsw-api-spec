@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="auto" viewBox="0 0 1900 1280" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="title desc">
+  <title id="title">mnmsw-api-spec detailed DevSecOps pipeline</title>
+  <desc id="desc">The actual mnmsw-api-spec GitHub Actions, Jenkins build, Jenkins delivery, GitOps and Kubernetes pipeline with SAST, SCA, DAST, Cosign, SBOM, Slack and environment promotion.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="4" orient="auto"><path d="M1 1L10 4 1 8" fill="none" stroke="#f2ecf5" stroke-width="1.5"/></marker>
+    <marker id="greenArrow" markerWidth="12" markerHeight="12" refX="10" refY="4" orient="auto"><path d="M1 1L10 4 1 8" fill="none" stroke="#68e0ae" stroke-width="1.5"/></marker>
+    <style>
+      .lane{fill:#201a29;stroke:#675a72;stroke-width:2}.lane2{fill:#211c32;stroke:#8068ed;stroke-width:2}.lane3{fill:#172f2e;stroke:#55cfa1;stroke-width:2}.node{fill:#2b2533;stroke:#eee9f2;stroke-width:2}.security{fill:#42283e;stroke:#e47ca9;stroke-width:2}.build{fill:#253d5d;stroke:#72b1e6;stroke-width:2}.deploy{fill:#1e4a43;stroke:#68e0ae;stroke-width:2}.warn{fill:#523b26;stroke:#ffd36e;stroke-width:2}.line{fill:none;stroke:#f2ecf5;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.arrow{fill:none;stroke:#f2ecf5;stroke-width:2.3;stroke-linecap:round;marker-end:url(#arrow)}.flow{fill:none;stroke:#68e0ae;stroke-width:2.4;stroke-linecap:round;marker-end:url(#greenArrow)}.title{font:700 32px system-ui,sans-serif;fill:#fff;text-anchor:middle}.laneTitle{font:700 21px system-ui,sans-serif;fill:#ffd36e}.label{font:700 18px system-ui,sans-serif;fill:#fff;text-anchor:middle}.small{font:15px system-ui,sans-serif;fill:#d7cbdc;text-anchor:middle}.tiny{font:13px system-ui,sans-serif;fill:#aaa0af;text-anchor:middle}.note{font:700 18px system-ui,sans-serif;fill:#ffd36e;text-anchor:middle}
+    </style>
+  </defs>
+  <rect width="1900" height="1280" fill="#15121b"/>
+  <path d="M45 80Q480 60 950 76T1850 68M45 1220Q500 1205 950 1222T1850 1212" fill="none" stroke="#8d8293" stroke-width="1.5"/>
+  <text x="950" y="52" class="title">mnmsw-api-spec · actual DevSecOps pipeline</text>
+  <text x="950" y="82" class="small">automatic validation → signed image → GitOps promotion → Kubernetes admission</text>
+
+  <!-- Lane 1 -->
+  <rect x="45" y="115" width="1810" height="275" rx="20" class="lane"/>
+  <text x="75" y="150" class="laneTitle">1 · GitHub Actions — pull request, push to main, weekly rescan</text>
+  <text x="75" y="178" class="tiny" text-anchor="start">Automatic validation path. The runtime image is built and smoke-tested but not published here.</text>
+  <g transform="translate(75 220)"><rect width="245" height="115" rx="14" class="security"/><text x="122" y="33" class="label">Gitleaks</text><text x="122" y="60" class="small">secret history scan</text><text x="122" y="88" class="tiny">fail on any finding</text></g>
+  <path d="M320 278H360" class="arrow"/>
+  <g transform="translate(365 220)"><rect width="245" height="115" rx="14" class="security"/><text x="122" y="33" class="label">Trivy · source SCA</text><text x="122" y="60" class="small">vuln · misconfig · licence</text><text x="122" y="88" class="tiny">HIGH / CRITICAL gate</text></g>
+  <path d="M610 278H650" class="arrow"/>
+  <g transform="translate(655 220)"><rect width="245" height="115" rx="14" class="node"/><text x="122" y="33" class="label">Tests</text><text x="122" y="60" class="small">unittest + coverage</text><text x="122" y="88" class="tiny">JUnit XML + coverage.xml</text></g>
+  <path d="M900 278H940" class="arrow"/>
+  <g transform="translate(945 220)"><rect width="245" height="115" rx="14" class="build"/><text x="122" y="33" class="label">Runtime image</text><text x="122" y="60" class="small">Docker build + smoke test</text><text x="122" y="88" class="tiny">healthz · greet endpoint</text></g>
+  <path d="M1190 278H1230" class="arrow"/>
+  <g transform="translate(1235 220)"><rect width="245" height="115" rx="14" class="security"/><text x="122" y="33" class="label">Trivy · image SCA</text><text x="122" y="60" class="small">scan the local runtime image</text><text x="122" y="88" class="tiny">weekly scheduled too</text></g>
+  <path d="M1480 278H1520" class="arrow"/>
+  <g transform="translate(1525 220)"><rect width="245" height="115" rx="14" class="deploy"/><text x="122" y="33" class="label">Merge to main</text><text x="122" y="60" class="small">release job eligible</text><text x="122" y="88" class="tiny">SemVer release if VERSION changed</text></g>
+
+  <!-- Lane 2 -->
+  <rect x="45" y="430" width="1810" height="285" rx="20" class="lane2"/>
+  <text x="75" y="465" class="laneTitle">2 · Jenkinsfile — manual release build (`UP_TO` controls the stop point)</text>
+  <text x="75" y="493" class="tiny" text-anchor="start">All stages use digest-pinned tool images. Jenkins publishes the application image to Nexus.</text>
+  <g transform="translate(75 535)"><rect width="225" height="120" rx="14" class="security"/><text x="112" y="34" class="label">Source gates</text><text x="112" y="62" class="small">Gitleaks + Trivy</text><text x="112" y="88" class="tiny">secrets · SCA · licences</text></g>
+  <path d="M300 595H335" class="arrow"/>
+  <g transform="translate(340 535)"><rect width="225" height="120" rx="14" class="node"/><text x="112" y="34" class="label">Tests</text><text x="112" y="62" class="small">Python unittest</text><text x="112" y="88" class="tiny">coverage → SonarQube</text></g>
+  <path d="M565 595H600" class="arrow"/>
+  <g transform="translate(605 535)"><rect width="225" height="120" rx="14" class="security"/><text x="112" y="34" class="label">SAST</text><text x="112" y="62" class="small">SonarQube scanner</text><text x="112" y="88" class="tiny">quality gate waits</text></g>
+  <path d="M830 595H865" class="arrow"/>
+  <g transform="translate(870 535)"><rect width="225" height="120" rx="14" class="build"/><text x="112" y="34" class="label">Kaniko</text><text x="112" y="62" class="small">build + push</text><text x="112" y="88" class="tiny">Nexus registry + digest</text></g>
+  <path d="M1095 595H1130" class="arrow"/>
+  <g transform="translate(1135 535)"><rect width="225" height="120" rx="14" class="security"/><text x="112" y="34" class="label">Image SCA</text><text x="112" y="62" class="small">Trivy remote scan</text><text x="112" y="88" class="tiny">CycloneDX SBOM</text></g>
+  <path d="M1360 595H1395" class="arrow"/>
+  <g transform="translate(1400 535)"><rect width="225" height="120" rx="14" class="security"/><text x="112" y="34" class="label">Cosign</text><text x="112" y="62" class="small">sign + attest</text><text x="112" y="88" class="tiny">verify signature + SBOM</text></g>
+  <path d="M1625 595H1660" class="flow"/>
+  <g transform="translate(1665 535)"><rect width="150" height="120" rx="14" class="deploy"/><text x="75" y="34" class="label">Handoff</text><text x="75" y="62" class="small">signed digest</text><text x="75" y="88" class="tiny">delivery job</text></g>
+  <path d="M1510 430V395M1510 395H1770V430" class="arrow"/>
+  <g transform="translate(1560 335)"><rect width="250" height="65" rx="14" class="warn"/><text x="125" y="29" class="label">Slack</text><text x="125" y="52" class="tiny">success · failure · handoff</text></g>
+
+  <!-- Lane 3 -->
+  <rect x="45" y="755" width="1810" height="390" rx="20" class="lane3"/>
+  <text x="75" y="790" class="laneTitle">3 · Jenkinsfile.deliver — signed digest promotion</text>
+  <text x="75" y="818" class="tiny" text-anchor="start">GitHub App opens GitOps PRs. Argo CD deploys only merged changes. Promotions are digest-ordered.</text>
+  <g transform="translate(75 865)"><rect width="220" height="125" rx="14" class="security"/><text x="110" y="35" class="label">Verify</text><text x="110" y="63" class="small">Cosign signature</text><text x="110" y="89" class="tiny">+ SBOM attestation</text></g>
+  <path d="M295 927H330" class="flow"/>
+  <g transform="translate(335 865)"><rect width="235" height="125" rx="14" class="deploy"/><text x="117" y="35" class="label">DEV</text><text x="117" y="63" class="small">GitOps PR → Argo CD</text><text x="117" y="89" class="tiny">wait for health + version</text></g>
+  <path d="M570 927H605" class="flow"/>
+  <g transform="translate(610 865)"><rect width="235" height="125" rx="14" class="deploy"/><text x="117" y="35" class="label">STAGING</text><text x="117" y="63" class="small">only dev's digest</text><text x="117" y="89" class="tiny">GitOps PR → Argo CD</text></g>
+  <path d="M845 927H880" class="flow"/>
+  <g transform="translate(885 865)"><rect width="235" height="125" rx="14" class="security"/><text x="117" y="35" class="label">DAST</text><text x="117" y="63" class="small">OWASP ZAP API scan</text><text x="117" y="89" class="tiny">openapi.yaml routes</text></g>
+  <path d="M1120 927H1155" class="flow"/>
+  <g transform="translate(1160 865)"><rect width="235" height="125" rx="14" class="warn"/><text x="117" y="35" class="label">Approval</text><text x="117" y="63" class="small">human gate</text><text x="117" y="89" class="tiny">Jenkins audit trail</text></g>
+  <path d="M1395 927H1430" class="flow"/>
+  <g transform="translate(1435 865)"><rect width="235" height="125" rx="14" class="deploy"/><text x="117" y="35" class="label">PRODUCTION</text><text x="117" y="63" class="small">GitOps PR → Argo CD</text><text x="117" y="89" class="tiny">only staging's digest</text></g>
+  <path d="M1670 927H1705" class="flow"/>
+  <g transform="translate(1710 865)"><rect width="105" height="125" rx="14" class="security"/><text x="52" y="35" class="label" style="font-size:15px">Kyverno</text><text x="52" y="63" class="tiny">Cosign</text><text x="52" y="84" class="tiny">admission</text><text x="52" y="106" class="tiny">reject</text></g>
+  <g transform="translate(1500 1015)"><rect width="310" height="65" rx="14" class="box"/><text x="155" y="29" class="label">Slack</text><text x="155" y="52" class="tiny">waiting PR · approval · result</text></g>
+  <path d="M1545 990V1015" class="arrow"/>
+
+  <text x="950" y="1215" class="small">Artifacts: JUnit · coverage.xml · CycloneDX SBOM · Trivy reports · ZAP reports · Cosign evidence</text>
+</svg>
