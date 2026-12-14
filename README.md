@@ -1,17 +1,4 @@
-# mnmsw-api-spec
-
-A small HTTP service whose job is to be **built, scanned, signed and deployed** by the homelab's CI/CD pipeline
-(Jenkins on the [mnmsw-k8s](https://github.com/iam-sebastien/mnmsw-k8s) cluster). The service itself is deliberately
-plain: a WSGI application using only the standard library, served by gunicorn.
-
-| Route | What it does |
-|---|---|
-| `GET /` | service name and version (`APP_VERSION`, set when the image is built) |
-| `GET /healthz` | `ok`, for liveness and readiness probes |
-| `GET /api/greet?name=Ada` | a greeting; `name` is 1-40 of letters, digits, space, `.`, `_`, `-`, anything else is a 400 |
-| `GET /metrics` | request counters in the Prometheus text format |
-
-Every response carries hardening headers (CSP, `nosniff`, `DENY` framing, no caching).
+# mnmsw-api-spec DevSecOps Pipeline
 
 ## Run the tests
 
@@ -34,6 +21,14 @@ read-only root filesystem, mount an `emptyDir` at `/tmp` (gunicorn's heartbeat f
 `/healthz` Docker healthcheck and Gunicorn shutdown/request timeout settings.
 
 ## Pipeline
+
+The `Jenkinsfile` is run by Jenkins on the homelab cluster. The `jenkins/jobs.groovy` file in this repository defines
+the application jobs; a seed job in [mnmsw-k8s](https://github.com/iam-sebastien/mnmsw-k8s) loads those definitions.
+The Jenkins application jobs are intentionally manual while the cluster's shared disk is being managed; they have no SCM
+trigger. The `app-ci` GitHub Actions workflow is the automatic pull-request gate: it runs Gitleaks, Trivy dependency/build
+checks, builds and scans the runtime image, and smoke-tests it without publishing. A weekly scheduled run repeats those
+checks against the current base image and dependencies. `UP_TO` limits later Jenkins build, scan and signing stages; it does not
+skip tests or source checks.
 
 ### End-to-end flow
 
