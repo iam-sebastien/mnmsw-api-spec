@@ -36,4 +36,6 @@ The CI/CD platform runs on a 7-node Kubernetes v1.34 cluster hosted on a high-av
 Proxmox VE layer over Dell PowerEdge infrastructure, with Tailscale zero-trust access,
 Longhorn storage, NGINX ingress and platform observability.
 
+Deployment infrastructure: [mnmsw-k8s](https://github.com/iam-sebastien/mnmsw-k8s).
+
 ![Enterprise-grade Proxmox and Kubernetes homelab architecture](docs/cluster-architecture.png)
