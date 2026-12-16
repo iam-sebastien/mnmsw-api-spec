@@ -36,6 +36,9 @@ vulnerabilities:
   - id: CVE-2026-119379
     statement: No fixed version in Debian 13 yet (affected). The application code does not import sqlite3.
     expired_at: 2027-01-12
+  - id: CVE-2026-119586
+    statement: No fixed version in Debian 13 yet (affected). The finding is about the .recover command of the sqlite shell; the application code does not import sqlite3 and the service starts no process.
+    expired_at: 2027-01-12
   # libncursesw6, libtinfo6, ncurses-base
   - id: CVE-2025-69720
     statement: No fixed version in Debian 13 yet (affected). The service has no terminal interface and does not import curses.
@@ -51,4 +54,8 @@ vulnerabilities:
   # perl-base
   - id: CVE-2026-9538
     statement: Debian deferred the fix (fix_deferred). The service runs no Perl and starts no process; it unpacks no tar archives.
+    expired_at: 2027-01-12
+  # dpkg
+  - id: CVE-2026-91094
+    statement: No fixed version in Debian 13 yet (affected). Nothing in the running container calls dpkg and the service starts no process; the pod runs non-root with all capabilities dropped and a read-only root filesystem.
     expired_at: 2027-01-12
