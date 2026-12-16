@@ -106,11 +106,15 @@ jobs:
             --ignorefile /repo/.trivyignore.yaml --exit-code 1 --skip-dirs /repo/.git /repo
 
       - name: Scan runtime image with Trivy
+        # The scanner container has no Docker socket, so it cannot see the locally built image. Hand it the image as an
+        # archive instead of giving a third-party container control of the runner's Docker daemon.
         run: |
+          scan_dir="$(mktemp -d)"
+          docker save --output "$scan_dir/image.tar" mnmsw-api-spec:ci
           docker run --rm \
-            -v "$PWD:/repo:ro" -v "$HOME/.cache/trivy:/root/.cache/trivy" \
+            -v "$PWD:/repo:ro" -v "$scan_dir:/image:ro" -v "$HOME/.cache/trivy:/root/.cache/trivy" \
             ghcr.io/aquasecurity/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
-            image --severity HIGH,CRITICAL --ignorefile /repo/.trivyignore.yaml --exit-code 1 mnmsw-api-spec:ci
+            image --severity HIGH,CRITICAL --ignorefile /repo/.trivyignore.yaml --exit-code 1 --input /image/image.tar
 
   release:
     name: semver-release
