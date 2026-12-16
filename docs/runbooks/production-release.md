@@ -34,19 +34,30 @@ Confirm that:
    the Jenkins build artifacts.
 3. Merge the dev promotion PR only after reviewing the digest and pipeline URL.
 4. Confirm the dev service reports the promoted image tag at `/` and is healthy.
-5. Run or continue delivery through staging. Merge the staging PR only after the dev
-   digest and PR checks are correct.
-6. Review the OpenAPI-aware ZAP HTML/JSON artifacts and confirm the staging service is
-   healthy.
-7. Approve production from the delivery job page. The job opens a production PR; it
-   does not merge that PR.
-8. Merge the production PR through normal branch protection and required checks.
-9. Confirm Argo CD sync, the `/healthz` endpoint, the reported version, and application
-   logs/metrics.
+5. Run or continue delivery through staging (`DELIVER_UP_TO=qa`, or `mnmsw-api-spec-deliver`
+   by hand with the same `IMAGE_REF` and `IMAGE_TAG` and `UP_TO=qa`). Merge the staging PR
+   only after the dev digest and PR checks are correct.
+6. Review the OpenAPI-aware ZAP HTML/JSON artifacts, confirm the staging service is
+   healthy, and do the QA on staging.
+7. Record the QA result: run `mnmsw-api-spec-signoff` with the image's `IMAGE_REF` and
+   `IMAGE_TAG`. It refuses unless staging runs exactly that digest (in git and in the
+   live service), asks a person to confirm in the job page, and stores a signed
+   `qa-passed` attestation on the image digest in the registry. It changes nothing in
+   git or in the cluster.
+8. Release: run `mnmsw-api-spec-release` with the same `IMAGE_REF` and `IMAGE_TAG`. This
+   can be days after QA, even when staging already runs a newer build. It verifies the
+   signature, the SBOM attestation and the QA sign-off (and refuses without them), waits
+   for an approval in the job page, then opens a production PR; it does not merge that
+   PR.
+9. Merge the production PR through normal branch protection and required checks.
+10. Confirm Argo CD sync, the `/healthz` endpoint, the reported version, and application
+    logs/metrics.
 
 ## Superseded or stuck delivery
 
-Newer delivery builds abort older waiting delivery builds. Before merging an older
+Newer delivery builds abort older waiting delivery builds, and the same holds for the
+sign-off and release jobs, each only for its own older runs: starting a release never
+aborts a QA walk of a newer build. Before merging an older
 promotion PR, check that its digest is still the intended release. The promotion script
 closes open pipeline-owned PRs for the same environment when a newer promotion starts.
 
@@ -74,6 +85,8 @@ Rollback is a normal GitOps change, not a direct cluster mutation:
 
 - If a signing key is exposed, stop promotions, rotate the sealed `cosign-key`, update
   the Kyverno public key policy, and verify an old image is rejected before resuming.
+  QA sign-offs are signed with the same key, so after a rotation each image needs a new
+  sign-off before it can be released.
 - If the GitHub App key is exposed, revoke the installation credentials, reseal the
   replacement, and confirm old tokens cannot open or merge PRs.
 - If the registry credential is exposed, revoke it and verify both image pull and push
@@ -84,5 +97,6 @@ Rollback is a normal GitOps change, not a direct cluster mutation:
 ## Evidence to retain
 
 For every production release retain the Jenkins build URL, image digest and tag, Trivy
-results, SBOM, Cosign verification output, ZAP report, approval identity, dev/staging/
-production PR URLs, and the final Argo CD sync result.
+results, SBOM, Cosign verification output, ZAP report, the QA sign-off (who confirmed and
+which sign-off run, stored on the image), approval identity, dev/staging/production PR
+URLs, and the final Argo CD sync result.

@@ -7,6 +7,8 @@ on:
       - scripts/ci-tools-image-tag.sh
       - Jenkinsfile
       - Jenkinsfile.deliver
+      - Jenkinsfile.release
+      - Jenkinsfile.signoff
       - .github/workflows/ci-tools-image.yaml
   push:
     branches: [main]
@@ -41,7 +43,7 @@ jobs:
         id: tag
         run: |
           tag="$(./scripts/ci-tools-image-tag.sh)"
-          for pipeline in Jenkinsfile Jenkinsfile.deliver; do
+          for pipeline in Jenkinsfile Jenkinsfile.deliver Jenkinsfile.release Jenkinsfile.signoff; do
             grep -qF "$IMAGE:$tag" "$pipeline" || {
               echo "$pipeline must use $IMAGE:$tag" >&2
               exit 1

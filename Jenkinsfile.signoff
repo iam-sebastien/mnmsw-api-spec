@@ -1,0 +1,267 @@
+// QA SIGN-OFF of the sample service. Jenkins provisions this job from jenkins/jobs.groovy. It is the middle one of three
+// promotions, each a SEPARATE job on purpose (see Jenkinsfile.release): production does not ask "does staging run this digest
+// right now?" (staging may have moved on), it asks "did THIS digest pass QA?". This job is where that answer is given.
+//
+// A person says that QA passed for ONE image, and the job records it as evidence tied to the image's DIGEST: a signed Cosign
+// attestation, stored in the registry next to the image's signature and its SBOM. The release job refuses to open a production
+// pull request without it, and nothing else is needed from git or from staging at that time.
+//
+//   Check     staging runs exactly this image: its digest in git (mnmsw-k8s `main`) and the version its service reports   a pod with the CI tools
+//   Sign off  a person confirms in THIS page (the job pauses, no pod)
+//   Record    Cosign checks the image is one this pipeline signed, signs the attestation and checks it    a pod of its own (cosign)
+//
+// Run it after the delivery job (mnmsw-api-spec-deliver, UP_TO=qa) succeeded for the image and QA is done, by hand ("Build
+// with Parameters") with the IMAGE_REF and IMAGE_TAG of that image. It changes nothing in git and nothing in the cluster.
+//
+// THE KEY: this job and the build job are the only ones that hold the PRIVATE key (Secret `cosign-key`, with its password), and
+// only in the last stage. The sign-off is signed with the platform key, the one the release job trusts; whoever can run this
+// job can therefore record a sign-off. A key of its own for QA (its own Secret, its own public key in the release job) would
+// separate the duties; that is a later step.
+//
+// NOT CHECKED YET: that the ZAP scan of the delivery run for this image passed. The person who signs off is asked to read its
+// report (a build artifact of that run) first.
+//
+// Secrets in the `ci` namespace: cosign-key and registry-push (to read the image and to store the attestation in Nexus).
+// The CI tools image is pinned by its content-hash tag; every container runs as uid 1000 with no privileges.
+
+// The JNLP agent image is defined once so every pod template uses the same digest. A method keeps it visible
+// from the CPS helper methods below (a `def` local at script scope is not visible inside a method in Groovy).
+def jnlpImage() {
+  return 'docker.io/jenkins/inbound-agent:3396.ve02b_5cde31b_2-5-jdk25@sha256:f4199977fecfc539e8e79158e962531845f241d8f7b0b32ee5fc1369f7144c16'
+}
+
+// The sign-off's progress is invisible anywhere but this job. Report it here, and never let a missing `slack-ci-token` turn a
+// failure into a different failure.
+def slackNotify(String color, String text) {
+  slackSend(channel: '#ci-builds', color: color, message: text,
+            tokenCredentialId: 'slack-ci-token', botUser: true, failOnError: false)
+}
+
+// The pod for the one check that talks to git and to the staging service. It lives for a minute or two, so it sleeps for fifteen.
+def toolsPod() {
+  return """
+apiVersion: v1
+kind: Pod
+spec:
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+    seccompProfile: { type: RuntimeDefault }
+  volumes:
+    - name: github-app
+      secret:
+        secretName: github-app
+        optional: true
+        defaultMode: 0440
+  containers:
+    - name: jnlp
+      image: ${jnlpImage()}
+      resources:
+        requests: { cpu: 100m, memory: 256Mi }
+        limits: { cpu: 500m, memory: 512Mi }
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities: { drop: [ALL] }
+    - name: tools
+      image: ghcr.io/iam-sebastien/mnmsw-api-spec-ci-tools:1.34.13-cd82c34ecada
+      command: ["sleep"]
+      args: ["900"]
+      resources:
+        requests: { cpu: 50m, memory: 128Mi }
+        limits: { cpu: 500m, memory: 512Mi }
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities: { drop: [ALL] }
+      volumeMounts:
+        - { name: github-app, mountPath: /run/github-app, readOnly: true }
+"""
+}
+
+// The pod that signs: the WHOLE Secret `cosign-key` is projected, private key and password included, and no other stage has it.
+def cosignPod() {
+  return """
+apiVersion: v1
+kind: Pod
+spec:
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+    seccompProfile: { type: RuntimeDefault }
+  volumes:
+    - name: tmp
+      emptyDir: {}
+    - name: lab-ca
+      configMap:
+        name: lab-ca
+    - name: registry-push
+      secret:
+        secretName: registry-push
+        optional: true
+        defaultMode: 0440
+    - name: cosign-key
+      secret:
+        secretName: cosign-key
+        optional: true
+        defaultMode: 0440
+  containers:
+    - name: jnlp
+      image: ${jnlpImage()}
+      resources:
+        requests: { cpu: 100m, memory: 256Mi }
+        limits: { cpu: 500m, memory: 512Mi }
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities: { drop: [ALL] }
+    - name: cosign
+      image: ghcr.io/sigstore/cosign/cosign:v3.1.6@sha256:7d08ec40d6f6fd9ced81a498c367ee6d4dd90d73218f58a791f78661bdbef769
+      command: ["sleep"]
+      args: ["3600"]
+      env:
+        - { name: HOME, value: /tmp }
+        - { name: DOCKER_CONFIG, value: /run/registry-push }
+        - { name: SSL_CERT_DIR, value: /etc/lab-ca }
+      resources:
+        requests: { cpu: 50m, memory: 64Mi }
+        limits: { cpu: 250m, memory: 256Mi }
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities: { drop: [ALL] }
+        readOnlyRootFilesystem: true
+      volumeMounts:
+        - { name: tmp, mountPath: /tmp }
+        - { name: lab-ca, mountPath: /etc/lab-ca/ca.crt, subPath: ca.crt, readOnly: true }
+        - { name: registry-push, mountPath: /run/registry-push, readOnly: true }
+        - { name: cosign-key, mountPath: /run/cosign-key, readOnly: true }
+"""
+}
+
+pipeline {
+  agent none
+
+  parameters {
+    string(name: 'IMAGE_REF', defaultValue: '',
+           description: 'The image QA passed for, by DIGEST: registry.lab.internal/mnmsw-api-spec@sha256:<64 hex characters>. It must be the digest staging runs now.')
+    string(name: 'IMAGE_TAG', defaultValue: '',
+           description: 'The tag that build gave the image, <VERSION>-<12 hex>-<build number>, for example 0.1.0-c854ab69546e-11. The running service reports it as its version.')
+  }
+
+  options {
+    // One approval of up to 24 h; 30 h leaves headroom for the checks.
+    timeout(time: 30, unit: 'HOURS')
+    // A newer sign-off supersedes an older one that is still waiting for its person, in THIS job only.
+    disableConcurrentBuilds(abortPrevious: true)
+    buildDiscarder(logRotator(numToKeepStr: '20'))
+  }
+
+  environment {
+    K8S_REPO    = 'https://github.com/iam-sebastien/mnmsw-k8s.git'
+    STAGING_URL = 'http://mnmsw-api-spec.app-staging.svc.cluster.local:8080/'
+    // The predicate type of the QA sign-off attestation. Must be the same string as in Jenkinsfile.release.
+    QA_ATTESTATION = 'https://mnmsw.lab.internal/attestations/qa-passed/v1'
+  }
+
+  stages {
+    stage('Check the request') {
+      steps {
+        script {
+          // Both values reach shell scripts later; only exactly these shapes get that far.
+          if (!((params.IMAGE_REF ?: '') ==~ 'registry\\.lab\\.internal/mnmsw-api-spec@sha256:[0-9a-f]{64}')) {
+            error('IMAGE_REF must be registry.lab.internal/mnmsw-api-spec@sha256:<64 hex characters> (the build job prints it as "Pushed ...").')
+          }
+          // <VERSION>-<12 hex>-<build number>: a SemVer core, anything a tag may hold, then the commit and the run. The
+          // promotion scripts take at most 64 characters of [A-Za-z0-9._-].
+          if (!((params.IMAGE_TAG ?: '') ==~ '[0-9]+\\.[0-9]+\\.[0-9]+[A-Za-z0-9._-]*-[0-9a-f]{12}-[0-9]+') || params.IMAGE_TAG.size() > 64) {
+            error('IMAGE_TAG must be <VERSION>-<12 hex characters>-<build number>, at most 64 characters (the tag the build gave the image), for example 0.1.0-c854ab69546e-11.')
+          }
+          env.IMAGE_DIGEST = params.IMAGE_REF.substring(params.IMAGE_REF.indexOf('@') + 1)
+          currentBuild.description = params.IMAGE_TAG
+        }
+      }
+    }
+
+    stage('Check that staging runs this image') {
+      agent { kubernetes { yaml toolsPod() } }
+      steps {
+        container('tools') {
+          // Two independent looks: git (what staging is set to) and the live service (what answers). Both must be this image,
+          // or the person would sign off something other than what QA tested. The wait script only reads the service here:
+          // no pull request, no token.
+          sh '''#!/bin/sh
+            git clone --quiet --depth 1 --branch main "$K8S_REPO" k8s
+            held=$(awk '/^[[:space:]]+digest:[[:space:]]+sha256:/ { print $2; exit }' k8s/apps/mnmsw-api-spec/overlays/staging/kustomization.yaml)
+            [ "$held" = "$IMAGE_DIGEST" ] || { echo "REFUSED: staging is set to ${held:-nothing} in git, not $IMAGE_DIGEST. Sign off the image QA tested on staging."; exit 1; }
+            ./k8s/scripts/wait-for-promotion.sh --url "$STAGING_URL" --version "$IMAGE_TAG" --timeout-min 2
+          '''
+        }
+      }
+    }
+
+    stage('Sign off QA') {
+      steps {
+        script {
+          // The job pauses here on the controller, with no pod. Whoever clicks is recorded in the build's audit trail.
+          slackNotify('warning', "SIGN-OFF WAITING: confirm QA for ${params.IMAGE_TAG} in the job page. (<${env.BUILD_URL}|Open>)")
+          def who = ''
+          timeout(time: 24, unit: 'HOURS') {
+            who = input(message: "Did QA PASS for ${params.IMAGE_TAG}? It runs in staging now. Read the ZAP report of its delivery run (artifact zap-report.html) first. Confirming signs an attestation on exactly this image digest, which the release job requires before it opens the production pull request.",
+                        ok: 'QA passed: record the sign-off', submitterParameter: 'APPROVER')
+          }
+          // The approver's id goes into the attestation (stored in the registry, never in git); keep it to a safe alphabet.
+          env.QA_APPROVER = (who ?: 'unknown').replaceAll('[^A-Za-z0-9@._-]', '_')
+          currentBuild.description = "${params.IMAGE_TAG}, signed off by ${env.QA_APPROVER}"
+        }
+      }
+    }
+
+    stage('Record the sign-off (Cosign)') {
+      agent { kubernetes { yaml cosignPod() } }
+      steps {
+        // The predicate: which image, who confirmed, which run. Every value is validated above or made by Jenkins.
+        writeFile file: 'qa-passed.json', text: """{"qa":"passed","tag":"${params.IMAGE_TAG}","approvedBy":"${env.QA_APPROVER}","build":"${env.BUILD_URL}"}\n"""
+        container('cosign') {
+          script {
+            // Jenkins runs a script with `sh -xe`, and the shell's trace would print the key's password, so the script turns the
+            // trace off while it reads the password. No `#!` line: the cosign image has no /bin/sh, only the `sh` that is found
+            // through PATH.
+            if (sh(returnStatus: true, script: 'test -r /run/cosign-key/cosign.key && test -r /run/cosign-key/cosign.password && test -r /run/cosign-key/cosign.pub && test -r /run/registry-push/config.json') != 0) {
+              error('REFUSED: no complete Secret ci/cosign-key or no Secret ci/registry-push; the sign-off cannot be recorded. See scripts/seal-cosign-key.sh and scripts/seal-registry-push.sh in mnmsw-k8s.')
+            }
+            sh '''
+              set +x
+              IFS= read -r COSIGN_PASSWORD < /run/cosign-key/cosign.password || [ -n "$COSIGN_PASSWORD" ]
+              export COSIGN_PASSWORD
+              set -x
+              # Key-based signing without any Sigstore service, as in the build job (see its header for the three flags).
+              OFFLINE="--use-signing-config=false --tlog-upload=false --new-bundle-format=false"
+              # Only an image this pipeline signed can be signed off.
+              cosign verify --key /run/cosign-key/cosign.pub --insecure-ignore-tlog=true "$IMAGE_REF" > /dev/null
+              cosign verify-attestation --key /run/cosign-key/cosign.pub --type cyclonedx --insecure-ignore-tlog=true "$IMAGE_REF" > /dev/null
+              cosign attest --yes --key /run/cosign-key/cosign.key --type "$QA_ATTESTATION" --predicate qa-passed.json $OFFLINE "$IMAGE_REF"
+              # Prove what was just stored, with the PUBLIC key only: this is exactly the check the release job makes.
+              cosign verify-attestation --key /run/cosign-key/cosign.pub --type "$QA_ATTESTATION" --insecure-ignore-tlog=true "$IMAGE_REF" > /dev/null
+              echo "QA SIGN-OFF recorded and verified for $IMAGE_REF"
+            '''
+          }
+        }
+      }
+    }
+  }
+
+  post {
+    success {
+      slackNotify('good', "SIGN-OFF SUCCESS: ${env.JOB_NAME} #${env.BUILD_NUMBER} ${currentBuild.description ?: params.IMAGE_TAG}. It can be released now. (<${env.BUILD_URL}|Open>)")
+    }
+    failure {
+      slackNotify('danger', "SIGN-OFF FAILURE: ${env.JOB_NAME} #${env.BUILD_NUMBER} ${currentBuild.description ?: params.IMAGE_TAG} (<${env.BUILD_URL}|Open>)")
+    }
+    aborted {
+      slackNotify('warning', "SIGN-OFF ABORTED: ${env.JOB_NAME} #${env.BUILD_NUMBER} ${currentBuild.description ?: params.IMAGE_TAG} (<${env.BUILD_URL}|Open>)")
+    }
+  }
+}

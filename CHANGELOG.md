@@ -16,6 +16,13 @@ Notable changes to this project are documented here. This changelog follows
 
 ### Changed
 
+- Promote like production does: the build is qualified, signed off, and released as three separate jobs. `mnmsw-api-spec-deliver`
+  now stops at QA (`UP_TO=qa`: dev, staging, the ZAP scan; `zap` is still accepted as its old name). The new
+  `mnmsw-api-spec-signoff` records that QA passed as a signed `qa-passed` Cosign attestation on the image digest, after checking that
+  staging runs exactly that digest. The new `mnmsw-api-spec-release` verifies the signature, the SBOM attestation and the
+  sign-off, waits for an approval, then opens the production pull request, so production no longer depends on what staging runs
+  at that moment. The build job's `DELIVER_UP_TO` no longer offers `prod`; the new jobs need the seed job to run once, and
+  `iam-sebastien/mnmsw-k8s#140` (`promote-image.sh --qa-passed`) must be merged first.
 - Send `Permissions-Policy` and the three cross-origin isolation headers (`Cross-Origin-Resource-Policy`,
   `Cross-Origin-Opener-Policy`, `Cross-Origin-Embedder-Policy`) with every response. The OWASP ZAP baseline scan in the
   delivery pipeline warns about each of them when they are missing, and a warning stops the delivery before production.
