@@ -14,11 +14,12 @@
 //               checks both again
 //   Deliver     with UP_TO=deliver: hands the signed image to     (no pod)
 //               the job mnmsw-api-spec-deliver, which opens
-//               the pull requests for staging and production,
-//               runs DAST against staging with OWASP ZAP and waits for an
-//               approval (Jenkinsfile.deliver). The approval is a step in
-//               THAT job's page, not in this one; DELIVER_UP_TO says how far
-//               it goes (default prod: all of it)
+//               the pull requests for dev and staging and runs
+//               DAST against staging with OWASP ZAP (Jenkinsfile.deliver);
+//               DELIVER_UP_TO says how far it goes (default qa: all of
+//               it). Production is a promotion of its own, later: the QA
+//               sign-off (job mnmsw-api-spec-signoff), then the job
+//               mnmsw-api-spec-release
 //
 // The source checks run on EVERY run and cannot be disabled by a build parameter. Gitleaks fails on any finding.
 // Trivy and SonarQube fail on findings or quality gate failures. SonarQube uses the Jenkins global installation
@@ -93,8 +94,8 @@ pipeline {
            description: 'For UP_TO=scan/sign/deliver: existing immutable image, registry.lab.internal/mnmsw-api-spec@sha256:<64 hex>. Copy from the build run artifact.')
     string(name: 'IMAGE_TAG', defaultValue: '',
            description: 'For UP_TO=scan/sign/deliver: tag paired with IMAGE_REF, copied from the build run artifact.')
-    choice(name: 'DELIVER_UP_TO', choices: ['prod', 'zap', 'staging', 'dev'],
-           description: 'Only with UP_TO=deliver: how far the delivery job mnmsw-api-spec-deliver goes. prod is the whole chain: dev, staging, the ZAP scan, the approval in THAT job\'s page, then production. The first time choose dev, which needs no ZAP image and no approval.')
+    choice(name: 'DELIVER_UP_TO', choices: ['qa', 'staging', 'dev'],
+           description: 'Only with UP_TO=deliver: how far the delivery job mnmsw-api-spec-deliver goes. qa is the whole job: dev, staging, then the ZAP scan of staging. Production is not part of it: after QA, run mnmsw-api-spec-signoff, then mnmsw-api-spec-release. The first time choose dev, which needs no ZAP image.')
   }
 
   options {
@@ -750,8 +751,8 @@ spec:
       }
     }
 
-    // Starts the delivery job and does NOT wait for it: that job spends hours waiting for people (two pull requests and an
-    // approval), and this one should not hold an executor for it. The delivery job checks the signature itself, so an image
+    // Starts the delivery job and does NOT wait for it: that job spends hours waiting for people (two pull requests),
+    // and this one should not hold an executor for it. The delivery job checks the signature itself, so an image
     // this run did not sign is refused here as well.
     stage('Hand over to delivery') {
       when { expression { reaches('deliver') } }
@@ -761,15 +762,21 @@ spec:
             error('REFUSED: delivery requested but the build did not produce a pushed image digest.')
           }
           // The delivery job's own default is dev, so without UP_TO here a delivery started by this run would stop after
-          // dev and never reach staging, the ZAP scan, the approval or production.
-          def deliverUpTo = params.DELIVER_UP_TO ?: 'prod'
+          // dev and never reach staging or the ZAP scan.
+          def deliverUpTo = params.DELIVER_UP_TO ?: 'qa'
+          // An old job definition may still offer `prod`, which this chain no longer has: production is promoted by the job
+          // mnmsw-api-spec-release, after the QA sign-off. Go as far as this chain goes instead of failing after the build.
+          if (deliverUpTo == 'prod') {
+            echo 'DELIVER_UP_TO=prod no longer exists: production is promoted by mnmsw-api-spec-release after the QA sign-off. Delivering up to qa.'
+            deliverUpTo = 'qa'
+          }
           build job: 'mnmsw-api-spec-deliver', wait: false, parameters: [
             string(name: 'IMAGE_REF', value: env.IMAGE_REF),
             string(name: 'IMAGE_TAG', value: env.IMAGE_TAG),
             string(name: 'UP_TO', value: deliverUpTo),
             string(name: 'UPSTREAM_BUILD_URL', value: env.BUILD_URL),
           ]
-          echo "Delivery started up to ${deliverUpTo}. The approval before production is a step in the page of the job mnmsw-api-spec-deliver, not of this one."
+          echo "Delivery started up to ${deliverUpTo}. Production is promoted later by mnmsw-api-spec-release, after the QA sign-off in mnmsw-api-spec-signoff."
           slackNotify('warning', "HANDED OFF: ${env.JOB_NAME} #${env.BUILD_NUMBER} started mnmsw-api-spec-deliver for ${env.IMAGE_TAG} (up to ${deliverUpTo}). Delivery success or failure is reported by that job, not this one. (<${env.BUILD_URL}|Open>)")
         }
       }

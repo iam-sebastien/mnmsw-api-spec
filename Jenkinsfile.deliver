@@ -1,6 +1,6 @@
-// DELIVERY of the sample service. Jenkins provisions this job from jenkins/jobs.groovy using
-// the seed job bootstrapped in platform/jenkins/values.yaml of mnmsw-k8s. It starts where the build pipeline
-// (Jenkinsfile) ends: with ONE signed image, named by its digest.
+// DELIVERY of the sample service up to QA. Jenkins provisions this job from jenkins/jobs.groovy using the seed job bootstrapped
+// in platform/jenkins/values.yaml of mnmsw-k8s. It starts where the build pipeline (Jenkinsfile) ends: with ONE signed image,
+// named by its digest, and it qualifies that image in the environments before production.
 //
 //   Verify    Cosign checks the signature and the SBOM attestation again   a pod of its own (cosign)
 //   Dev       a pull request in mnmsw-k8s changes the dev digest;          a pod with the CI tools (git, curl)
@@ -8,17 +8,21 @@
 //             until the service answers with the new version
 //   Staging   the same, for staging: it only takes the digest dev runs
 //   DAST      OWASP ZAP API scan of the documented routes in staging        a pod with ZAP, on ONE labelled node
-//   Approve   a person approves in THIS page (the job pauses, no pod)
-//   Prod      a pull request changes the production digest; same wait
+//
+// Staging is the QA environment. Production is NOT part of this job: it is a promotion of its own, which can happen days later,
+// even after staging has moved on to a newer build. A build travels as three separate jobs, so a newer run of one never aborts
+// a run of another:
+//
+//   mnmsw-api-spec-deliver   this job, UP_TO=qa: dev, staging, the ZAP scan                          the build is qualified
+//   mnmsw-api-spec-signoff   a person says QA passed; recorded on the image as a signed attestation   (Jenkinsfile.signoff)
+//   mnmsw-api-spec-release   checks that evidence, approves, opens the production pull request        (Jenkinsfile.release)
 //
 // Nothing here touches the cluster directly: the only thing this job changes is git, through pull requests that a person
 // merges. The merge is what deploys, so git holds the history, the rollback (put the old digest back) and who approved.
-// A second, separate approval (the one in this page) sits between staging and production, after the ZAP report. A build
-// travels dev, then staging, then prod, and each only takes the digest the one before it runs (promote-image.sh enforces it).
+// A build travels dev, then staging, and each only takes the digest the one before it runs (promote-image.sh enforces it).
 //
 // Started by the job mnmsw-api-spec with UP_TO=deliver, or by hand ("Build with Parameters") with the IMAGE_REF and IMAGE_TAG of a
-// finished build. UP_TO stops it earlier: dev (verify, dev pull request, wait), staging (also staging), zap (also scan), prod
-// (everything).
+// finished build. UP_TO stops it earlier: dev (verify, dev pull request, wait), staging (also staging), qa (also the ZAP scan).
 //
 // Three Secrets in the `ci` namespace, all REQUIRED here (unlike the build pipeline, a delivery that cannot verify or
 // cannot open its pull request stops with a message instead of skipping):
@@ -37,8 +41,8 @@
 // then runs ZAP's passive baseline checks and sends no attacks; it is safe to run against a shared environment. The
 // baseline spider alone saw only "/" because this API has no links. ZAP reaches the service by its Kubernetes Service name
 // over plain HTTP, inside the cluster: it does not test Traefik's TLS (the private CA would also have to be imported into
-// ZAP's Java keystore). ZAP warnings or findings fail the delivery, so no production approval can be reached after a bad
-// scan.
+// ZAP's Java keystore). ZAP warnings or findings fail the delivery, and the person who signs QA off is asked to read its
+// report first.
 //
 // THE ZAP IMAGE IS BIG: about 1 GiB compressed on the wire. A pull that size on the nodes' shared HDD is what stalled the
 // control plane before, so the pod only runs on the node labelled lab.internal/zap-ready=true (the image is pulled ONCE,
@@ -65,8 +69,9 @@ def slackNotify(String color, String text) {
 }
 
 // How far this run goes. A run that Jenkins starts before it knows the parameter gets the default: dev, the first and safest.
+// `zap` is the old name of `qa` (the ZAP scan is its last part), accepted so a hand-over from before the rename still works.
 def reaches(String stageName) {
-  def order = ['dev': 1, 'staging': 2, 'zap': 3, 'prod': 4]
+  def order = ['dev': 1, 'staging': 2, 'qa': 3, 'zap': 3]
   return order[params.UP_TO ?: 'dev'] >= order[stageName]
 }
 
@@ -124,17 +129,15 @@ pipeline {
            description: 'The tag that build gave the image, <VERSION>-<12 hex>-<build number>, for example 0.1.0-c854ab69546e-11. The running service reports it as its version, which is how this job knows the new image is the one answering.')
     string(name: 'UPSTREAM_BUILD_URL', defaultValue: '',
            description: 'The build URL that handed this image to delivery. Used only for traceability in the build description and promotion PRs.')
-    choice(name: 'UP_TO', choices: ['dev', 'staging', 'zap', 'prod'],
-           description: 'The last part to run. The first time, go one part at a time: the ZAP pod pulls a 1 GiB image onto the node labelled lab.internal/zap-ready, with the control plane calm.')
+    choice(name: 'UP_TO', choices: ['dev', 'staging', 'qa'],
+           description: 'The last part to run: dev, staging, or qa (staging plus the ZAP scan). Production is not here: after the QA sign-off (mnmsw-api-spec-signoff) it is the job mnmsw-api-spec-release. The first time, go one part at a time: the ZAP pod pulls a 1 GiB image onto the node labelled lab.internal/zap-ready, with the control plane calm.')
   }
 
   options {
-    // Three promotion waits of 4 h and one approval of 24 h are 36 h before any signature check, checkout, ZAP scan, or
-    // registry time. 60 h leaves a full day of headroom, so a person can use the whole approval window and the job still
-    // reaches production.
-    timeout(time: 60, unit: 'HOURS')
-    // A newer image supersedes an older delivery. Without this, a delivery waiting for approval holds the job for up to
-    // 60 h and every newer image waits behind it. The aborted build still notifies (see post); the next delivery closes
+    // Two promotion waits of 4 h (dev, staging) plus the ZAP scan and the checks: 12 h is plenty.
+    timeout(time: 12, unit: 'HOURS')
+    // A newer image supersedes an older delivery. Without this, a delivery waiting for a pull request merge holds the
+    // job for hours and every newer image waits behind it. The aborted build still notifies (see post); the next delivery closes
     // stale pipeline-owned promotion PRs before opening its own.
     disableConcurrentBuilds(abortPrevious: true)
     buildDiscarder(logRotator(numToKeepStr: '20'))
@@ -148,7 +151,6 @@ pipeline {
     K8S_REPO     = 'https://github.com/iam-sebastien/mnmsw-k8s.git'
     DEV_URL      = 'http://mnmsw-api-spec.app-dev.svc.cluster.local:8080/'
     STAGING_URL  = 'http://mnmsw-api-spec.app-staging.svc.cluster.local:8080/'
-    PROD_URL     = 'http://mnmsw-api-spec.app-prod.svc.cluster.local:8080/'
     // How long to wait for a person to merge a pull request and for Argo CD to roll it out.
     WAIT_MINUTES = '240'
   }
@@ -168,6 +170,10 @@ pipeline {
           }
           if (params.UPSTREAM_BUILD_URL && !(params.UPSTREAM_BUILD_URL ==~ 'https?://[A-Za-z0-9._:/-]+')) {
             error('UPSTREAM_BUILD_URL must be an http(s) Jenkins build URL.')
+          }
+          // Production left this job (it is mnmsw-api-spec-release). An old job definition may still offer `prod`: say where it went.
+          if (!((params.UP_TO ?: 'dev') in ['dev', 'staging', 'qa', 'zap'])) {
+            error("UP_TO=${params.UP_TO} is not part of this job. Production is promoted by the job mnmsw-api-spec-release, after the QA sign-off in mnmsw-api-spec-signoff.")
           }
           env.IMAGE_DIGEST = params.IMAGE_REF.substring(params.IMAGE_REF.indexOf('@') + 1)
           currentBuild.description = params.UPSTREAM_BUILD_URL
@@ -374,7 +380,7 @@ spec:
     stage('DAST | OWASP ZAP API scan of staging') {
       when {
         beforeAgent true
-        expression { reaches('zap') }
+        expression { reaches('qa') }
       }
       agent {
         kubernetes {
@@ -422,7 +428,7 @@ spec:
         }
       }
       steps {
-        echo 'DAST: ZAP imports openapi.yaml and passively scans every documented route of the staging service. Review the reports; any non-zero scan result blocks production approval.'
+        echo 'DAST: ZAP imports openapi.yaml and passively scans every documented route of the staging service. Review the reports; any non-zero scan result fails the delivery, and the QA sign-off asks the person to read them.'
         container('zap') {
           script {
             // Exit codes of zap-api-scan.py: 0 clean, 1 at least one FAIL, 2 warnings only, 3 the scan itself failed.
@@ -438,78 +444,6 @@ spec:
             archiveArtifacts artifacts: 'zap-report.*', allowEmptyArchive: false
             if (rc != 0) {
               error("ZAP scan failed with exit code ${rc}. Read zap-report.html (a build artifact) before retrying.")
-            }
-          }
-        }
-      }
-    }
-
-    stage('Approve the promotion to production') {
-      when { expression { reaches('prod') } }
-      steps {
-        script {
-          // The job pauses here on the controller, with no pod. Whoever clicks is recorded in the build's audit trail.
-          slackNotify('warning', "DELIVERY WAITING: approve ${params.IMAGE_TAG} for production in the job page (ZAP result: ${currentBuild.currentResult}). (<${env.BUILD_URL}|Open>)")
-          def who = ''
-          timeout(time: 24, unit: 'HOURS') {
-            who = input(message: "Promote ${params.IMAGE_TAG} to PRODUCTION? It runs in staging and the ZAP scan ended ${currentBuild.currentResult}. Read the report (artifact zap-report.html) first.",
-                        ok: 'Open the production pull request', submitterParameter: 'APPROVER')
-          }
-          currentBuild.description = "${params.IMAGE_TAG}, approved by ${who}"
-        }
-      }
-    }
-
-    stage('Production') {
-      when {
-        beforeAgent true
-        expression { reaches('prod') }
-      }
-      agent { kubernetes { yaml toolsPod() } }
-      stages {
-        stage('Open the pull request for production') {
-          steps {
-            container('tools') {
-              script {
-                sh 'git clone --quiet --depth 1 --branch main "$K8S_REPO" k8s'
-                // promote-image.sh itself refuses a digest that staging does not run (exit 4).
-                def rc = sh(returnStatus: true, script: '''#!/bin/sh
-                  test -r /run/github-app/private-key.pem || { echo "REFUSED: no Secret ci/github-app. See scripts/seal-github-app.sh in mnmsw-k8s."; exit 1; }
-                  TOKEN="$PWD/github-token"
-                  ./scripts/github-app-token.sh --app-dir /run/github-app --out "$TOKEN" || exit 1
-                  cd k8s
-                   ./scripts/promote-image.sh --env prod --digest "$IMAGE_DIGEST" --version "$IMAGE_TAG" --open-pr --supersede-open --token-file "$TOKEN" --build-url "$BUILD_URL" --note "Approved in the Jenkins job after the ZAP scan of staging." > ../promote.out 2>&1
-                  rc=$?
-                  cat ../promote.out
-                  rm -f "$TOKEN"
-                  exit $rc
-                ''')
-                if (rc == 0) {
-                  env.PROD_PR = sh(returnStdout: true, script: "sed -n 's/^PR_NUMBER=//p' promote.out").trim()
-                  echo "Pull request #${env.PROD_PR} for production is open. Merge it to deploy."
-                  slackNotify('warning', "DELIVERY WAITING: merge the production pull request #${env.PROD_PR} for ${params.IMAGE_TAG}. (<${env.BUILD_URL}|Open>)")
-                } else if (rc == 10) {
-                  env.PROD_PR = ''
-                  echo 'Production already runs this digest: no pull request needed.'
-                } else {
-                  error("The pull request step failed with exit code ${rc} (the log above says which part).")
-                }
-              }
-            }
-          }
-        }
-        stage('Wait for production to run it') {
-          steps {
-            container('tools') {
-              sh '''#!/bin/sh
-                if [ -n "$PROD_PR" ]; then
-                  ./k8s/scripts/wait-for-promotion.sh \
-                    --url "$PROD_URL" --version "$IMAGE_TAG" --timeout-min "$WAIT_MINUTES" \
-                    --pr "$PROD_PR" --app-dir /run/github-app
-                else
-                  ./k8s/scripts/wait-for-promotion.sh --url "$PROD_URL" --version "$IMAGE_TAG" --timeout-min "$WAIT_MINUTES"
-                fi
-              '''
             }
           }
         }

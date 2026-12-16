@@ -7,9 +7,12 @@ The repository has two separate execution paths:
 2. Jenkins performs the manually controlled release path: source gates, Kaniko build,
    digest-based Trivy scan, SBOM, Cosign signing, and asynchronous delivery.
 
-Delivery is GitOps-only. `Jenkinsfile.deliver` verifies the signed digest, then uses the
-GitHub App through `mnmsw-k8s/scripts/promote-image.sh` to open environment-specific pull
-requests. Argo CD applies only merged overlay changes. Kyverno's
+Delivery is GitOps-only and is three separate jobs, so QA and production can be days
+apart. `Jenkinsfile.deliver` verifies the signed digest, then uses the GitHub App through
+`mnmsw-k8s/scripts/promote-image.sh` to open the dev and staging pull requests and runs
+the ZAP scan. `Jenkinsfile.signoff` records that QA passed as a signed Cosign attestation
+on the digest. `Jenkinsfile.release` verifies that attestation and opens the production
+pull request. Argo CD applies only merged overlay changes. Kyverno's
 `ImageValidatingPolicy` verifies the Cosign signature again at pod admission.
 
 The Trivy cache is a disposable `ReadWriteOnce` PVC in the `ci` namespace. The source and

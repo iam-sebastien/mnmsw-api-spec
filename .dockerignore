@@ -6,6 +6,8 @@
 CHANGELOG.md
 Jenkinsfile
 Jenkinsfile.deliver
+Jenkinsfile.release
+Jenkinsfile.signoff
 VERSION
 images
 scripts

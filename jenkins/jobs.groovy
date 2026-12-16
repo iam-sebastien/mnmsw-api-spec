@@ -43,7 +43,7 @@ pipelineJob('mnmsw-api-spec') {
 }
 
 pipelineJob('mnmsw-api-spec-deliver') {
-  description('Verifies a signed image, promotes it through dev and staging, runs the OpenAPI-aware ZAP scan, waits for approval, then opens the production pull request. Newer deliveries supersede older waiting deliveries.')
+  description('Verifies a signed image, promotes it through dev and staging and runs the OpenAPI-aware ZAP scan (UP_TO=qa: the QA walk). Production is promoted later by mnmsw-api-spec-release, after the QA sign-off in mnmsw-api-spec-signoff. Newer deliveries supersede older waiting deliveries.')
   logRotator { numToKeep(20) }
   definition {
     cpsScm {
@@ -54,6 +54,40 @@ pipelineJob('mnmsw-api-spec-deliver') {
         }
       }
       scriptPath('Jenkinsfile.deliver')
+      lightweight(true)
+    }
+  }
+}
+
+pipelineJob('mnmsw-api-spec-signoff') {
+  description('A person says QA passed for the image staging runs; the job records that as a signed attestation on the image digest. Manual only. Newer sign-offs supersede older waiting ones.')
+  logRotator { numToKeep(20) }
+  definition {
+    cpsScm {
+      scm {
+        git {
+          remote { url('https://github.com/iam-sebastien/mnmsw-api-spec.git') }
+          branch('*/main')
+        }
+      }
+      scriptPath('Jenkinsfile.signoff')
+      lightweight(true)
+    }
+  }
+}
+
+pipelineJob('mnmsw-api-spec-release') {
+  description('Production: checks the signature and the signed QA sign-off of an image, waits for approval, then opens the production pull request. Manual only, days after QA if need be. Newer releases supersede older waiting ones.')
+  logRotator { numToKeep(20) }
+  definition {
+    cpsScm {
+      scm {
+        git {
+          remote { url('https://github.com/iam-sebastien/mnmsw-api-spec.git') }
+          branch('*/main')
+        }
+      }
+      scriptPath('Jenkinsfile.release')
       lightweight(true)
     }
   }
