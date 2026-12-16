@@ -1,5 +1,5 @@
 # mnmsw-api-spec. Base image pinned by digest (python:3.13-slim, amd64: every node of the cluster is amd64).
-FROM docker.io/library/python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
+FROM docker.io/library/python:3.15-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d
 
 LABEL org.opencontainers.image.source="https://github.com/iam-sebastien/mnmsw-api-spec" \
       org.opencontainers.image.description="Sample service for the DevSecOps pipeline: build, scan, sign, deploy, promote"
