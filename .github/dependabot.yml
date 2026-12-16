@@ -12,10 +12,17 @@ updates:
     directory: /
     schedule:
       interval: monthly
+  # The CI tools image tag is derived from images/ci-tools/Dockerfile, so any edit to it (even the base digest) changes
+  # the tag, and the pins in every Jenkinsfile must change in the same pull request. Dependabot cannot edit the
+  # Jenkinsfiles, so its bump fails the ci-tools-image check and leaves main with pins that disagree with the
+  # Dockerfile. Bump the base deliberately instead: change the digest and every pin together, and merge it alone,
+  # because the first pull of a new tools image is a cold pull on the cluster.
   - package-ecosystem: docker
     directory: /images/ci-tools
     schedule:
       interval: monthly
+    ignore:
+      - dependency-name: "*"
   - package-ecosystem: docker
     directory: /images/jenkins-controller
     schedule:
