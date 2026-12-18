@@ -150,6 +150,8 @@ spec:
 pipeline {
   agent none
 
+  // Declared in jenkins/jobs.groovy too, in the same order: each seed run rewrites the job from that file.
+  // Change both; tests/test_jenkins_parameters.py fails when they differ.
   parameters {
     string(name: 'IMAGE_REF', defaultValue: '',
            description: 'The image to release, by DIGEST: registry.lab.internal/mnmsw-api-spec@sha256:<64 hex characters>. The build that was signed off in mnmsw-api-spec-signoff.')

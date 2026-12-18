@@ -1,3 +1,13 @@
+// Jenkins jobs, loaded by the seed job (mnmsw-api-spec-seed, jenkins/seed.Jenkinsfile) with Job DSL.
+//
+// Job DSL REWRITES each job's configuration from this file on every seed run, and the seed runs after every
+// change on main. A job property that only a Jenkinsfile declares (its `parameters` block) is therefore wiped
+// by each seed run, and the job shows "Build Now" instead of "Build with Parameters" until a build has run.
+// So every job's parameters are declared here too. The Jenkinsfiles keep theirs: Declarative drops a
+// parameter that the previous build's Jenkinsfile declared and the current one does not (pipeline-model-definition
+// 2.2293.v6e7193cec599, Utils.getParametersToApply), which would wipe them again on the next build.
+// tests/test_jenkins_parameters.py fails when the two copies differ.
+
 pipelineJob('smoke-test') {
   description('Proves the Jenkins agent path: starts an agent pod, runs three steps, then deletes the pod. Manual only.')
   logRotator { numToKeep(10) }
@@ -28,6 +38,17 @@ pipelineJob('smoke-test') {
 pipelineJob('mnmsw-api-spec') {
   description('Manual CI/CD of mnmsw-api-spec: tests, build, source and image scans, SBOM, Cosign signature; UP_TO=deliver hands the image to mnmsw-api-spec-deliver. No SCM trigger by design; pull-request gates run in GitHub Actions.')
   logRotator { numToKeep(20) }
+  // The same parameters, in the same order, as the parameters block of Jenkinsfile (tests/test_jenkins_parameters.py).
+  parameters {
+    choiceParam('UP_TO', ['test', 'build', 'scan', 'sign', 'deliver'],
+      'The last stage to run. build creates the image; scan, sign and deliver require IMAGE_REF/IMAGE_TAG from the build run and never rebuild.')
+    stringParam('IMAGE_REF', '',
+      'For UP_TO=scan/sign/deliver: existing immutable image, registry.lab.internal/mnmsw-api-spec@sha256:<64 hex>. Copy from the build run artifact.')
+    stringParam('IMAGE_TAG', '',
+      'For UP_TO=scan/sign/deliver: tag paired with IMAGE_REF, copied from the build run artifact.')
+    choiceParam('DELIVER_UP_TO', ['qa', 'staging', 'dev'],
+      'Only with UP_TO=deliver: how far the delivery job mnmsw-api-spec-deliver goes. qa is the whole job: dev, staging, then the ZAP scan of staging. Production is not part of it: after QA, run mnmsw-api-spec-signoff, then mnmsw-api-spec-release. The first time choose dev, which needs no ZAP image.')
+  }
   definition {
     cpsScm {
       scm {
@@ -45,6 +66,17 @@ pipelineJob('mnmsw-api-spec') {
 pipelineJob('mnmsw-api-spec-deliver') {
   description('Verifies a signed image, promotes it through dev and staging and runs the OpenAPI-aware ZAP scan (UP_TO=qa: the QA walk). Production is promoted later by mnmsw-api-spec-release, after the QA sign-off in mnmsw-api-spec-signoff. Newer deliveries supersede older waiting deliveries.')
   logRotator { numToKeep(20) }
+  // The same parameters, in the same order, as the parameters block of Jenkinsfile.deliver (tests/test_jenkins_parameters.py).
+  parameters {
+    stringParam('IMAGE_REF', '',
+      'The image to deliver, by DIGEST: registry.lab.internal/mnmsw-api-spec@sha256:<64 hex characters>. Filled in by the build job.')
+    stringParam('IMAGE_TAG', '',
+      'The tag that build gave the image, <VERSION>-<12 hex>-<build number>, for example 0.1.0-c854ab69546e-11. The running service reports it as its version, which is how this job knows the new image is the one answering.')
+    stringParam('UPSTREAM_BUILD_URL', '',
+      'The build URL that handed this image to delivery. Used only for traceability in the build description and promotion PRs.')
+    choiceParam('UP_TO', ['dev', 'staging', 'qa'],
+      'The last part to run: dev, staging, or qa (staging plus the ZAP scan). Production is not here: after the QA sign-off (mnmsw-api-spec-signoff) it is the job mnmsw-api-spec-release. The first time, go one part at a time: the ZAP pod pulls a 1 GiB image onto the node labelled lab.internal/zap-ready, with the control plane calm.')
+  }
   definition {
     cpsScm {
       scm {
@@ -62,6 +94,13 @@ pipelineJob('mnmsw-api-spec-deliver') {
 pipelineJob('mnmsw-api-spec-signoff') {
   description('A person says QA passed for the image staging runs; the job records that as a signed attestation on the image digest. Manual only. Newer sign-offs supersede older waiting ones.')
   logRotator { numToKeep(20) }
+  // The same parameters, in the same order, as the parameters block of Jenkinsfile.signoff (tests/test_jenkins_parameters.py).
+  parameters {
+    stringParam('IMAGE_REF', '',
+      'The image QA passed for, by DIGEST: registry.lab.internal/mnmsw-api-spec@sha256:<64 hex characters>. It must be the digest staging runs now.')
+    stringParam('IMAGE_TAG', '',
+      'The tag that build gave the image, <VERSION>-<12 hex>-<build number>, for example 0.1.0-c854ab69546e-11. The running service reports it as its version.')
+  }
   definition {
     cpsScm {
       scm {
@@ -79,6 +118,13 @@ pipelineJob('mnmsw-api-spec-signoff') {
 pipelineJob('mnmsw-api-spec-release') {
   description('Production: checks the signature and the signed QA sign-off of an image, waits for approval, then opens the production pull request. Manual only, days after QA if need be. Newer releases supersede older waiting ones.')
   logRotator { numToKeep(20) }
+  // The same parameters, in the same order, as the parameters block of Jenkinsfile.release (tests/test_jenkins_parameters.py).
+  parameters {
+    stringParam('IMAGE_REF', '',
+      'The image to release, by DIGEST: registry.lab.internal/mnmsw-api-spec@sha256:<64 hex characters>. The build that was signed off in mnmsw-api-spec-signoff.')
+    stringParam('IMAGE_TAG', '',
+      'The tag that build gave the image, <VERSION>-<12 hex>-<build number>, for example 0.1.0-c854ab69546e-11. The running service reports it as its version, which is how this job knows the new image is the one answering.')
+  }
   definition {
     cpsScm {
       scm {
