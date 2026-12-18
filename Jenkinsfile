@@ -87,6 +87,8 @@ def reaches(String stageName) {
 pipeline {
   agent none
 
+  // Declared in jenkins/jobs.groovy too, in the same order: each seed run rewrites the job from that file.
+  // Change both; tests/test_jenkins_parameters.py fails when they differ.
   parameters {
     choice(name: 'UP_TO', choices: ['test', 'build', 'scan', 'sign', 'deliver'],
            description: 'The last stage to run. build creates the image; scan, sign and deliver require IMAGE_REF/IMAGE_TAG from the build run and never rebuild.')
