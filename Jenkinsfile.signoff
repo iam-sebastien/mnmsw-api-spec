@@ -206,11 +206,13 @@ pipeline {
       steps {
         script {
           // The job pauses here on the controller, with no pod. Whoever clicks is recorded in the build's audit trail.
+          // Only members of the Keycloak group jenkins-qa-approvers may answer (and Jenkins admins: Jenkins always
+          // lets an admin answer a prompt). The group is defined in mnmsw-k8s, platform/jenkins/values.yaml.
           slackNotify('warning', "SIGN-OFF WAITING: confirm QA for ${params.IMAGE_TAG} in the job page. (<${env.BUILD_URL}|Open>)")
           def who = ''
           timeout(time: 24, unit: 'HOURS') {
             who = input(message: "Did QA PASS for ${params.IMAGE_TAG}? It runs in staging now. Read the ZAP report of its delivery run (artifact zap-report.html) first. Confirming signs an attestation on exactly this image digest, which the release job requires before it opens the production pull request.",
-                        ok: 'QA passed: record the sign-off', submitterParameter: 'APPROVER')
+                        ok: 'QA passed: record the sign-off', submitter: 'jenkins-qa-approvers', submitterParameter: 'APPROVER')
           }
           // The approver's id goes into the attestation (stored in the registry, never in git); keep it to a safe alphabet.
           env.QA_APPROVER = (who ?: 'unknown').replaceAll('[^A-Za-z0-9@._-]', '_')

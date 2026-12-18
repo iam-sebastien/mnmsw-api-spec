@@ -220,11 +220,13 @@ pipeline {
       steps {
         script {
           // The job pauses here on the controller, with no pod. Whoever clicks is recorded in the build's audit trail.
+          // Only members of the Keycloak group jenkins-release-approvers may answer (and Jenkins admins: Jenkins always
+          // lets an admin answer a prompt). The group is defined in mnmsw-k8s, platform/jenkins/values.yaml.
           slackNotify('warning', "RELEASE WAITING: approve ${params.IMAGE_TAG} for production in the job page. (<${env.BUILD_URL}|Open>)")
           def who = ''
           timeout(time: 24, unit: 'HOURS') {
             who = input(message: "Release ${params.IMAGE_TAG} to PRODUCTION? Its signature and its signed QA sign-off were just verified. Staging may already run a newer build; this releases exactly this image.",
-                        ok: 'Open the production pull request', submitterParameter: 'APPROVER')
+                        ok: 'Open the production pull request', submitter: 'jenkins-release-approvers', submitterParameter: 'APPROVER')
           }
           currentBuild.description = "${params.IMAGE_TAG}, approved by ${who}"
         }
