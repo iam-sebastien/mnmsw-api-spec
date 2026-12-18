@@ -787,10 +787,14 @@ spec:
     success {
       // A successful build that only handed the image to the delivery job is NOT a successful delivery. Say so in the
       // same message, so nobody reads "SUCCESS" as "deployed".
-      def handoff = (params.UP_TO ?: 'test') == 'deliver'
-      slackNotify('good', handoff
-        ? "SUCCESS: ${env.JOB_NAME} #${env.BUILD_NUMBER} handed ${env.IMAGE_TAG} to mnmsw-api-spec-deliver. The delivery result is reported there. (<${env.BUILD_URL}|Open>)"
-        : "SUCCESS: ${env.JOB_NAME} #${env.BUILD_NUMBER} (<${env.BUILD_URL}|Open>)")
+      // script { } is required: a declarative post block takes steps only, and a bare `def` there is a compile error
+      // ("Expected a step") that fails every run before its first stage.
+      script {
+        def handoff = (params.UP_TO ?: 'test') == 'deliver'
+        slackNotify('good', handoff
+          ? "SUCCESS: ${env.JOB_NAME} #${env.BUILD_NUMBER} handed ${env.IMAGE_TAG} to mnmsw-api-spec-deliver. The delivery result is reported there. (<${env.BUILD_URL}|Open>)"
+          : "SUCCESS: ${env.JOB_NAME} #${env.BUILD_NUMBER} (<${env.BUILD_URL}|Open>)")
+      }
     }
     failure {
       slackNotify('danger', "FAILURE: ${env.JOB_NAME} #${env.BUILD_NUMBER} (<${env.BUILD_URL}|Open>)")
