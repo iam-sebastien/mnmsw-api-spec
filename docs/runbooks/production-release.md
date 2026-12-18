@@ -41,14 +41,16 @@ Confirm that:
    healthy, and do the QA on staging.
 7. Record the QA result: run `mnmsw-api-spec-signoff` with the image's `IMAGE_REF` and
    `IMAGE_TAG`. It refuses unless staging runs exactly that digest (in git and in the
-   live service), asks a person to confirm in the job page, and stores a signed
+   live service), asks a member of `jenkins-qa-approvers` to confirm in the job page, and stores a signed
    `qa-passed` attestation on the image digest in the registry. It changes nothing in
    git or in the cluster.
 8. Release: run `mnmsw-api-spec-release` with the same `IMAGE_REF` and `IMAGE_TAG`. This
    can be days after QA, even when staging already runs a newer build. It verifies the
    signature, the SBOM attestation and the QA sign-off (and refuses without them), waits
-   for an approval in the job page, then opens a production PR; it does not merge that
-   PR.
+   for an approval in the job page by a member of `jenkins-release-approvers`, then opens
+   a production PR; it does not merge that PR. Jenkins also lets any member of
+   `jenkins-admins` answer either prompt, so the two approvals are only separate duties
+   when the people answering them are not Jenkins admins.
 9. Merge the production PR through normal branch protection and required checks.
 10. Confirm Argo CD sync, the `/healthz` endpoint, the reported version, and application
     logs/metrics.
