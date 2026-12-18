@@ -59,3 +59,7 @@ vulnerabilities:
   - id: CVE-2026-91094
     statement: No fixed version in Debian 13 yet (affected). Nothing in the running container calls dpkg and the service starts no process; the pod runs non-root with all capabilities dropped and a read-only root filesystem.
     expired_at: 2027-01-12
+  # libc-bin, libc6 (glibc 2.41-12+deb13u6), added 2026-12-18
+  - id: CVE-2026-146838
+    statement: No fixed version in Debian 13 yet (affected; Debian marks it no-dsa, minor issue). It needs a process whose locale uses the CP1255 or CP1258 character set (only the yi_US locale uses CP1255); the image has only the C.utf8 locale and runs with LANG=C.UTF-8.
+    expired_at: 2027-01-12
