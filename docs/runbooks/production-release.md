@@ -28,8 +28,10 @@ Confirm that:
 
 ## Normal release
 
-1. Run `mnmsw-api-spec` with `UP_TO=deliver` and `DELIVER_UP_TO=dev` for the first
-   controlled rollout.
+1. Run `mnmsw-api-spec` with `UP_TO=deliver` (the default) and `DELIVER_UP_TO=dev` for the
+   first controlled rollout. One run does the source checks, tests, build, image scan,
+   signature and the hand-over; leave `IMAGE_REF` and `IMAGE_TAG` empty (they are only
+   for re-running a step on an image that is already built).
 2. Confirm the image digest, Cosign signature, SBOM attestation, and Trivy results in
    the Jenkins build artifacts.
 3. Merge the dev promotion PR only after reviewing the digest and pipeline URL.

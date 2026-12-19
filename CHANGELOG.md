@@ -16,6 +16,13 @@ Notable changes to this project are documented here. This changelog follows
 
 ### Changed
 
+- Run the whole CI pipeline in one Jenkins run, as production CI does: source checks, tests, build, image scan, SBOM, signature,
+  then the hand-over to `mnmsw-api-spec-deliver`. `UP_TO=deliver` is now the default, so a run nobody configured (a webhook, or
+  Build Now) does all of it. Before, the build stage ran only with `UP_TO=build`, and an image needed three manual runs (build,
+  sign, deliver), each repeating the source checks against the newest `main` rather than the image's commit. `IMAGE_REF` and
+  `IMAGE_TAG` are now for recovery only, such as signing an image whose signing step failed: such a run reuses the image, builds
+  nothing, and skips the source checks and tests, which passed in the run that built it. The job needs the seed job to run once
+  for the new parameter order.
 - Promote like production does: the build is qualified, signed off, and released as three separate jobs. `mnmsw-api-spec-deliver`
   now stops at QA (`UP_TO=qa`: dev, staging, the ZAP scan; `zap` is still accepted as its old name). The new
   `mnmsw-api-spec-signoff` records that QA passed as a signed `qa-passed` Cosign attestation on the image digest, after checking that

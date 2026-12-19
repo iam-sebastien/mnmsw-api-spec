@@ -36,16 +36,16 @@ pipelineJob('smoke-test') {
 }
 
 pipelineJob('mnmsw-api-spec') {
-  description('Manual CI/CD of mnmsw-api-spec: tests, build, source and image scans, SBOM, Cosign signature; UP_TO=deliver hands the image to mnmsw-api-spec-deliver. No SCM trigger by design; pull-request gates run in GitHub Actions.')
+  description('CI of mnmsw-api-spec in one run: source checks, tests, build, image scan, SBOM, Cosign signature, then the hand-over to mnmsw-api-spec-deliver (UP_TO=deliver, the default). No SCM trigger yet; pull-request gates run in GitHub Actions.')
   logRotator { numToKeep(20) }
   // The same parameters, in the same order, as the parameters block of Jenkinsfile (tests/test_jenkins_parameters.py).
   parameters {
-    choiceParam('UP_TO', ['test', 'build', 'scan', 'sign', 'deliver'],
-      'The last stage to run. build creates the image; scan, sign and deliver require IMAGE_REF/IMAGE_TAG from the build run and never rebuild.')
+    choiceParam('UP_TO', ['deliver', 'sign', 'scan', 'build', 'test'],
+      'How far this run goes. deliver, the default, is the whole pipeline: source checks, tests, build, image scan, signature, then the hand-over to mnmsw-api-spec-deliver. sign, scan, build and test stop after that stage, to try it alone.')
     stringParam('IMAGE_REF', '',
-      'For UP_TO=scan/sign/deliver: existing immutable image, registry.lab.internal/mnmsw-api-spec@sha256:<64 hex>. Copy from the build run artifact.')
+      'Recovery only, normally empty. An image an earlier run built and pushed, registry.lab.internal/mnmsw-api-spec@sha256:<64 hex> (the image-ref.txt artifact of the run that built it). The run reuses it instead of building and skips the source checks and tests. Needs UP_TO=scan, sign or deliver.')
     stringParam('IMAGE_TAG', '',
-      'For UP_TO=scan/sign/deliver: tag paired with IMAGE_REF, copied from the build run artifact.')
+      'Recovery only, with IMAGE_REF: the tag that run gave the image (its image-tag.txt).')
     choiceParam('DELIVER_UP_TO', ['qa', 'staging', 'dev'],
       'Only with UP_TO=deliver: how far the delivery job mnmsw-api-spec-deliver goes. qa is the whole job: dev, staging, then the ZAP scan of staging. Production is not part of it: after QA, run mnmsw-api-spec-signoff, then mnmsw-api-spec-release. The first time choose dev, which needs no ZAP image.')
   }

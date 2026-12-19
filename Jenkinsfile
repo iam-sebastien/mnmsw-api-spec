@@ -21,17 +21,21 @@
 //               sign-off (job mnmsw-api-spec-signoff), then the job
 //               mnmsw-api-spec-release
 //
-// The source checks run on EVERY run and cannot be disabled by a build parameter. Gitleaks fails on any finding.
+// The source checks run on every run that builds an image and cannot be disabled by a build parameter (a recovery run
+// that reuses IMAGE_REF builds nothing and skips them, see below). Gitleaks fails on any finding.
 // Trivy and SonarQube fail on findings or quality gate failures. SonarQube uses the Jenkins global installation
 // `SonarQube` and the Global Secret Text credential `sonarqube-mnmsw-sample-app`.
 // Success and failure notifications use the Slack plugin with the Secret Text credential `slack-ci-token`.
 // The image tag is <VERSION>-<12 hex of the commit>-<build number>, for example 0.1.0-c854ab69546e-11: the SemVer from the
 // VERSION file, then the identity of this build. The build's name in Jenkins shows the same.
 //
-// MANUAL for now, in steps. The 7 cluster nodes share one HDD, and pulling a big image is what stalled the control
-// plane during the Phase 3 rollout, so each tool image is introduced alone: run UP_TO=test, then build, then scan,
-// then sign, with the control plane calm in between. Each run goes UP TO the stage it names (the scan needs the image
-// the build pushed, so a scan run builds first).
+// ONE RUN IS THE WHOLE CI PIPELINE. With the default UP_TO=deliver a run does the source checks, the tests, the build,
+// the image scan and the signature, then hands the image to the delivery job. The image is built once, here: every
+// promotion after it (dev, staging, production) moves that same signed digest and never rebuilds. A smaller UP_TO stops
+// earlier, to try a stage alone; each run goes UP TO the stage it names and builds first when that stage needs an image.
+// IMAGE_REF and IMAGE_TAG are for recovery only: they reuse an image an earlier run built and pushed, for example to
+// sign it after a signing failure, without rebuilding it. Such a run skips the source checks and the tests: they belong
+// to the commit that image was built from, and they passed in the run that built it (a run builds only after they pass).
 //
 // Registry and signing Secrets in the `ci` namespace:
 //   registry-push  a Docker config.json for registry.lab.internal      scripts/seal-registry-push.sh in mnmsw-k8s
@@ -78,10 +82,15 @@ def slackNotify(String color, String text) {
             tokenCredentialId: 'slack-ci-token', botUser: true, failOnError: false)
 }
 
-// How far this run goes. A run that Jenkins starts before it knows the parameter gets the default: test.
+// How far this run goes. A run that Jenkins starts before it knows the parameters gets deliver, the parameter's default.
 def reaches(String stageName) {
   def order = ['test': 1, 'build': 2, 'scan': 3, 'sign': 4, 'deliver': 5]
-  return order[params.UP_TO ?: 'test'] >= order[stageName]
+  return order[params.UP_TO ?: 'deliver'] >= order[stageName]
+}
+
+// A recovery run: IMAGE_REF names an image an earlier run built, so this run builds nothing (see the header).
+def reusesImage() {
+  return (params.IMAGE_REF ?: '').trim() != ''
 }
 
 pipeline {
@@ -90,12 +99,13 @@ pipeline {
   // Declared in jenkins/jobs.groovy too, in the same order: each seed run rewrites the job from that file.
   // Change both; tests/test_jenkins_parameters.py fails when they differ.
   parameters {
-    choice(name: 'UP_TO', choices: ['test', 'build', 'scan', 'sign', 'deliver'],
-           description: 'The last stage to run. build creates the image; scan, sign and deliver require IMAGE_REF/IMAGE_TAG from the build run and never rebuild.')
+    // The first choice is the default, and the default is what a run gets when nobody picks: the whole pipeline.
+    choice(name: 'UP_TO', choices: ['deliver', 'sign', 'scan', 'build', 'test'],
+           description: 'How far this run goes. deliver, the default, is the whole pipeline: source checks, tests, build, image scan, signature, then the hand-over to mnmsw-api-spec-deliver. sign, scan, build and test stop after that stage, to try it alone.')
     string(name: 'IMAGE_REF', defaultValue: '',
-           description: 'For UP_TO=scan/sign/deliver: existing immutable image, registry.lab.internal/mnmsw-api-spec@sha256:<64 hex>. Copy from the build run artifact.')
+           description: 'Recovery only, normally empty. An image an earlier run built and pushed, registry.lab.internal/mnmsw-api-spec@sha256:<64 hex> (the image-ref.txt artifact of the run that built it). The run reuses it instead of building and skips the source checks and tests. Needs UP_TO=scan, sign or deliver.')
     string(name: 'IMAGE_TAG', defaultValue: '',
-           description: 'For UP_TO=scan/sign/deliver: tag paired with IMAGE_REF, copied from the build run artifact.')
+           description: 'Recovery only, with IMAGE_REF: the tag that run gave the image (its image-tag.txt).')
     choice(name: 'DELIVER_UP_TO', choices: ['qa', 'staging', 'dev'],
            description: 'Only with UP_TO=deliver: how far the delivery job mnmsw-api-spec-deliver goes. qa is the whole job: dev, staging, then the ZAP scan of staging. Production is not part of it: after QA, run mnmsw-api-spec-signoff, then mnmsw-api-spec-release. The first time choose dev, which needs no ZAP image.')
   }
@@ -157,30 +167,34 @@ spec:
         script {
           def suppliedRef = (params.IMAGE_REF ?: '').trim()
           def suppliedTag = (params.IMAGE_TAG ?: '').trim()
-          def needsArtifact = (params.UP_TO ?: 'test') in ['scan', 'sign', 'deliver']
-          if (needsArtifact && !suppliedRef) {
-            error("UP_TO=${params.UP_TO} does not build an image. Run UP_TO=build first, then copy image-ref.txt and image-tag.txt into IMAGE_REF and IMAGE_TAG.")
+          // Normal runs leave both empty and build. Both set = a recovery run (see the header).
+          if (suppliedTag && !suppliedRef) {
+            error('IMAGE_TAG goes with IMAGE_REF. Leave both empty to build a new image.')
           }
-          if (suppliedRef && params.UP_TO == 'build') {
-            error('UP_TO=build creates a new image and cannot accept an existing IMAGE_REF. Use UP_TO=scan, sign or deliver to reuse it.')
+          if (suppliedRef && !reaches('scan')) {
+            error("IMAGE_REF reuses an image that is already built, so UP_TO must be scan, sign or deliver, not ${params.UP_TO}. Leave IMAGE_REF empty to build.")
           }
           if (suppliedRef && !(suppliedRef ==~ 'registry\\.lab\\.internal/mnmsw-api-spec@sha256:[0-9a-f]{64}')) {
             error('IMAGE_REF must be registry.lab.internal/mnmsw-api-spec@sha256:<64 lowercase hex characters>.')
           }
-          if (needsArtifact && !(suppliedTag ==~ '[0-9]+\\.[0-9]+\\.[0-9]+[A-Za-z0-9._-]*-[0-9a-f]{12}-[0-9]+')) {
+          if (suppliedRef && !(suppliedTag ==~ '[0-9]+\\.[0-9]+\\.[0-9]+[A-Za-z0-9._-]*-[0-9a-f]{12}-[0-9]+')) {
             error('IMAGE_TAG must be the tag paired with IMAGE_REF, for example 0.1.0-c854ab69546e-11.')
           }
           if (suppliedRef) {
             env.IMAGE_REF = suppliedRef
             env.IMAGE_TAG = suppliedTag
             currentBuild.displayName = "#${env.BUILD_NUMBER} ${env.IMAGE_TAG} (reuse)"
-            echo "REUSING immutable artifact ${env.IMAGE_REF}; no image build will run."
+            echo "REUSING ${env.IMAGE_REF}: no build, and no source checks or tests (they passed in the run that built it)."
           }
         }
       }
     }
 
     stage('Source: secrets in the git history (Gitleaks)') {
+      when {
+        beforeAgent true
+        expression { !reusesImage() }
+      }
       agent {
         kubernetes {
           yaml """
@@ -227,6 +241,10 @@ spec:
     }
 
     stage('SCA | Source dependencies, Dockerfile & licences (Trivy)') {
+      when {
+        beforeAgent true
+        expression { !reusesImage() }
+      }
       agent {
         kubernetes {
           yaml """
@@ -297,6 +315,10 @@ spec:
     }
 
     stage('Test') {
+      when {
+        beforeAgent true
+        expression { !reusesImage() }
+      }
       agent {
         kubernetes {
           yaml """
@@ -376,6 +398,10 @@ spec:
     }
 
     stage('SAST | Static code analysis (SonarQube)') {
+      when {
+        beforeAgent true
+        expression { !reusesImage() }
+      }
       agent {
         kubernetes {
           yaml """
@@ -436,7 +462,7 @@ spec:
     stage('Build and push image (Kaniko)') {
       when {
         beforeAgent true
-        expression { params.UP_TO == 'build' && !(params.IMAGE_REF ?: '').trim() }
+        expression { reaches('build') && !reusesImage() }
       }
       agent {
         kubernetes {
@@ -541,7 +567,7 @@ spec:
             writeFile file: 'image-ref.txt', text: "${env.IMAGE_REF}\n"
             writeFile file: 'image-tag.txt', text: "${env.IMAGE_TAG}\n"
             archiveArtifacts artifacts: 'image-ref.txt,image-tag.txt', fingerprint: true
-            echo 'Artifact coordinates archived. Use these exact values for a later scan, sign or deliver run; do not rebuild.'
+            echo 'Artifact coordinates archived. Only a recovery run needs them (IMAGE_REF, IMAGE_TAG); it reuses this image without rebuilding.'
           }
         }
       }
@@ -718,10 +744,10 @@ spec:
             // reads the password. It has no `#!` line on purpose: the cosign image has no /bin/sh (a `#!/bin/sh` script
             // stopped with "script.sh.copy: not found"), only the `sh` that is found through PATH.
             if (!env.IMAGE_REF) {
-              error('REFUSED: signing requested but no immutable image artifact was supplied. Run UP_TO=build first.')
+              error('REFUSED: signing requested but this run has no pushed image digest.')
             } else if (params.IMAGE_REF?.trim() && params.UP_TO == 'deliver') {
-              // A delivery run consumes the existing digest. It verifies the signature and attestation, but never signs
-              // or rebuilds the image again. The separate UP_TO=sign run creates the signature for this same digest.
+              // A recovery delivery reuses a digest that is already signed (by the run that built it, or by a recovery
+              // UP_TO=sign run). It verifies the signature and the attestation, and never signs or rebuilds again.
               sh '''
                 test -r /run/cosign-key/cosign.pub || { echo "REFUSED: no public key for existing artifact verification."; exit 1; }
                 cosign verify --key /run/cosign-key/cosign.pub --insecure-ignore-tlog=true "$IMAGE_REF"
@@ -794,7 +820,7 @@ spec:
       // script { } is required: a declarative post block takes steps only, and a bare `def` there is a compile error
       // ("Expected a step") that fails every run before its first stage.
       script {
-        def handoff = (params.UP_TO ?: 'test') == 'deliver'
+        def handoff = reaches('deliver')
         slackNotify('good', handoff
           ? "SUCCESS: ${env.JOB_NAME} #${env.BUILD_NUMBER} handed ${env.IMAGE_TAG} to mnmsw-api-spec-deliver. The delivery result is reported there. (<${env.BUILD_URL}|Open>)"
           : "SUCCESS: ${env.JOB_NAME} #${env.BUILD_NUMBER} (<${env.BUILD_URL}|Open>)")
