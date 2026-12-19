@@ -685,7 +685,9 @@ spec:
         allowPrivilegeEscalation: false
         capabilities: { drop: [ALL] }
     - name: cosign
-      image: ghcr.io/sigstore/cosign/cosign:v3.1.6@sha256:7d08ec40d6f6fd9ced81a498c367ee6d4dd90d73218f58a791f78661bdbef769
+      # The -dev variant on purpose: Jenkins keeps this container alive with `sleep` and runs every `sh` step through a
+      # shell inside it. The plain image is distroless (no sleep, no sh), so its pod never starts: StartError, exit 128.
+      image: ghcr.io/sigstore/cosign/cosign:v3.1.6-dev@sha256:92c6e36fa840ec72f6c54a2c064a9de5c64fd6f489ce7eaa04641c8ee84cca58
       command: ["sleep"]
       args: ["3600"]
       env:
