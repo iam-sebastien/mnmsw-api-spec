@@ -39,6 +39,14 @@ vulnerabilities:
   - id: CVE-2026-119586
     statement: No fixed version in Debian 13 yet (affected). The finding is about the .recover command of the sqlite shell; the application code does not import sqlite3 and the service starts no process.
     expired_at: 2027-01-12
+  # libsqlite3-0 3.46.1-7+deb13u2, added 2026-12-19. Removing the library was tried first (#67) and is not possible:
+  # liblastlog2-2, part of the base system's login tooling, depends on it.
+  - id: CVE-2026-154739
+    statement: No fixed version in Debian 13 yet (affected). Exploiting it needs a process that runs SQL or opens an SQLite database. The application code does not import sqlite3 and gunicorn does not use it; the only other user, liblastlog2 (login records), is never loaded because nothing logs in (no login, PAM or shell; the service runs as uid 10001 and starts no process).
+    expired_at: 2027-01-12
+  - id: CVE-2026-154740
+    statement: No fixed version in Debian 13 yet (affected). Same reasoning as CVE-2026-154739; no process in the container uses SQLite.
+    expired_at: 2027-01-12
   # libncursesw6, libtinfo6, ncurses-base
   - id: CVE-2025-69720
     statement: No fixed version in Debian 13 yet (affected). The service has no terminal interface and does not import curses.
