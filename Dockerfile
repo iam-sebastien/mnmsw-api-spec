@@ -16,14 +16,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 # Security updates that Debian published after the base image was built. The pipeline fails on a HIGH/CRITICAL finding
 # that has a fix, so a base image that lags behind the archive is brought up to date here. The base stays pinned by
 # digest; the packages that end up installed are recorded in the SBOM that is signed with the image.
-# libsqlite3-0 is removed, not just patched: the app never uses SQLite (app/ does not import sqlite3, and gunicorn,
-# its only dependency, does not either), and a library that is not there cannot be exploited or flagged. It came in
-# only because the base image's Python is built with its sqlite3 module. CVE-2026-154739 and CVE-2026-154740 (HIGH,
-# no Debian fix on 2026-12-19) failed the image scan. dpkg --purge, not apt-get: it fails the build if any other
-# package still depends on the library, instead of silently removing that package too.
 RUN apt-get update \
  && apt-get -y --no-install-recommends upgrade \
- && dpkg --purge libsqlite3-0 \
  && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /srv
