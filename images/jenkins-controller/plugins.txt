@@ -49,6 +49,9 @@ mina-sshd-api-core:2.20.1-199.v8ce76b_c93542
 nimbus-jose-jwt-api:10.11-15.v24b_c5b_fddeb_d
 oic-auth:4.737.vb_3d1a_0e7cf0b_
 okhttp-api:5.5.0-242.v1482d48d3ea_3
+opentelemetry:3.1605.v37c3e29857e5
+opentelemetry-api:1.54.1.104.vec5757c3b_6b_8
+oss-symbols-api:477.v7197b_eb_3d8b_8
 pipeline-build-step:609.v509153b_3e9ed
 pipeline-graph-analysis:254.v0f63a_a_447dca_
 pipeline-groovy-lib:822.vc95f70dea_db_7
@@ -64,6 +67,7 @@ pipeline-stage-view:2.41
 plain-credentials:199.v9f8e1f741799
 plugin-util-api:7.1403.vd380b_c42e90c
 prism-api:1.30.0-830.v51e96b_cd8df4
+prometheus:886.v7c990f6321f3
 scm-api:732.v830c71a_cfed3
 script-security:1436.1438.v3dc5ef7d16f2
 slack:858.v07590e07ffa_e
