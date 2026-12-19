@@ -8,11 +8,15 @@
 # mnmsw-k8s checks only that the tag in values.yaml is well formed; that it is the one printed here is checked
 # by hand.
 #
-# Usage:  scripts/jenkins-image-tag.sh        (prints e.g. 2.580.3-1a2b3c4d5e6f)
+# The version is the tag in the Dockerfile's FROM line (jenkins/jenkins:<version>-<jdk>@sha256:<digest>), the same
+# line Docker builds from, so it cannot drift from the image the way a separate comment did (see the Dockerfile).
+#
+# Usage:  scripts/jenkins-image-tag.sh        (prints e.g. 2.594-1a2b3c4d5e6f)
 set -euo pipefail
 dir="$(cd "$(dirname "$0")/../images/jenkins-controller" && pwd)"
 sha() { if command -v sha256sum >/dev/null; then sha256sum; else shasum -a 256; fi; }
-version=$(sed -nE 's|^# jenkins/jenkins:([0-9][0-9.]*)-.*|\1|p' "$dir/Dockerfile" | head -1)
-[ -n "$version" ] || { echo "no '# jenkins/jenkins:<version>-<jdk>' comment in the Dockerfile" >&2; exit 1; }
+version=$(sed -nE 's|^FROM docker\.io/jenkins/jenkins:([0-9][0-9.]*)-jdk[0-9]+@sha256:[0-9a-f]{64}$|\1|p' "$dir/Dockerfile")
+[ "$(printf '%s\n' "$version" | grep -c .)" = 1 ] ||
+  { echo "the Dockerfile needs exactly one 'FROM docker.io/jenkins/jenkins:<version>-jdk<N>@sha256:<digest>' line" >&2; exit 1; }
 hash=$(cat "$dir/Dockerfile" "$dir/plugins.txt" | sha | cut -c1-12)
 echo "$version-$hash"
