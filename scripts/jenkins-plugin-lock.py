@@ -15,7 +15,8 @@ jenkins-image workflow fails unless every line is a `name:version` pin).
 
 Usage:  scripts/jenkins-plugin-lock.py [CORE_VERSION] [plugin ...] > images/jenkins-controller/plugins.txt
         scripts/jenkins-plugin-lock.py 2.580.3 kubernetes workflow-aggregator git job-dsl \
-            configuration-as-code oic-auth matrix-auth pipeline-stage-view authorize-project slack
+            configuration-as-code oic-auth matrix-auth pipeline-stage-view authorize-project slack \
+            prometheus opentelemetry
 Needs only the Python standard library and network access to updates.jenkins.io.
 """
 import json
@@ -34,6 +35,10 @@ DEFAULT_TOP = [
     "pipeline-stage-view",
     "authorize-project",
     "slack",
+    # Observability: metrics for Prometheus at /prometheus/, and one trace per build sent to the OpenTelemetry
+    # collector (platform/jenkins/values.yaml in mnmsw-k8s configures both).
+    "prometheus",
+    "opentelemetry",
 ]
 
 
