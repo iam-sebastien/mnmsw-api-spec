@@ -46,6 +46,22 @@ jobs:
         id: tag
         run: echo "tag=$(./scripts/jenkins-image-tag.sh)" >> "$GITHUB_OUTPUT"
 
+      # The tag's version comes from the tag in the Dockerfile's FROM line, but Docker pulls by the digest alone,
+      # so a tag that disagrees with its digest would build without a word. Run the base image's jenkins.war and
+      # compare. (A digest-only FROM line once let Dependabot move LTS 2.580.3 to weekly 2.594 unnoticed.)
+      - name: The base image is the Jenkins version the tag says
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          digest=$(sed -nE 's|^FROM docker\.io/jenkins/jenkins:[^@]+@(sha256:[0-9a-f]{64})$|\1|p' images/jenkins-controller/Dockerfile)
+          want="${TAG%-*}"
+          got=$(docker run --rm --entrypoint java "docker.io/jenkins/jenkins@$digest" -jar /usr/share/jenkins/jenkins.war --version)
+          if [ "$got" != "$want" ]; then
+            echo "The FROM line's tag says Jenkins $want, but its digest is Jenkins $got." >&2
+            exit 1
+          fi
+          echo "Base image: Jenkins $got"
+
       # plugins.txt is exempt from Gitleaks BY PATH (.gitleaks.toml), because plugin names such as `oic-auth`
       # look like credentials. So it may hold nothing but `name:version` pins, and any other line fails here.
       - name: plugins.txt holds only plugin pins
@@ -94,6 +110,22 @@ jobs:
       - name: Compute the tag
         id: tag
         run: echo "tag=$(./scripts/jenkins-image-tag.sh)" >> "$GITHUB_OUTPUT"
+
+      # The tag's version comes from the tag in the Dockerfile's FROM line, but Docker pulls by the digest alone,
+      # so a tag that disagrees with its digest would build without a word. Run the base image's jenkins.war and
+      # compare. (A digest-only FROM line once let Dependabot move LTS 2.580.3 to weekly 2.594 unnoticed.)
+      - name: The base image is the Jenkins version the tag says
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          digest=$(sed -nE 's|^FROM docker\.io/jenkins/jenkins:[^@]+@(sha256:[0-9a-f]{64})$|\1|p' images/jenkins-controller/Dockerfile)
+          want="${TAG%-*}"
+          got=$(docker run --rm --entrypoint java "docker.io/jenkins/jenkins@$digest" -jar /usr/share/jenkins/jenkins.war --version)
+          if [ "$got" != "$want" ]; then
+            echo "The FROM line's tag says Jenkins $want, but its digest is Jenkins $got." >&2
+            exit 1
+          fi
+          echo "Base image: Jenkins $got"
 
       - name: Validate plugin pins
         run: |

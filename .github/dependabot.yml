@@ -23,6 +23,10 @@ updates:
       interval: monthly
     ignore:
       - dependency-name: "*"
+  # Jenkins controller base. Dependabot reads the tag in the FROM line (jenkins/jenkins:<version>-jdk21@sha256:...),
+  # so each pull request names the release it moves to. Each one is a Jenkins core upgrade, which cannot be undone,
+  # and reaches the cluster only when the new image tag is set in mnmsw-k8s. While on the weekly line, these bumps
+  # are how security fixes arrive. After moving to an LTS, ignore the weekly versions here so it stays on LTS.
   - package-ecosystem: docker
     directory: /images/jenkins-controller
     schedule:
