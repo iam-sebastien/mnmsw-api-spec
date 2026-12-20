@@ -152,18 +152,18 @@ def _asset(start_response, path, head=False):
     """Serve the small, source-controlled portfolio assets from the assets directory."""
     relative = path.removeprefix("/assets/")
     if not relative or "/" in relative or "\\" in relative or relative in (".", ".."):
-        _count(path, "404")
+        _count("assets", "404")
         return _json(start_response, "404 Not Found", {"error": "not found"}, head)
     file_path = _STATIC_DIR / "assets" / relative
     if file_path.suffix not in _ASSET_TYPES or not file_path.is_file():
-        _count(path, "404")
+        _count("assets", "404")
         return _json(start_response, "404 Not Found", {"error": "not found"}, head)
     try:
         body = file_path.read_bytes()
     except OSError:
-        _count(path, "404")
+        _count("assets", "404")
         return _json(start_response, "404 Not Found", {"error": "not found"}, head)
-    _count(path, "200")
+    _count("assets", "200")
     headers = [("Content-Type", _ASSET_TYPES[file_path.suffix]), ("Content-Length", str(len(body)))]
     headers += SECURITY_HEADERS
     start_response("200 OK", headers)
@@ -180,18 +180,18 @@ def _ui_asset(start_response, path, head=False):
     relative = path.removeprefix("/ui/")
     parts = Path(relative).parts
     if not relative or "\\" in relative or "\x00" in relative or any(part in (".", "..") for part in parts):
-        _count(path, "404")
+        _count("ui", "404")
         return _json(start_response, "404 Not Found", {"error": "not found"}, head)
     file_path = (_UI_DIR / Path(*parts)).resolve()
     if not file_path.is_relative_to(_UI_DIR.resolve()) or file_path.suffix not in _ASSET_TYPES or not file_path.is_file():
-        _count(path, "404")
+        _count("ui", "404")
         return _json(start_response, "404 Not Found", {"error": "not found"}, head)
     try:
         body = file_path.read_bytes()
     except OSError:
-        _count(path, "404")
+        _count("ui", "404")
         return _json(start_response, "404 Not Found", {"error": "not found"}, head)
-    _count(path, "200")
+    _count("ui", "200")
     headers = [("Content-Type", _ASSET_TYPES[file_path.suffix]), ("Content-Length", str(len(body)))]
     headers += SECURITY_HEADERS
     start_response("200 OK", headers)
