@@ -65,6 +65,27 @@ class AppTest(unittest.TestCase):
             self.assertIn("text/html", headers["Content-Type"], path)
             self.assertIn(marker, body, path)
 
+    def test_public_live_status_is_unavailable_without_an_integration(self):
+        with mock.patch.dict(os.environ, {"DASHBOARD_API_PUBLIC_URL": ""}):
+            status, _, body = call("/api/public/status")
+
+        self.assertEqual(status, "200 OK")
+        self.assertEqual(json.loads(body), {"status": "unavailable", "checked_at": None})
+
+    def test_dashboard_config_exposes_only_public_oidc_settings(self):
+        with mock.patch.dict(os.environ, {
+            "OIDC_ISSUER": "https://keycloak.lab.internal/realms/homelab",
+            "OIDC_CLIENT_ID": "platform-lab",
+            "OIDC_CLIENT_SECRET": "must-not-be-exposed",
+        }, clear=True):
+            status, _, body = call("/api/config")
+
+        self.assertEqual(status, "200 OK")
+        self.assertEqual(json.loads(body), {
+            "oidc_issuer": "https://keycloak.lab.internal/realms/homelab",
+            "oidc_client_id": "platform-lab",
+        })
+
     def test_version_defaults_to_dev(self):
         with mock.patch.dict(os.environ, clear=True):
             self.assertEqual(main.version(), "dev")
