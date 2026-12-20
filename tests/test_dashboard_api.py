@@ -1,8 +1,10 @@
 import base64
+import io
 import json
 import os
 import unittest
 from unittest import mock
+from urllib.error import HTTPError, URLError
 from wsgiref.util import setup_testing_defaults
 
 from app import dashboard_api
@@ -28,8 +30,24 @@ def token(claims):
     return "header.%s.signature" % payload
 
 
+class FakeResponse:
+    def __init__(self, payload, status=200):
+        self.payload = payload
+        self.status = status
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_args):
+        return False
+
+    def read(self, limit=-1):
+        return self.payload if limit < 0 else self.payload[:limit]
+
+
 class DashboardApiTest(unittest.TestCase):
     def setUp(self):
+        dashboard_api.reset_rate_limits()
         self.snapshot = {
             "checked_at": "2026-12-19T12:00:00Z",
             "sources": {"kubernetes": "healthy", "argocd": "healthy", "prometheus": "healthy"},
@@ -155,10 +173,119 @@ class DashboardApiTest(unittest.TestCase):
         self.assertEqual(status, "503 Service Unavailable")
         collect.assert_not_called()
 
+    def test_userinfo_requires_https_and_returns_claims_from_keycloak(self):
+        with self.assertRaises(dashboard_api.IdentityUnavailable):
+            dashboard_api.fetch_userinfo("bearer", "http://keycloak.lab.internal/userinfo")
+        with self.assertRaises(dashboard_api.IdentityUnavailable):
+            dashboard_api.fetch_userinfo("bearer", "https://user:pass@keycloak.lab.internal/userinfo")
+
+        payload = json.dumps({"sub": "user-1", "groups": ["platform-lab-ops-readonly"]}).encode()
+        with mock.patch.dict(os.environ, {"OIDC_CA_FILE": "/etc/ssl/certs/test-ca.crt"}), \
+             mock.patch.object(dashboard_api.ssl, "create_default_context", return_value="ssl-context"), \
+             mock.patch.object(dashboard_api, "build_opener") as build_opener:
+            build_opener.return_value.open.return_value = FakeResponse(payload)
+            result = dashboard_api.fetch_userinfo("opaque-access-token", "https://keycloak.lab.internal/userinfo")
+
+        self.assertEqual(result, {"sub": "user-1", "groups": ["platform-lab-ops-readonly"]})
+        request = build_opener.return_value.open.call_args.args[0]
+        self.assertEqual(request.get_header("Authorization"), "Bearer opaque-access-token")
+        self.assertEqual(build_opener.return_value.open.call_args.kwargs["timeout"], 3)
+
+    def test_userinfo_maps_identity_failures_without_returning_response_bodies(self):
+        with mock.patch.object(dashboard_api.ssl, "create_default_context", return_value="ssl-context"), \
+             mock.patch.object(dashboard_api, "build_opener") as build_opener:
+            build_opener.return_value.open.side_effect = HTTPError("https://keycloak", 401, "denied", {}, io.BytesIO())
+            with self.assertRaises(dashboard_api.Unauthorized):
+                dashboard_api.fetch_userinfo("opaque", "https://keycloak.lab.internal/userinfo")
+
+            build_opener.return_value.open.side_effect = HTTPError("https://keycloak", 500, "broken", {}, io.BytesIO())
+            with self.assertRaises(dashboard_api.IdentityUnavailable):
+                dashboard_api.fetch_userinfo("opaque", "https://keycloak.lab.internal/userinfo")
+
+            build_opener.return_value.open.side_effect = URLError("offline")
+            with self.assertRaises(dashboard_api.IdentityUnavailable):
+                dashboard_api.fetch_userinfo("opaque", "https://keycloak.lab.internal/userinfo")
+
+            build_opener.return_value.open.side_effect = None
+            build_opener.return_value.open.return_value = FakeResponse(b"not-json")
+            with self.assertRaises(dashboard_api.IdentityUnavailable):
+                dashboard_api.fetch_userinfo("opaque", "https://keycloak.lab.internal/userinfo")
+
+            build_opener.return_value.open.return_value = FakeResponse(b"[]")
+            with self.assertRaises(dashboard_api.IdentityUnavailable):
+                dashboard_api.fetch_userinfo("opaque", "https://keycloak.lab.internal/userinfo")
+
+    def test_private_api_rejects_bad_tokens_and_missing_identity_configuration(self):
+        with mock.patch.object(dashboard_api, "fetch_userinfo") as fetch_userinfo:
+            status, _, _ = call("/api/ops/overview", "Bearer short")
+            self.assertEqual(status, "401 Unauthorized")
+            fetch_userinfo.assert_not_called()
+
+        claims = {"iss": "wrong", "azp": "platform-lab", "sub": "user-1", "exp": 4102444800}
+        with mock.patch.dict(os.environ, {
+            "OIDC_USERINFO_URL": "https://keycloak.lab.internal/userinfo",
+            "OIDC_ISSUER": "https://keycloak.lab.internal/realms/homelab",
+            "OIDC_CLIENT_ID": "platform-lab",
+        }), mock.patch.object(dashboard_api, "fetch_userinfo", return_value={"sub": "different-user", "groups": []}):
+            status, _, _ = call("/api/ops/overview", "Bearer %s" % token(claims))
+        self.assertEqual(status, "401 Unauthorized")
+
+        with mock.patch.dict(os.environ, {}, clear=True), \
+             mock.patch.object(dashboard_api, "collect_snapshot") as collect:
+            status, _, _ = call("/api/ops/overview", "Bearer %s" % token(claims))
+        self.assertEqual(status, "503 Service Unavailable")
+        collect.assert_not_called()
+
+    def test_private_overview_handles_data_failure_and_head_health_routes(self):
+        status, _, body = call("/healthz", method="HEAD")
+        self.assertEqual(status, "200 OK")
+        self.assertEqual(body, "")
+
+        with mock.patch.dict(os.environ, {
+            "OIDC_USERINFO_URL": "https://keycloak.lab.internal/userinfo",
+            "OIDC_ISSUER": "https://keycloak.lab.internal/realms/homelab",
+            "OIDC_CLIENT_ID": "platform-lab",
+        }), mock.patch.object(dashboard_api, "fetch_userinfo", return_value={
+            "sub": "user-1", "groups": ["platform-lab-ops-readonly"],
+        }), mock.patch.object(dashboard_api, "collect_snapshot", side_effect=dashboard_api.DataUnavailable):
+            claims = {"iss": "https://keycloak.lab.internal/realms/homelab", "azp": "platform-lab",
+                      "sub": "user-1", "exp": 4102444800}
+            status, _, body = call("/api/ops/overview", "Bearer %s" % token(claims))
+        self.assertEqual(status, "503 Service Unavailable")
+        self.assertEqual(json.loads(body), {"error": "live data unavailable"})
+
+        status, _, _ = call("/unknown")
+        self.assertEqual(status, "404 Not Found")
+
     def test_private_overview_rejects_non_get_methods(self):
         status, headers, _ = call("/api/ops/overview", method="POST")
         self.assertEqual(status, "405 Method Not Allowed")
         self.assertEqual(headers["Allow"], "GET, HEAD")
+
+    def test_private_overview_rate_limits_a_token_before_recollecting_cluster_data(self):
+        claims = {
+            "iss": "https://keycloak.lab.internal/realms/homelab",
+            "azp": "platform-lab",
+            "sub": "user-1",
+            "exp": 4102444800,
+        }
+        with mock.patch.dict(os.environ, {
+            "OIDC_USERINFO_URL": "https://keycloak.lab.internal/userinfo",
+            "OIDC_ISSUER": "https://keycloak.lab.internal/realms/homelab",
+            "OIDC_CLIENT_ID": "platform-lab",
+            "OIDC_RATE_LIMIT_MAX": "1",
+        }), mock.patch.object(dashboard_api, "fetch_userinfo", return_value={
+            "sub": "user-1", "groups": ["platform-lab-ops-readonly"],
+        }), mock.patch.object(dashboard_api, "collect_snapshot", return_value=self.snapshot) as collect:
+            authorization = "Bearer %s" % token(claims)
+            first_status, _, _ = call("/api/ops/overview", authorization)
+            second_status, second_headers, second_body = call("/api/ops/overview", authorization)
+
+        self.assertEqual(first_status, "200 OK")
+        self.assertEqual(second_status, "429 Too Many Requests")
+        self.assertEqual(second_headers["Retry-After"], "60")
+        self.assertEqual(json.loads(second_body), {"error": "rate limit exceeded"})
+        collect.assert_called_once()
 
 
 if __name__ == "__main__":
