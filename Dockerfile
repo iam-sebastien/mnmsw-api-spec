@@ -1,8 +1,17 @@
-# mnmsw-api-spec. Base image pinned by digest (python:3.13-slim, amd64: every node of the cluster is amd64).
+# Build the browser bundle in an isolated, pinned Node stage. The final image contains only the generated assets.
+FROM docker.io/library/node:26.7.0-bookworm-slim@sha256:ee507d1bb1ba6902cbe0fe1e618610146dbb1b350708cbf41f7a300f1ec7396e AS web-build
+WORKDIR /web
+COPY web/package.json web/package-lock.json ./
+RUN npm ci
+COPY web/ ./
+RUN npm test \
+ && npm run build
+
+# Runtime stays Python-only. The pinned base is built for amd64, the architecture of every cluster node.
 FROM docker.io/library/python:3.15-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d
 
 LABEL org.opencontainers.image.source="https://github.com/iam-sebastien/mnmsw-api-spec" \
-      org.opencontainers.image.description="Sample service for the DevSecOps pipeline: build, scan, sign, deploy, promote"
+      org.opencontainers.image.description="Platform Engineering Lab public portfolio and private read-only operations API"
 
 ARG APP_RELEASE_VERSION
 RUN test -n "$APP_RELEASE_VERSION"
@@ -30,6 +39,7 @@ RUN pip install --require-hashes -r requirements.txt \
  && pip uninstall -y pip setuptools wheel
 
 COPY app ./app
+COPY --from=web-build /app/static/ui ./app/static/ui
 
 # The version the service reports at "/" and in its metrics; the pipeline passes the commit or tag.
 ARG APP_VERSION=dev

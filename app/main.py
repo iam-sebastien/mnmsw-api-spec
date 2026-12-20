@@ -1,12 +1,20 @@
-"""Platform Engineering Lab: a small portfolio service whose job is to be built, scanned, signed and deployed.
+"""Platform Engineering Lab public web process and existing machine contracts.
 
-It is a plain WSGI application (standard library only), served by gunicorn in the container. The public portfolio is
-static and deliberately dependency-light; the point is the platform around it: tests with coverage, dependency and
-image scans, an SBOM, a signature, and a handoff to a separate CD repository.
+The React UI is built into the image and served by this standard-library WSGI app. A separate WSGI process owns
+read-only cluster access; this public process has no Kubernetes token and proxies only a sanitized status summary.
 
 Routes
   GET /            browser portfolio, or JSON service identity for machine clients
   GET /portfolio   browser portfolio
+  GET /projects    engineering projects and platform proof
+  GET /journal     engineering notes and lessons learned
+  GET /architecture infrastructure architecture explorer
+  GET /security    security and DevSecOps controls
+  GET /observability monitoring, logs and traces
+  GET /docs        engineering documentation index
+  GET /ops         private dashboard shell (the API itself is a separate protected service)
+  GET /api/public/status  sanitized aggregate status from the internal read-only API
+  GET /api/config   public OIDC issuer/client configuration, never a secret
   GET /api/version machine-readable service identity
   GET /healthz     "ok", for liveness and readiness probes
   GET /api/greet   ?name=<text>  a greeting; the name is validated (1-40 of letters, digits, space . _ -)
@@ -19,6 +27,10 @@ import os
 import re
 import threading
 from pathlib import Path
+from datetime import datetime
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 from urllib.parse import parse_qs
 
 SERVICE = "mnmsw-api-spec"
@@ -26,12 +38,14 @@ SERVICE = "mnmsw-api-spec"
 # The one input this service accepts. Anything outside it is a 400, not an echo.
 _NAME_RE = re.compile(r"[A-Za-z0-9 ._-]{1,40}")
 
-# Sent with every response. The service returns JSON and text only, so the policy can forbid everything.
+# Browser assets are local bundles. Keycloak is the only allowed cross-origin connection for OIDC.
 SECURITY_HEADERS = [
     ("X-Content-Type-Options", "nosniff"),
     ("X-Frame-Options", "DENY"),
     ("Referrer-Policy", "no-referrer"),
-    ("Content-Security-Policy", "default-src 'none'; style-src 'self'; img-src 'self'; frame-ancestors 'none'"),
+    ("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+     "img-src 'self' data:; font-src 'self'; connect-src 'self' https://keycloak.lab.internal; "
+     "form-action 'self' https://keycloak.lab.internal; base-uri 'self'; object-src 'none'; frame-ancestors 'none'"),
     ("Cache-Control", "no-store"),
     # What the OWASP ZAP baseline scan of the delivery pipeline reports as a warning when it is missing, and a warning
     # stops the delivery before production. A JSON service needs no browser feature and shares nothing with other origins.
@@ -41,12 +55,32 @@ SECURITY_HEADERS = [
     ("Cross-Origin-Embedder-Policy", "require-corp"),
 ]
 
-_ROUTES = ("/", "/healthz", "/portfolio", "/api/greet", "/api/version", "/metrics")
+_ROUTES = (
+    "/", "/portfolio", "/projects", "/journal", "/architecture", "/security", "/observability", "/docs", "/ops",
+    "/healthz", "/api/greet", "/api/version", "/api/public/status", "/api/config", "/metrics",
+)
+_PAGE_ROUTES = {
+    "/portfolio": "ui/index.html",
+    "/projects": "ui/index.html",
+    "/journal": "ui/index.html",
+    "/architecture": "ui/index.html",
+    "/security": "ui/index.html",
+    "/observability": "ui/index.html",
+    "/docs": "ui/index.html",
+    "/ops": "ui/index.html",
+}
 _STATIC_DIR = Path(__file__).with_name("static")
+_UI_DIR = _STATIC_DIR / "ui"
 _ASSET_TYPES = {
     ".css": "text/css; charset=utf-8",
     ".svg": "image/svg+xml",
     ".png": "image/png",
+    ".js": "text/javascript; charset=utf-8",
+    ".json": "application/json; charset=utf-8",
+    ".webp": "image/webp",
+    ".ico": "image/x-icon",
+    ".woff": "font/woff",
+    ".woff2": "font/woff2",
 }
 
 # Request counts by (route, status code). Unknown paths all count as "other", so a scanner probing random URLs
@@ -105,12 +139,12 @@ def _json(start_response, status, payload, head=False, extra=()):
     return _send(start_response, status, json.dumps(payload) + "\n", "application/json", head, extra)
 
 
-def _portfolio(start_response, head=False):
-    """Serve the public portfolio without introducing a frontend runtime dependency."""
+def _page(start_response, filename, head=False):
+    """Serve the built React application shell for a browser route."""
     try:
-        body = (_STATIC_DIR / "index.html").read_text(encoding="utf-8")
+        body = (_STATIC_DIR / filename).read_text(encoding="utf-8")
     except OSError:
-        return _json(start_response, "503 Service Unavailable", {"error": "portfolio unavailable"}, head)
+        return _json(start_response, "503 Service Unavailable", {"error": "page unavailable"}, head)
     return _send(start_response, "200 OK", body, "text/html; charset=utf-8", head)
 
 
@@ -118,22 +152,113 @@ def _asset(start_response, path, head=False):
     """Serve the small, source-controlled portfolio assets from the assets directory."""
     relative = path.removeprefix("/assets/")
     if not relative or "/" in relative or "\\" in relative or relative in (".", ".."):
-        _count(path, "404")
+        _count("assets", "404")
         return _json(start_response, "404 Not Found", {"error": "not found"}, head)
     file_path = _STATIC_DIR / "assets" / relative
     if file_path.suffix not in _ASSET_TYPES or not file_path.is_file():
-        _count(path, "404")
+        _count("assets", "404")
         return _json(start_response, "404 Not Found", {"error": "not found"}, head)
     try:
         body = file_path.read_bytes()
     except OSError:
-        _count(path, "404")
+        _count("assets", "404")
         return _json(start_response, "404 Not Found", {"error": "not found"}, head)
-    _count(path, "200")
+    _count("assets", "200")
     headers = [("Content-Type", _ASSET_TYPES[file_path.suffix]), ("Content-Length", str(len(body)))]
     headers += SECURITY_HEADERS
     start_response("200 OK", headers)
     return [] if head else [body]
+
+
+class _NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def _ui_asset(start_response, path, head=False):
+    """Serve nested Vite bundle files without allowing traversal outside the build directory."""
+    relative = path.removeprefix("/ui/")
+    parts = Path(relative).parts
+    if not relative or "\\" in relative or "\x00" in relative or any(part in (".", "..") for part in parts):
+        _count("ui", "404")
+        return _json(start_response, "404 Not Found", {"error": "not found"}, head)
+    file_path = (_UI_DIR / Path(*parts)).resolve()
+    if not file_path.is_relative_to(_UI_DIR.resolve()) or file_path.suffix not in _ASSET_TYPES or not file_path.is_file():
+        _count("ui", "404")
+        return _json(start_response, "404 Not Found", {"error": "not found"}, head)
+    try:
+        body = file_path.read_bytes()
+    except OSError:
+        _count("ui", "404")
+        return _json(start_response, "404 Not Found", {"error": "not found"}, head)
+    _count("ui", "200")
+    headers = [("Content-Type", _ASSET_TYPES[file_path.suffix]), ("Content-Length", str(len(body)))]
+    headers += SECURITY_HEADERS
+    start_response("200 OK", headers)
+    return [] if head else [body]
+
+
+def _unavailable_public_status():
+    return {"status": "unavailable", "checked_at": None}
+
+
+def _valid_timestamp(value):
+    if not isinstance(value, str) or not value.endswith("Z"):
+        return False
+    try:
+        parsed = datetime.fromisoformat(value[:-1] + "+00:00")
+    except ValueError:
+        return False
+    return parsed.tzinfo is not None
+
+
+def _public_status():
+    """Fetch and strictly allowlist aggregate fields from the internal status API."""
+    endpoint = os.environ.get("DASHBOARD_API_PUBLIC_URL", "").strip()
+    if not endpoint:
+        return _unavailable_public_status()
+    parsed = urlsplit(endpoint)
+    internal_host = bool(parsed.hostname and (parsed.hostname.endswith(".svc")
+                                              or parsed.hostname.endswith(".svc.cluster.local")))
+    try:
+        local_host = bool(parsed.hostname and parsed.hostname in ("localhost", "127.0.0.1", "::1"))
+        parsed.port
+    except ValueError:
+        return _unavailable_public_status()
+    if (parsed.scheme not in ("http", "https") or not (internal_host or local_host)
+            or parsed.username or parsed.password or parsed.path != "/api/public/status"
+            or parsed.query or parsed.fragment):
+        return _unavailable_public_status()
+
+    try:
+        request = Request(endpoint, headers={"Accept": "application/json"})
+        opener = build_opener(_NoRedirect())
+        with opener.open(request, timeout=6) as response:
+            if response.status != 200:
+                return _unavailable_public_status()
+            raw = response.read(64 * 1024 + 1)
+        if len(raw) > 64 * 1024:
+            return _unavailable_public_status()
+        payload = json.loads(raw)
+    except (HTTPError, URLError, OSError, TimeoutError, ValueError, json.JSONDecodeError):
+        return _unavailable_public_status()
+
+    if not isinstance(payload, dict) or payload.get("status") not in ("healthy", "degraded", "unavailable"):
+        return _unavailable_public_status()
+    checked_at = payload.get("checked_at")
+    if checked_at is not None and not _valid_timestamp(checked_at):
+        return _unavailable_public_status()
+    if payload["status"] != "unavailable" and checked_at is None:
+        return _unavailable_public_status()
+    return {"status": payload["status"], "checked_at": checked_at}
+
+
+def _public_config():
+    """Only public OIDC settings belong in browser configuration; never return secrets."""
+    return {
+        "oidc_issuer": os.environ.get("OIDC_ISSUER", ""),
+        "oidc_client_id": os.environ.get("OIDC_CLIENT_ID", ""),
+    }
 
 
 def _wants_html(environ):
@@ -156,9 +281,16 @@ def app(environ, start_response):
     if path.startswith("/assets/"):
         return _asset(start_response, path, head)
 
-    if path == "/portfolio" or (path == "/" and _wants_html(environ)):
+    if path.startswith("/ui/"):
+        return _ui_asset(start_response, path, head)
+
+    if path in _PAGE_ROUTES:
         _count(route, "200")
-        return _portfolio(start_response, head)
+        return _page(start_response, _PAGE_ROUTES[path], head)
+
+    if path == "/" and _wants_html(environ):
+        _count(route, "200")
+        return _page(start_response, "ui/index.html", head)
 
     if path == "/":
         _count(route, "200")
@@ -167,6 +299,14 @@ def app(environ, start_response):
     if path == "/healthz":
         _count(route, "200")
         return _send(start_response, "200 OK", "ok\n", "text/plain; charset=utf-8", head)
+
+    if path == "/api/public/status":
+        _count(route, "200")
+        return _json(start_response, "200 OK", _public_status(), head)
+
+    if path == "/api/config":
+        _count(route, "200")
+        return _json(start_response, "200 OK", _public_config(), head)
 
     if path == "/api/greet":
         # keep_blank_values: "?name=" is a name that is empty (a 400), not a missing name (the default).

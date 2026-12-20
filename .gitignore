@@ -4,3 +4,7 @@ __pycache__/
 coverage.xml
 .venv/
 dist/
+node_modules/
+web/dist/
+web/coverage/
+app/static/ui/

@@ -1,6 +1,7 @@
 import json
 import os
 import unittest
+from pathlib import Path
 from unittest import mock
 from wsgiref.util import setup_testing_defaults
 
@@ -23,6 +24,21 @@ def call(path="/", query="", method="GET", accept=""):
     return captured["status"], captured["headers"], body
 
 
+class FakeResponse:
+    def __init__(self, payload, status=200):
+        self.payload = payload
+        self.status = status
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_args):
+        return False
+
+    def read(self, _limit=-1):
+        return self.payload
+
+
 class AppTest(unittest.TestCase):
     def setUp(self):
         main.reset_counters()
@@ -37,9 +53,8 @@ class AppTest(unittest.TestCase):
         status, headers, body = call("/", accept="text/html,application/xhtml+xml")
         self.assertEqual(status, "200 OK")
         self.assertIn("text/html", headers["Content-Type"])
+        self.assertIn("<div id=\"root\"></div>", body)
         self.assertIn("Platform Engineering Lab", body)
-        self.assertIn("ci-to-cd-boundary.svg", body)
-        self.assertIn("cluster-architecture.png", body)
 
     def test_version_api_keeps_the_machine_contract(self):
         with mock.patch.dict(os.environ, {"APP_VERSION": "1.2.3"}):
@@ -48,10 +63,122 @@ class AppTest(unittest.TestCase):
         self.assertEqual(json.loads(body), {"service": "mnmsw-api-spec", "version": "1.2.3"})
 
     def test_portfolio_asset_is_available(self):
-        status, headers, body = call("/assets/site.css")
+        status, headers, body = call("/assets/ci-to-cd-boundary.svg")
         self.assertEqual(status, "200 OK")
-        self.assertIn("text/css", headers["Content-Type"])
-        self.assertIn("--blue", body)
+        self.assertIn("image/svg+xml", headers["Content-Type"])
+        self.assertIn("<svg", body)
+
+    def test_detailed_cluster_architecture_image_is_not_publicly_served(self):
+        environ = {
+            "REQUEST_METHOD": "GET",
+            "PATH_INFO": "/assets/cluster-architecture.png",
+            "QUERY_STRING": "",
+        }
+        setup_testing_defaults(environ)
+        captured = {}
+
+        def start_response(status, headers):
+            captured["status"] = status
+            captured["headers"] = dict(headers)
+
+        body = b"".join(main.app(environ, start_response))
+        self.assertEqual(captured["status"], "404 Not Found")
+        self.assertEqual(json.loads(body.decode("utf-8")), {"error": "not found"})
+
+    def test_brand_icon_asset_is_available(self):
+        status, headers, body = call("/assets/platform-mark.svg")
+        self.assertEqual(status, "200 OK")
+        self.assertIn("image/svg+xml", headers["Content-Type"])
+        self.assertIn("<svg", body)
+
+    def test_legacy_static_html_files_are_not_public_routes(self):
+        for path in ("/index.html", "/projects.html", "/architecture.html"):
+            self.assertEqual(call(path)[0], "404 Not Found", path)
+
+    def test_public_and_private_routes_use_the_react_application_shell(self):
+        for path in ("/portfolio", "/projects", "/journal", "/architecture", "/security",
+                     "/observability", "/docs", "/ops"):
+            status, headers, body = call(path)
+            self.assertEqual(status, "200 OK", path)
+            self.assertIn("text/html", headers["Content-Type"], path)
+            self.assertIn('<div id="root"></div>', body, path)
+
+    def test_public_web_process_does_not_mount_private_operations_api(self):
+        status, _, body = call("/api/ops/overview")
+        self.assertEqual(status, "404 Not Found")
+        self.assertEqual(json.loads(body), {"error": "not found"})
+
+    def test_public_live_status_is_sanitized_from_the_internal_read_only_api(self):
+        source_payload = json.dumps({
+            "status": "healthy",
+            "checked_at": "2026-12-19T12:00:00Z",
+            "nodes": [{"name": "internal-node"}],
+            "metrics": {"cpu_cores": 99},
+        }).encode()
+        with mock.patch.dict(os.environ, {
+            "DASHBOARD_API_PUBLIC_URL": "http://platform-lab-api.app-dev.svc:8081/api/public/status",
+        }), mock.patch("app.main.build_opener") as build_opener:
+            build_opener.return_value.open.return_value = FakeResponse(source_payload)
+            status, _, body = call("/api/public/status")
+
+        self.assertEqual(status, "200 OK")
+        self.assertEqual(json.loads(body), {
+            "status": "healthy",
+            "checked_at": "2026-12-19T12:00:00Z",
+        })
+        build_opener.return_value.open.assert_called_once()
+
+    def test_public_live_status_rejects_malformed_freshness_and_external_upstreams(self):
+        invalid_time = json.dumps({"status": "healthy", "checked_at": "not-a-dateZ"}).encode()
+        with mock.patch.dict(os.environ, {
+            "DASHBOARD_API_PUBLIC_URL": "http://platform-lab-api.app-dev.svc:8081/api/public/status",
+        }), mock.patch("app.main.build_opener") as build_opener:
+            build_opener.return_value.open.return_value = FakeResponse(invalid_time)
+            status, _, body = call("/api/public/status")
+        self.assertEqual(status, "200 OK")
+        self.assertEqual(json.loads(body), {"status": "unavailable", "checked_at": None})
+
+        with mock.patch.dict(os.environ, {
+            "DASHBOARD_API_PUBLIC_URL": "http://untrusted.example/api/public/status",
+        }), mock.patch("app.main.build_opener") as build_opener:
+            _, _, body = call("/api/public/status")
+        self.assertEqual(json.loads(body), {"status": "unavailable", "checked_at": None})
+        build_opener.assert_not_called()
+
+    def test_built_frontend_assets_are_served_and_traversal_is_rejected(self):
+        asset_root = Path(main._UI_DIR) / "assets"
+        scripts = sorted(asset_root.glob("index-*.js"))
+        self.assertTrue(scripts, "build the React bundle before running the Python suite")
+        route = "/ui/" + scripts[0].relative_to(main._UI_DIR).as_posix()
+        status, headers, body = call(route)
+        self.assertEqual(status, "200 OK")
+        self.assertTrue(headers["Content-Type"].startswith("text/javascript"))
+        self.assertTrue(body)
+
+        status, _, body = call("/ui/../../app/main.py")
+        self.assertEqual(status, "404 Not Found")
+        self.assertEqual(json.loads(body), {"error": "not found"})
+
+    def test_public_live_status_is_unavailable_without_an_integration(self):
+        with mock.patch.dict(os.environ, {"DASHBOARD_API_PUBLIC_URL": ""}):
+            status, _, body = call("/api/public/status")
+
+        self.assertEqual(status, "200 OK")
+        self.assertEqual(json.loads(body), {"status": "unavailable", "checked_at": None})
+
+    def test_dashboard_config_exposes_only_public_oidc_settings(self):
+        with mock.patch.dict(os.environ, {
+            "OIDC_ISSUER": "https://keycloak.lab.internal/realms/homelab",
+            "OIDC_CLIENT_ID": "platform-lab",
+            "OIDC_CLIENT_SECRET": "must-not-be-exposed",
+        }, clear=True):
+            status, _, body = call("/api/config")
+
+        self.assertEqual(status, "200 OK")
+        self.assertEqual(json.loads(body), {
+            "oidc_issuer": "https://keycloak.lab.internal/realms/homelab",
+            "oidc_client_id": "platform-lab",
+        })
 
     def test_version_defaults_to_dev(self):
         with mock.patch.dict(os.environ, clear=True):
@@ -94,11 +221,14 @@ class AppTest(unittest.TestCase):
         self.assertGreater(int(headers["Content-Length"]), 0)
         self.assertEqual(call("/healthz", method="HEAD")[2], "")
         self.assertEqual(call("/api/greet", method="HEAD")[2], "")
+        self.assertEqual(call("/api/public/status", method="HEAD")[2], "")
+        self.assertEqual(call("/api/config", method="HEAD")[2], "")
         self.assertEqual(call("/metrics", method="HEAD")[2], "")
 
     def test_every_response_carries_the_security_headers(self):
         cases = [call("/"), call("/healthz"), call("/api/greet"), call("/api/greet", "name="),
-                 call("/metrics"), call("/nope"), call("/", method="POST")]
+                 call("/api/public/status"), call("/api/config"), call("/metrics"), call("/nope"),
+                 call("/", method="POST")]
         for status, headers, _ in cases:
             for name, value in main.SECURITY_HEADERS:
                 self.assertEqual(headers.get(name), value, "%s on %s" % (name, status))
@@ -120,6 +250,18 @@ class AppTest(unittest.TestCase):
         self.assertNotIn("random-probe", body)
         self.assertIn('sample_app_info{version="9.9"} 1', body)
         self.assertTrue(body.endswith("\n"))
+
+    def test_asset_probes_do_not_create_unbounded_metric_labels(self):
+        call("/assets/probe-one.svg")
+        call("/assets/probe-two.svg")
+        call("/ui/probe-one.js")
+        call("/ui/probe-two.js")
+        _, _, body = call("/metrics")
+
+        self.assertNotIn("probe-one", body)
+        self.assertNotIn("probe-two", body)
+        self.assertIn('route="assets"', body)
+        self.assertIn('route="ui"', body)
 
     def test_metrics_escape_version_label(self):
         with mock.patch.dict(os.environ, {"APP_VERSION": 'release"\\\nnext'}):
