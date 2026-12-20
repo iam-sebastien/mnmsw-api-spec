@@ -1,13 +1,15 @@
 import { StatusPanel } from "@/components/StatusPanel";
 import { LayerCarousel } from "@/components/home/LayerCarousel";
+import { PillarGrid } from "@/components/home/PillarGrid";
 import { PipelineWalk } from "@/components/home/PipelineWalk";
 import { PromotionFlow } from "@/components/home/PromotionFlow";
-import { ACCESS, PILLARS } from "@/content/home";
+import { ACCESS } from "@/content/home";
 import { JOURNAL_ENTRIES, formatEntryDate } from "@/content/journal";
-import { PLATFORM_PAGES } from "@/content/platform";
 import { HeroGradient } from "@/effects/HeroGradient";
+import { useFlashlight } from "@/effects/useFlashlight";
 import type { usePublicStatus } from "@/hooks/usePublicStatus";
 import "@/styles/home.css";
+import "@/styles/flashlight.css";
 
 interface HomePageProps {
   status: ReturnType<typeof usePublicStatus>;
@@ -18,6 +20,8 @@ const APP_REPO = "https://github.com/iam-sebastien/mnmsw-api-spec";
 const GITOPS_REPO = "https://github.com/iam-sebastien/mnmsw-k8s";
 
 export function HomePage({ status, reducedMotion }: HomePageProps) {
+  useFlashlight();
+
   return (
     <>
       <LayerCarousel reducedMotion={reducedMotion} />
@@ -42,29 +46,20 @@ export function HomePage({ status, reducedMotion }: HomePageProps) {
 
       <section className="home-pillars shell" aria-labelledby="home-pillars-title">
         <h2 id="home-pillars-title">Four ways into the platform.</h2>
-        <ul>
-          {PLATFORM_PAGES.map((page) => (
-            <li key={page.path}>
-              <a href={page.path}>
-                <span className="home-pillars__label">{page.navLabel}</span>
-                <strong>{page.title}</strong>
-                <span className="home-pillars__line">{PILLARS[page.path]}</span>
-                <span className="home-pillars__go" aria-hidden="true">→</span>
-              </a>
-            </li>
-          ))}
-        </ul>
+        <PillarGrid reducedMotion={reducedMotion} />
       </section>
 
       <section className="home-access" aria-labelledby="home-access-title">
         <div className="shell">
           <h2 id="home-access-title">Public and private, kept apart.</h2>
           <div className="home-access__columns">
-            <div>
+            <div className="flashlight" data-flashlight>
+              <span className="flashlight__glow" aria-hidden="true" />
               <h3>On this site</h3>
               <ul>{ACCESS.public.map((line) => <li key={line}>{line}</li>)}</ul>
             </div>
-            <div>
+            <div className="flashlight" data-flashlight>
+              <span className="flashlight__glow" aria-hidden="true" />
               <h3>In the operations view</h3>
               <ul>{ACCESS.private.map((line) => <li key={line}>{line}</li>)}</ul>
               <a className="text-link" href="/dashboard">Open private operations →</a>

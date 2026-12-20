@@ -199,16 +199,30 @@
 .home-pillars { padding-block: clamp(80px, 10vw, 140px); }
 .home-pillars h2 { max-width: 640px; margin-bottom: clamp(36px, 5vw, 64px); }
 .home-pillars ul { margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(24px, 3vw, 44px); list-style: none; }
-.home-pillars a { height: 100%; display: flex; flex-direction: column; gap: 14px; padding-top: 22px; border-top: 1px solid var(--line); transition: border-color .4s ease; }
-.home-pillars a:hover { border-top-color: var(--gold); }
+.home-pillars li { display: flex; flex-direction: column; gap: 14px; padding: 24px 24px 24px; }
+.home-pillars li:has(.pillar-art) { padding-top: 14px; }
+/* The whole card is one link: its text is the link, and an invisible layer stretches it over the card. */
+.home-pillars__link { flex: 1; display: flex; flex-direction: column; gap: 14px; outline: none; }
+.home-pillars__link::after { content: ""; position: absolute; inset: 0; border-radius: 16px; }
+.home-pillars__link:focus-visible::after { outline: 1px solid var(--gold); outline-offset: 4px; }
+
+/* The object that turns with the pointer. Its canvas is decoration; the turn button is the keyboard and touch way in. */
+.pillar-art { position: relative; height: clamp(150px, 15vw, 190px); margin-inline: -8px; }
+.pillar-art canvas { display: block; width: 100%; height: 100%; }
+.pillar-art__turn { position: absolute; top: 4px; right: 4px; z-index: 2; width: 34px; height: 34px; display: grid; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: rgba(8, 11, 16, .65); color: var(--muted); font-size: 17px; line-height: 1; cursor: pointer; opacity: 0; transition: opacity .25s ease, color .25s ease, border-color .25s ease; }
+.home-pillars li:hover .pillar-art__turn, .pillar-art__turn:focus-visible { opacity: 1; }
+.pillar-art__turn:hover, .pillar-art__turn:focus-visible { color: var(--gold); border-color: var(--gold); }
+.pillar-art__turn:focus-visible { outline: 1px solid var(--gold); outline-offset: 3px; }
+@media (hover: none) { .pillar-art__turn { opacity: 1; } }
 .home-pillars__label { color: var(--gold); font-size: 11px; letter-spacing: .2em; text-transform: uppercase; }
 .home-pillars strong { font-family: Georgia, "Times New Roman", serif; font-size: clamp(22px, 1.9vw, 27px); font-weight: 400; line-height: 1.12; letter-spacing: -.025em; }
 .home-pillars__line { color: var(--muted); font-size: 14px; }
 .home-pillars__go { margin-top: auto; color: var(--muted); transition: transform .4s ease, color .4s ease; }
-.home-pillars a:hover .home-pillars__go { color: var(--gold); transform: translateX(6px); }
+.home-pillars li:hover .home-pillars__go { color: var(--gold); transform: translateX(6px); }
 
 .home-access { padding-block: clamp(80px, 10vw, 130px); border-block: 1px solid var(--line); background: #0a0e13; }
-.home-access__columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(32px, 6vw, 96px); margin-top: clamp(28px, 4vw, 48px); }
+.home-access__columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(20px, 3vw, 40px); margin-top: clamp(28px, 4vw, 48px); }
+.home-access__columns > div { padding: clamp(24px, 3vw, 40px); }
 .home-access h3 { margin: 0 0 18px; font-size: 24px; letter-spacing: -.02em; }
 .home-access ul { margin: 0 0 24px; padding: 0; display: grid; gap: 14px; list-style: none; }
 .home-access li { position: relative; padding-left: 24px; color: #b2b8b8; }

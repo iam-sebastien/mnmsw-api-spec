@@ -2,6 +2,8 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
 import * as THREE from "three";
 import type { LayerLook } from "./layerLooks";
+import { Dissolve, useHoverPointer } from "./OrbitDissolve";
+import { BRUSH_RADIUS, type HoverPointer } from "./orbitBrush";
 import { advanceMotion, createMotion, slotTransform, wrapOffset } from "./orbitMath";
 import { atmosphereFragmentShader, atmosphereVertexShader, bodyFragmentShader, bodyVertexShader } from "./orbitShaders";
 
@@ -52,6 +54,8 @@ function Orbit({ looks, position, drag, reducedMotion, centreX }: {
   const bodies = useRef<(THREE.Group | null)[]>([]);
   const motion = useRef(createMotion(position));
   const invalidate = useThree((state) => state.invalidate);
+  // With reduced motion the bodies stay intact: nothing brushes them.
+  const hover = useHoverPointer(!reducedMotion);
 
   // With reduced motion the scene renders on demand: one frame per change.
   useEffect(() => invalidate(), [position, drag, invalidate]);
@@ -85,15 +89,16 @@ function Orbit({ looks, position, drag, reducedMotion, centreX }: {
   return (
     <>
       {looks.map((look, index) => (
-        <Body key={index} look={look} reducedMotion={reducedMotion} register={(group) => { bodies.current[index] = group; }} />
+        <Body key={index} look={look} reducedMotion={reducedMotion} hover={hover} register={(group) => { bodies.current[index] = group; }} />
       ))}
     </>
   );
 }
 
-function Body({ look, reducedMotion, register }: {
+function Body({ look, reducedMotion, hover, register }: {
   look: LayerLook;
   reducedMotion: boolean;
+  hover: MutableRefObject<HoverPointer>;
   register: (group: THREE.Group | null) => void;
 }) {
   const group = useRef<THREE.Group | null>(null);
@@ -110,6 +115,10 @@ function Body({ look, reducedMotion, register }: {
     uWarp: { value: look.warp },
     uFocus: { value: 0 },
     uTime: { value: 0 },
+    // The pointer's brush, in the body's own coordinates; exposure 0 means the surface is untouched.
+    uBrush: { value: new THREE.Vector3(0, 9, 0) },
+    uBrushRadius: { value: BRUSH_RADIUS },
+    uExposure: { value: 0 },
   }), [look]);
   const atmosphere = useMemo(() => ({ uRim: { value: new THREE.Color(look.rim) }, uStrength: { value: 0.2 } }), [look]);
 
@@ -129,6 +138,7 @@ function Body({ look, reducedMotion, register }: {
       <mesh ref={surface} rotation={[0.18, 0, 0.08]}>
         <sphereGeometry args={[1, 96, 64]} />
         <shaderMaterial ref={surfaceMaterial} uniforms={uniforms} vertexShader={bodyVertexShader} fragmentShader={bodyFragmentShader} />
+        {!reducedMotion && <Dissolve surface={surface} material={surfaceMaterial} uniforms={uniforms} focus={focus} hover={hover} />}
       </mesh>
       <mesh scale={1.075}>
         <sphereGeometry args={[1, 64, 48]} />

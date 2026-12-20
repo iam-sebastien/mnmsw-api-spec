@@ -132,4 +132,23 @@ describe("orbit scene", () => {
     rerender(<OrbitScene looks={looks} position={2} drag={0} running={false} reducedMotion />);
     expect(getByTestId("r3f-canvas")).toHaveAttribute("data-frameloop", "never");
   });
+
+  it("brushes the front body with one shared pointer listener, and not at all with reduced motion", () => {
+    const add = vi.spyOn(window, "addEventListener");
+    const listeners = (spy: typeof add) => spy.mock.calls.filter(([type]) => type === "pointermove");
+
+    const calm = renderScene({ reducedMotion: true });
+    expect(listeners(add)).toHaveLength(0);
+    calm.unmount();
+
+    add.mockClear();
+    const live = renderScene();
+    // Six bodies, one pointer: the listener belongs to the orbit, not to each body.
+    expect(listeners(add)).toHaveLength(1);
+
+    add.mockClear();
+    live.rerender(<OrbitScene looks={looks} position={0} drag={0} running reducedMotion />);
+    expect(listeners(add)).toHaveLength(0);
+    add.mockRestore();
+  });
 });
