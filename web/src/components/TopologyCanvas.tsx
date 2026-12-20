@@ -1,6 +1,5 @@
 import { useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
-import { ShaderGradient, ShaderGradientCanvas } from "@shadergradient/react";
+import { Canvas, useFrame } from "@react-three/fiber";
 import type { Group } from "three";
 import type { ClusterNode } from "./ClusterTopology";
 
@@ -45,36 +44,16 @@ function OrbitNodes({ nodes, selected, onSelect }: TopologyCanvasProps) {
 
 export default function TopologyCanvas(props: TopologyCanvasProps) {
   return (
-    <ShaderGradientCanvas
+    <Canvas
       className="topology-renderer"
       style={{ position: "absolute", inset: 0 }}
-      pixelDensity={1}
-      fov={42}
-      lazyLoad
-      rootMargin="160px"
-      powerPreference="low-power"
+      dpr={1}
+      camera={{ position: [0, 0, 9], fov: 42 }}
+      gl={{ alpha: true, antialias: false, powerPreference: "low-power" }}
     >
-      <ShaderGradient
-        type="plane"
-        animate="on"
-        uSpeed={0.06}
-        uStrength={1.1}
-        uDensity={1.2}
-        uFrequency={1.4}
-        color1="#071019"
-        color2="#17232b"
-        color3="#352f26"
-        positionZ={-5}
-        cDistance={12}
-        cPolarAngle={90}
-        cAzimuthAngle={180}
-        brightness={0.22}
-        grain="off"
-        control="props"
-      />
       <ambientLight intensity={0.75} />
       <pointLight position={[4, 5, 5]} intensity={1.8} color="#e9d8b8" />
       <OrbitNodes {...props} />
-    </ShaderGradientCanvas>
+    </Canvas>
   );
 }

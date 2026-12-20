@@ -233,7 +233,7 @@ def _public_status():
     try:
         request = Request(endpoint, headers={"Accept": "application/json"})
         opener = build_opener(_NoRedirect())
-        with opener.open(request, timeout=2) as response:
+        with opener.open(request, timeout=6) as response:
             if response.status != 200:
                 return _unavailable_public_status()
             raw = response.read(64 * 1024 + 1)

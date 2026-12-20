@@ -17,13 +17,27 @@ describe("Platform Lab application routes", () => {
     expect(await screen.findByText(/no live status source is currently reachable/i)).toBeInTheDocument();
   });
 
-  it("does not start private dashboard authentication on the public host", () => {
+  it("shows the public architecture explorer on home and architecture routes without requesting private data", async () => {
+    const fetcher = vi.fn().mockResolvedValue({ ok: false });
+    vi.stubGlobal("fetch", fetcher);
+
+    for (const path of ["/", "/architecture"]) {
+      window.history.replaceState({}, "", path);
+      const { unmount } = render(<App />);
+
+      expect(await screen.findByRole("heading", { name: "Trace the platform." })).toBeInTheDocument();
+      expect(fetcher.mock.calls.some(([url]) => String(url).includes("/api/ops/overview"))).toBe(false);
+      unmount();
+    }
+  });
+
+  it("does not start private dashboard authentication on the public host", async () => {
     window.history.replaceState({}, "", "/ops");
     vi.stubGlobal("fetch", vi.fn());
 
     render(<App />);
 
-    expect(screen.getByText(/tailscale-only operations host/i)).toBeInTheDocument();
+    expect(await screen.findByText(/tailscale-only operations host/i)).toBeInTheDocument();
     expect(fetch).not.toHaveBeenCalled();
   });
 

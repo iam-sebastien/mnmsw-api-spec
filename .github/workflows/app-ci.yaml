@@ -27,6 +27,19 @@ jobs:
         with:
           python-version: "3.13"
 
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "26.7.0"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Test and build frontend
+        working-directory: web
+        run: |
+          npm ci
+          npm test
+          npm run build
+
       - name: Validate release version
         run: python scripts/validate_version.py
 
@@ -92,6 +105,11 @@ jobs:
             | python -c 'import json, sys; assert json.load(sys.stdin)["version"] == "ci"'
           curl --fail --silent --show-error 'http://127.0.0.1:18080/api/greet?name=Ada' \
             | python -c 'import json, sys; assert json.load(sys.stdin)["message"] == "Hello, Ada!"'
+          curl --fail --silent --show-error -H 'Accept: text/html' http://127.0.0.1:18080/ \
+            | python -c 'import sys; html=sys.stdin.read(); assert "id=\"root\"" in html and "/ui/assets/" in html'
+          asset_path="$(curl --fail --silent --show-error -H 'Accept: text/html' http://127.0.0.1:18080/ \
+            | python -c 'import sys; html=sys.stdin.read(); script=next(part for part in html.split("<script") if "src=" in part); print(script.split("src=")[1].split("\"")[1])')"
+          curl --fail --silent --show-error "http://127.0.0.1:18080$asset_path" >/dev/null
 
       - name: Scan source with Trivy
         run: |

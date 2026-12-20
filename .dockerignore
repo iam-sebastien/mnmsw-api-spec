@@ -22,4 +22,10 @@ coverage.xml
 requirements-dev.txt
 README.md
 .venv
+**/.venv
+**/node_modules
 dist
+web/dist
+web/coverage
+app/static/ui
+test-results.xml

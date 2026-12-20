@@ -6,4 +6,5 @@ coverage.xml
 dist/
 node_modules/
 web/dist/
+web/coverage/
 app/static/ui/

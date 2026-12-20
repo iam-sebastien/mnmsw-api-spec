@@ -1,8 +1,13 @@
+import { lazy, Suspense } from "react";
 import { usePublicStatus } from "./hooks/usePublicStatus";
 import { useReducedMotion } from "./hooks/useMotion";
 import { LiquidLogo } from "./components/LiquidLogo";
 import { StatusPanel } from "./components/StatusPanel";
-import { OperationsDashboard } from "./OperationsDashboard";
+import { ArchitectureExplorer } from "./components/ArchitectureExplorer";
+
+const OperationsDashboard = lazy(() => import("./OperationsDashboard").then((module) => ({
+  default: module.OperationsDashboard,
+})));
 
 const NAVIGATION = [
   ["/projects", "Work"],
@@ -26,7 +31,7 @@ const PAGE_COPY = {
   "/architecture": {
     eyebrow: "FIELD NOTES / SYSTEMS",
     title: "A platform you can trace.",
-    lede: "The architecture image is a source-controlled reference. Current node, application, and rollout state comes from the live read-only API.",
+    lede: "Explore the source-verified delivery and runtime boundaries. This map explains the system; it is not a live resource inventory.",
     entries: [
       ["01", "Edge and identity", "Tailscale provides private paths. Keycloak authenticates dashboard users; the API checks the read-only group before returning operations data."],
       ["02", "Delivery boundary", "The application repository produces the signed artifact. The platform repository promotes that immutable digest through environments."],
@@ -84,7 +89,7 @@ function SiteHeader({ activePath, reducedMotion, privateView = false }: {
     <header className="site-header">
       <nav className="nav shell" aria-label="Primary navigation">
         <a className="brand-link" href="/" aria-label="Platform Engineering Lab home">
-          <LiquidLogo active={!privateView && activePath === "/"} reducedMotion={reducedMotion} />
+          <LiquidLogo active={!privateView && activePath !== "/" && activePath !== "/architecture"} reducedMotion={reducedMotion} />
         </a>
         <div className="nav-links">
           {privateView ? (
@@ -126,6 +131,10 @@ function HomePage({ status }: { status: ReturnType<typeof usePublicStatus> }) {
         <div className="hero-index" aria-hidden="true"><span>PL / 01</span><span>Systems in motion</span></div>
       </section>
 
+      <section className="section shell architecture-public-section">
+        <ArchitectureExplorer />
+      </section>
+
       <section className="section shell intro-section">
         <div className="section-heading">
           <p className="eyebrow">01 / THE LAB</p>
@@ -161,17 +170,6 @@ function HomePage({ status }: { status: ReturnType<typeof usePublicStatus> }) {
         </div>
       </section>
 
-      <section className="section shell architecture-preview">
-        <div className="section-heading">
-          <p className="eyebrow">03 / THE PLATFORM</p>
-          <h2>Designed to be inspected.</h2>
-          <p className="section-lede">The diagram is versioned source. Current status stays live and is shown only at the approved level of detail.</p>
-        </div>
-        <figure className="architecture-figure">
-          <img src="/assets/cluster-architecture.png" alt="Source-controlled reference diagram of the homelab platform architecture" loading="lazy" />
-          <figcaption>Architecture reference · source-controlled · live workload state is shown in private operations.</figcaption>
-        </figure>
-      </section>
     </>
   );
 }
@@ -194,6 +192,7 @@ function EditorialPage({ path, status }: { path: string; status: ReturnType<type
           {status.loading && <p className="subtle-note" role="status">Checking live status…</p>}
         </div>
       </section>
+      {path === "/architecture" && <ArchitectureExplorer />}
       <section className="editorial-list" aria-label={`${page.eyebrow} entries`}>
         {page.entries.map(([number, title, copy]) => (
           <article className="editorial-row" key={number}>
@@ -203,12 +202,6 @@ function EditorialPage({ path, status }: { path: string; status: ReturnType<type
           </article>
         ))}
       </section>
-      {path === "/architecture" && (
-        <figure className="architecture-figure page-diagram">
-          <img src="/assets/cluster-architecture.png" alt="Source-controlled platform architecture diagram" loading="lazy" />
-          <figcaption>Current resource names and health are not exposed on this public page.</figcaption>
-        </figure>
-      )}
       {path === "/docs" && (
         <div className="reference-links">
           <a href="/assets/ci-to-cd-boundary.svg">CI to CD boundary <span>↗</span></a>
@@ -229,7 +222,9 @@ export function App() {
     return (
       <div className="site-frame">
         <SiteHeader activePath={path} reducedMotion={reducedMotion} privateView />
-        <OperationsDashboard />
+        <Suspense fallback={<main className="private-gate shell" role="status">Loading private operations…</main>}>
+          <OperationsDashboard />
+        </Suspense>
         <footer className="footer shell"><span>Platform Engineering Lab</span><span>Read-only operations view</span></footer>
       </div>
     );

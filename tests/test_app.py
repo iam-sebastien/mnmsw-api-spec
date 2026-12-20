@@ -68,6 +68,23 @@ class AppTest(unittest.TestCase):
         self.assertIn("image/svg+xml", headers["Content-Type"])
         self.assertIn("<svg", body)
 
+    def test_detailed_cluster_architecture_image_is_not_publicly_served(self):
+        environ = {
+            "REQUEST_METHOD": "GET",
+            "PATH_INFO": "/assets/cluster-architecture.png",
+            "QUERY_STRING": "",
+        }
+        setup_testing_defaults(environ)
+        captured = {}
+
+        def start_response(status, headers):
+            captured["status"] = status
+            captured["headers"] = dict(headers)
+
+        body = b"".join(main.app(environ, start_response))
+        self.assertEqual(captured["status"], "404 Not Found")
+        self.assertEqual(json.loads(body.decode("utf-8")), {"error": "not found"})
+
     def test_brand_icon_asset_is_available(self):
         status, headers, body = call("/assets/platform-mark.svg")
         self.assertEqual(status, "200 OK")

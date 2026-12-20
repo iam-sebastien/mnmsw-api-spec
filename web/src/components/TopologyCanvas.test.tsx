@@ -5,18 +5,17 @@ import TopologyCanvas from "./TopologyCanvas";
 
 const { useFrame } = vi.hoisted(() => ({ useFrame: vi.fn() }));
 
-vi.mock("@react-three/fiber", () => ({ useFrame }));
-vi.mock("@shadergradient/react", () => ({
-  ShaderGradientCanvas: ({ children, ...props }: { children: ReactNode; [key: string]: unknown }) => (
-    <div data-testid="shader-gradient-canvas" data-quality={String(props.powerPreference)}>{children}</div>
+vi.mock("@react-three/fiber", () => ({
+  useFrame,
+  Canvas: ({ children, className, ...props }: { children: ReactNode; className?: string; [key: string]: unknown }) => (
+    <div data-testid="r3f-canvas" data-class={className} data-quality={JSON.stringify(props.gl)}>{children}</div>
   ),
-  ShaderGradient: () => <div data-testid="shader-gradient" />,
 }));
 
 describe("3D topology renderer", () => {
   beforeEach(() => useFrame.mockClear());
 
-  it("renders the ambient shader and actual selectable nodes in one canvas", () => {
+  it("renders a low-power R3F canvas and actual selectable nodes", () => {
     const onSelect = vi.fn();
     const { container } = render(<TopologyCanvas
       nodes={[{ name: "cp-a", ready: true }, { name: "worker-b", ready: false }]}
@@ -24,8 +23,12 @@ describe("3D topology renderer", () => {
       onSelect={onSelect}
     />);
 
-    expect(screen.getByTestId("shader-gradient-canvas")).toHaveAttribute("data-quality", "low-power");
-    expect(screen.getByTestId("shader-gradient")).toBeInTheDocument();
+    expect(screen.getByTestId("r3f-canvas")).toHaveAttribute("data-class", "topology-renderer");
+    expect(screen.getByTestId("r3f-canvas")).toHaveAttribute("data-quality", JSON.stringify({
+      alpha: true,
+      antialias: false,
+      powerPreference: "low-power",
+    }));
     expect(container.querySelectorAll("mesh")).toHaveLength(2);
     fireEvent.click(container.querySelectorAll("mesh")[1]);
     expect(onSelect).toHaveBeenCalledWith("worker-b");

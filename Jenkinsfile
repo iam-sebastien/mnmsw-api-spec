@@ -362,11 +362,35 @@ spec:
         readOnlyRootFilesystem: true
       volumeMounts:
         - { name: tmp, mountPath: /tmp }
+    - name: node
+      image: docker.io/library/node:26.7.0-bookworm-slim@sha256:ee507d1bb1ba6902cbe0fe1e618610146dbb1b350708cbf41f7a300f1ec7396e
+      command: ["sleep"]
+      args: ["3600"]
+      env:
+        - { name: HOME, value: /tmp }
+        - { name: NPM_CONFIG_CACHE, value: /tmp/npm-cache }
+      resources:
+        requests: { cpu: 100m, memory: 128Mi }
+        limits: { cpu: 500m, memory: 512Mi }
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities: { drop: [ALL] }
+        readOnlyRootFilesystem: true
+      volumeMounts:
+        - { name: tmp, mountPath: /tmp }
 """
         }
       }
       steps {
         sh 'git log -1 --format="%h %an: %s"'
+        container('node') {
+          sh '''
+            cd web
+            npm ci
+            npm test
+            npm run build
+          '''
+        }
         container('python') {
           script {
             // The test tool is installed with `--require-hashes` like the runtime dependency in the image.
