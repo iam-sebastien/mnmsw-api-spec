@@ -87,4 +87,31 @@ describe("ClusterTopology fallback", () => {
     fireEvent.pointerUp(stage!, { clientX: 20 });
     expect(onSelect).toHaveBeenCalledWith("cp-a");
   });
+
+  it("announces the selected node's readiness as text, not color alone", () => {
+    render(<ClusterTopology
+      nodes={[{ name: "cp-a", ready: true }]}
+      selected="cp-a"
+      onSelect={vi.fn()}
+      webglAvailable={false}
+      reducedMotion
+    />);
+
+    expect(screen.getByRole("navigation", { name: /topology navigation/i })).toHaveTextContent("cp-a · Ready");
+  });
+
+  it("supports horizontal trackpad navigation in the 3D view", async () => {
+    const onSelect = vi.fn();
+    const { container } = render(<ClusterTopology
+      nodes={[{ name: "cp-a", ready: true }, { name: "worker-b", ready: true }]}
+      selected="cp-a"
+      onSelect={onSelect}
+      webglAvailable
+      reducedMotion={false}
+    />);
+    await screen.findByTestId("mock-topology-canvas");
+    const stage = container.querySelector(".topology-canvas");
+    fireEvent.wheel(stage!, { deltaX: 64, deltaY: 0 });
+    expect(onSelect).toHaveBeenCalledWith("worker-b");
+  });
 });
