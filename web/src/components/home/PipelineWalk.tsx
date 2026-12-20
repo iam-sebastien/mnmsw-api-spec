@@ -55,7 +55,8 @@ export function PipelineWalk({ reducedMotion }: { reducedMotion: boolean }) {
           <h2 id="pipeline-walk-title">One commit, followed through the pipeline.</h2>
           <p>
             One Jenkins run per commit, in short-lived agent pods, takes a change from source to a promotion pull request.{" "}
-            <a className="text-link" href="/ci-cd">How delivery works →</a>
+            <a className="text-link" href="/ci-cd">How delivery works →</a>{" "}
+            <a className="text-link" href="/ci-cd/run">Follow a real run →</a>
           </p>
         </div>
         <div ref={viewport} className="pipeline-walk__viewport">

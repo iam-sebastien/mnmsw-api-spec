@@ -57,6 +57,9 @@ export function PlatformPage({ page, status }: PlatformPageProps) {
                   </Button>
                 ))}
               </div>
+              {section.follow && (
+                <a className="text-link" href={section.follow.href}>{section.follow.label} →</a>
+              )}
             </div>
           </article>
         ))}

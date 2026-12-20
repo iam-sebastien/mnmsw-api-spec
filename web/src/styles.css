@@ -56,7 +56,7 @@ button { font: inherit; }
 .brand-name { font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
 .nav-links { display: flex; align-items: center; gap: clamp(14px, 2.2vw, 30px); color: var(--muted); font-size: 12px; letter-spacing: .05em; }
 .nav-links a { white-space: nowrap; transition: color .25s ease; }
-.nav-links a:hover, .nav-links a[aria-current="page"] { color: var(--ink); }
+.nav-links a:hover, .nav-links a[aria-current] { color: var(--ink); }
 .nav-source { padding: 8px 14px; border: 1px solid rgba(203,181,141,.5); border-radius: 2px; color: var(--gold) !important; transition: border-color .25s ease, background .25s ease, color .25s ease; }
 .nav-source:hover { border-color: var(--gold); background: var(--gold-soft); }
 .eyebrow { margin: 0 0 16px; color: var(--gold); font-size: 10px; font-weight: 750; letter-spacing: .19em; text-transform: uppercase; }

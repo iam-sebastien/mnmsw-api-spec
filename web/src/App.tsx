@@ -4,10 +4,12 @@ import { useReducedMotion } from "./hooks/useMotion";
 import { useScrollToHash } from "./hooks/useScrollToHash";
 import { LiquidLogo } from "./components/LiquidLogo";
 import { platformPage } from "./content/platform";
+import { RUN_PATH } from "./content/run";
 import { AboutPage } from "./pages/AboutPage";
 import { DecisionsPage } from "./pages/DecisionsPage";
 import { EditorialPage } from "./pages/EditorialPage";
 import { HomePage } from "./pages/HomePage";
+import { PipelineRunPage } from "./pages/PipelineRunPage";
 import { PlatformPage } from "./pages/PlatformPage";
 
 const OperationsDashboard = lazy(() => import("./OperationsDashboard").then((module) => ({
@@ -42,6 +44,12 @@ export function resolveRoute(pathname: string): string {
   return ROUTE_ALIASES[path] ?? path;
 }
 
+/** The page itself is "page"; a page under it, such as /ci-cd/run under /ci-cd, marks its parent as "true". */
+function navCurrent(activePath: string, href: string): "page" | "true" | undefined {
+  if (activePath === href) return "page";
+  return activePath.startsWith(`${href}/`) ? "true" : undefined;
+}
+
 function SiteHeader({ activePath, reducedMotion, privateView = false }: {
   activePath: string;
   reducedMotion: boolean;
@@ -59,7 +67,7 @@ function SiteHeader({ activePath, reducedMotion, privateView = false }: {
           ) : (
             <>
               {NAVIGATION.map(([href, label]) => (
-                <a key={href} href={href} aria-current={activePath === href ? "page" : undefined}>{label}</a>
+                <a key={href} href={href} aria-current={navCurrent(activePath, href)}>{label}</a>
               ))}
               <a className="nav-source" href="https://github.com/iam-sebastien/mnmsw-api-spec" rel="noreferrer">Source <span aria-hidden="true">↗</span></a>
             </>
@@ -93,6 +101,7 @@ function PublicPage({ path, status, reducedMotion }: {
   if (path === "/") return <HomePage status={status} reducedMotion={reducedMotion} />;
   if (path === "/about") return <AboutPage reducedMotion={reducedMotion} />;
   if (path === "/decisions") return <DecisionsPage />;
+  if (path === RUN_PATH) return <PipelineRunPage />;
   if (path === "/journal") {
     return (
       <Suspense fallback={<main className="page shell" role="status">Loading the journal…</main>}>
