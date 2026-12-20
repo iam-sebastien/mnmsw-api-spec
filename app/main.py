@@ -9,6 +9,8 @@ Routes
   GET /about       what the lab shows, for recruiters and hiring managers, and how to check it
   GET /architecture infrastructure architecture explorer
   GET /kubernetes  the cluster and its platform components
+  GET /kubernetes/inventory     every Argo CD application with its live sync and health
+  GET /kubernetes/restore-drill  the first Velero backup and restore, recorded
   GET /ci-cd       CI/CD and GitOps delivery
   GET /ci-cd/run   one real pipeline run, from merge to staging, with its timestamps
   GET /devsecops   security controls (/security is the older address of the same page)
@@ -19,7 +21,8 @@ Routes
   GET /projects    engineering projects and platform proof
   GET /docs        engineering documentation index
   GET /dashboard   private dashboard shell (/ops is the older address); the API itself is a separate protected service
-  GET /api/public/status  sanitized aggregate status from the internal read-only API
+  GET /api/public/status  sanitized aggregate status from the internal read-only API, with Argo CD's application
+                          names and states (app/public_inventory.py)
   GET /api/config   public OIDC issuer/client configuration, never a secret
   GET /api/version machine-readable service identity
   GET /healthz     "ok", for liveness and readiness probes
@@ -38,6 +41,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 from urllib.parse import parse_qs
+
+from .public_inventory import public_applications
 
 SERVICE = "mnmsw-api-spec"
 
@@ -64,7 +69,8 @@ SECURITY_HEADERS = [
 # Browser routes all receive the React application shell; the client renders the page for the path.
 _SPA_ROUTES = (
     "/portfolio", "/about", "/architecture", "/kubernetes", "/ci-cd", "/devsecops", "/security", "/observability",
-    "/ci-cd/run", "/devsecops/admission", "/decisions", "/journal", "/projects", "/docs", "/dashboard", "/ops",
+    "/ci-cd/run", "/devsecops/admission", "/kubernetes/inventory", "/kubernetes/restore-drill", "/decisions",
+    "/journal", "/projects", "/docs", "/dashboard", "/ops",
 )
 _ROUTES = ("/",) + _SPA_ROUTES + (
     "/healthz", "/api/greet", "/api/version", "/api/public/status", "/api/config", "/metrics",
@@ -251,7 +257,11 @@ def _public_status():
         return _unavailable_public_status()
     if payload["status"] != "unavailable" and checked_at is None:
         return _unavailable_public_status()
-    return {"status": payload["status"], "checked_at": checked_at}
+    if payload["status"] == "unavailable":
+        return {"status": "unavailable", "checked_at": checked_at}
+    # The application list is filtered here again: the public process trusts no field it did not check itself.
+    return {"status": payload["status"], "checked_at": checked_at,
+            "applications": public_applications(payload.get("applications"))}
 
 
 def _public_config():

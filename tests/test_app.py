@@ -97,8 +97,8 @@ class AppTest(unittest.TestCase):
 
     def test_public_and_private_routes_use_the_react_application_shell(self):
         for path in ("/portfolio", "/about", "/architecture", "/kubernetes", "/ci-cd", "/ci-cd/run", "/devsecops",
-                     "/devsecops/admission", "/security", "/observability", "/decisions", "/journal", "/projects",
-                     "/docs", "/dashboard", "/ops"):
+                     "/devsecops/admission", "/kubernetes/inventory", "/kubernetes/restore-drill", "/security",
+                     "/observability", "/decisions", "/journal", "/projects", "/docs", "/dashboard", "/ops"):
             status, headers, body = call(path)
             self.assertEqual(status, "200 OK", path)
             self.assertIn("text/html", headers["Content-Type"], path)
@@ -115,6 +115,11 @@ class AppTest(unittest.TestCase):
             "checked_at": "2026-12-19T12:00:00Z",
             "nodes": [{"name": "internal-node"}],
             "metrics": {"cpu_cores": 99},
+            "applications": [
+                {"name": "vault", "project": "platform", "namespace": "vault", "sync": "Synced", "health": "Healthy",
+                 "auto": True, "repo": "https://internal.example/repo"},
+                {"name": "host.example.internal", "sync": "Synced", "health": "Healthy"},
+            ],
         }).encode()
         with mock.patch.dict(os.environ, {
             "DASHBOARD_API_PUBLIC_URL": "http://platform-lab-api.app-dev.svc:8081/api/public/status",
@@ -126,7 +131,10 @@ class AppTest(unittest.TestCase):
         self.assertEqual(json.loads(body), {
             "status": "healthy",
             "checked_at": "2026-12-19T12:00:00Z",
+            "applications": [{"name": "vault", "project": "platform", "namespace": "vault", "sync": "Synced",
+                              "health": "Healthy", "auto": True}],
         })
+        self.assertNotIn("internal", body)
         build_opener.return_value.open.assert_called_once()
 
     def test_public_live_status_rejects_malformed_freshness_and_external_upstreams(self):

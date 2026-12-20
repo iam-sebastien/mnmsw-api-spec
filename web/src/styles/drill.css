@@ -1,0 +1,28 @@
+/* The first Velero backup and restore (/kubernetes/restore-drill): steps, comparisons and the two manifests. */
+
+.drill-steps { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.drill-steps li { display: grid; grid-template-columns: 150px minmax(200px, .75fr) 1.25fr; gap: 28px; align-items: start; padding: 26px 0; border-bottom: 1px solid var(--line); }
+.drill-steps h2 { margin: 0; font-size: 25px; letter-spacing: -.025em; }
+.drill-steps p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
+.drill-steps .drill-time { color: var(--gold); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+
+.record-table .drill-finding { color: var(--gold); }
+
+.drill-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+.drill-manifests { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.drill-manifests figure { margin: 0; }
+.drill-manifests .record-code { white-space: pre; overflow-x: auto; overflow-wrap: normal; }
+.drill-manifests figcaption { margin-bottom: 8px; color: var(--muted); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; }
+
+@media (max-width: 900px) {
+  .drill-steps li { grid-template-columns: 120px minmax(0, 1fr); }
+  .drill-steps li > p:last-child { grid-column: 2; }
+  .drill-manifests { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 700px) {
+  .drill-steps li { grid-template-columns: 1fr; gap: 8px; }
+  .drill-steps li > p:last-child { grid-column: 1; }
+  .drill-two { grid-template-columns: 1fr; }
+}

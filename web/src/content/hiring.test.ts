@@ -6,9 +6,11 @@ import { PLATFORM_PAGES } from "./platform";
 import { DECISIONS, RECORD_SOURCES } from "./record";
 import { RUN_PATH, RUN_SECTIONS, RUN_STEPS } from "./run";
 import { ADMISSION_PATH, ADMISSION_REQUESTS, ADMISSION_SECTIONS } from "./admission";
+import { DRILL_PATH, DRILL_SECTIONS, DRILL_STEPS } from "./drill";
+import { INVENTORY_PATH, INVENTORY_SECTIONS } from "./inventory";
 
 const PUBLIC_REPOSITORY = /^https:\/\/github\.com\/iam-sebastien\/(mnmsw-api-spec|mnmsw-k8s)\//;
-const PAGES = new Set<string>(["/", ...NAVIGATION.map(([href]) => href), RUN_PATH, ADMISSION_PATH]);
+const PAGES = new Set<string>(["/", ...NAVIGATION.map(([href]) => href), RUN_PATH, ADMISSION_PATH, INVENTORY_PATH, DRILL_PATH]);
 const DECISIONS_SECTIONS = ["decisions", "smaller-calls", "limits", "next"];
 const ABOUT_SECTIONS = ["summary", "skills", "tours"];
 
@@ -27,6 +29,8 @@ function expectInternalLinkResolves(href: string) {
   else if (path === ADMISSION_PATH) {
     expect([...ADMISSION_SECTIONS, ...ADMISSION_REQUESTS.map((request) => request.id)], href).toContain(anchor);
   }
+  else if (path === INVENTORY_PATH) expect(INVENTORY_SECTIONS as readonly string[], href).toContain(anchor);
+  else if (path === DRILL_PATH) expect([...DRILL_SECTIONS, ...DRILL_STEPS.map((step) => step.id)], href).toContain(anchor);
   else throw new Error(`no anchors are known on ${path}`);
 }
 
@@ -73,7 +77,7 @@ describe("hiring content", () => {
 
   it("leads from the platform pages to pages of this site that resolve", () => {
     const follows = PLATFORM_PAGES.flatMap((page) => page.sections.flatMap((section) => section.follow ?? []));
-    expect(follows.map((item) => item.href)).toEqual(expect.arrayContaining([RUN_PATH, ADMISSION_PATH]));
+    expect(follows.map((item) => item.href)).toEqual(expect.arrayContaining([RUN_PATH, ADMISSION_PATH, INVENTORY_PATH, DRILL_PATH]));
     for (const item of follows) expectInternalLinkResolves(item.href);
   });
 

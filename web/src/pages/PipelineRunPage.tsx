@@ -1,23 +1,10 @@
-import { Button } from "@/components/ui/button";
-import type { Evidence } from "@/content/platform";
+import { EvidenceLinks } from "@/components/EvidenceLinks";
 import { VERIFIED_ON } from "@/content/platform";
 import {
   DIGEST_CHANGES, PRODUCTION_PATH, RUN_CHANGES, RUN_FACTS, RUN_SOURCES, RUN_STEPS, RUN_TIMING,
 } from "@/content/run";
 import "@/styles/record.css";
 import "@/styles/run.css";
-
-function EvidenceLinks({ items }: { items: Evidence[] }) {
-  return (
-    <div className="flex flex-wrap gap-x-5 gap-y-1">
-      {items.map((item) => (
-        <Button asChild variant="link" key={item.href}>
-          <a href={item.href} rel="noreferrer">{item.label} <span aria-hidden="true">↗</span></a>
-        </Button>
-      ))}
-    </div>
-  );
-}
 
 /** One real CI/CD run, merge to a scanned staging environment, told with its timestamps and its pull requests. */
 export function PipelineRunPage() {

@@ -52,7 +52,8 @@ class DashboardApiTest(unittest.TestCase):
             "checked_at": "2026-12-19T12:00:00Z",
             "sources": {"kubernetes": "healthy", "argocd": "healthy", "prometheus": "healthy"},
             "nodes": [{"name": "worker-1", "ready": True, "version": "v1.34.13"}],
-            "applications": [{"name": "portfolio", "health": "Healthy", "sync": "Synced"}],
+            "applications": [{"name": "portfolio", "namespace": "app-dev", "project": "workloads", "health": "Healthy",
+                              "sync": "Synced", "auto": True, "revision": "abc123"}],
             "metrics": {"cpu_cores": 0.5, "memory_bytes": 1024},
         }
 
@@ -65,7 +66,11 @@ class DashboardApiTest(unittest.TestCase):
         self.assertEqual(json.loads(body), {
             "status": "healthy",
             "checked_at": "2026-12-19T12:00:00Z",
+            "applications": [{"name": "portfolio", "project": "workloads", "namespace": "app-dev", "sync": "Synced",
+                              "health": "Healthy", "auto": True}],
         })
+        self.assertNotIn("worker-1", body)
+        self.assertNotIn("abc123", body)
 
     def test_public_status_does_not_claim_health_when_a_source_is_degraded(self):
         snapshot = dict(self.snapshot, sources={"kubernetes": "healthy", "argocd": "degraded"})

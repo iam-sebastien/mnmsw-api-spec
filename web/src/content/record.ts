@@ -125,7 +125,7 @@ export interface Limit {
 /** What the lab is not, as of the last check. Each line is in the docs; none is a promise. */
 export const NOT_THIS: Limit[] = [
   { title: "Not hardware-resilient", body: "One Proxmox host and one HDD pool. The three control planes and four workers are separate virtual machines, not separate failure domains." },
-  { title: "Not disaster-recoverable", body: "Backups go to object storage on the same host. One restore drill brought a volume back into a scratch volume and its files matched; the application was not started on it, and no rebuild drill has been run." },
+  { title: "Not disaster-recoverable", body: "Backups go to object storage on the same host. One restore drill brought a volume back into a scratch volume and its files matched; another restored the dev environment's objects beside the original. The application was not started on either copy, and no rebuild drill has been run." },
   { title: "Not on a supported Kubernetes version", body: "Kubernetes 1.34 reached end of life on 2026-10-27. The upgrade plan is written and its blockers are known; it has not been run." },
   { title: "Not network-segmented", body: "The CNI, Flannel, does not enforce NetworkPolicy. Linkerd's mutual TLS covers a demo namespace only." },
   { title: "Not highly available", body: "Keycloak, its database, Traefik and cert-manager run one replica each to save memory, so draining a node is a short outage for whatever runs on it." },

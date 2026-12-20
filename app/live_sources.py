@@ -87,6 +87,8 @@ def parse_argocd_applications(payload):
             "namespace": metric.get("dest_namespace") if isinstance(metric.get("dest_namespace"), str) else None,
             "health": metric.get("health_status") if isinstance(metric.get("health_status"), str) else None,
             "sync": metric.get("sync_status") if isinstance(metric.get("sync_status"), str) else None,
+            "project": metric.get("project") if isinstance(metric.get("project"), str) else None,
+            "auto": metric.get("autosync_enabled") == "true",
             "revision": None,
         })
     return applications

@@ -1,28 +1,13 @@
-import { Button } from "@/components/ui/button";
+import { EvidenceLinks } from "@/components/EvidenceLinks";
 import {
   ADMISSION_LAYERS, ADMISSION_LIMITS, ADMISSION_RECORDED, ADMISSION_REQUESTS, ADMISSION_SOURCES,
 } from "@/content/admission";
-import type { Evidence } from "@/content/platform";
 import "@/styles/record.css";
 import "@/styles/admission.css";
 
-function EvidenceLinks({ items }: { items: Evidence[] }) {
-  return (
-    <div className="flex flex-wrap gap-x-5 gap-y-1">
-      {items.map((item) => (
-        <Button asChild variant="link" key={item.href}>
-          {item.href.startsWith("https://")
-            ? <a href={item.href} rel="noreferrer">{item.label} <span aria-hidden="true">↗</span></a>
-            : <a href={item.href}>{item.label} <span aria-hidden="true">→</span></a>}
-        </Button>
-      ))}
-    </div>
-  );
-}
-
 function Lines({ lines }: { lines: string[] }) {
   return (
-    <pre className="admission-code">
+    <pre className="record-code">
       {lines.map((line) => <span key={line}>{line}</span>)}
     </pre>
   );
@@ -47,7 +32,7 @@ export function AdmissionPage() {
             are the cluster's own answers.
           </p>
         </div>
-        <dl className="admission-facts" aria-label="The requests in brief">
+        <dl className="record-facts" aria-label="The requests in brief">
           <div><dt>Sent</dt><dd>{ADMISSION_REQUESTS.length} dry-runs</dd></div>
           <div><dt>Refused</dt><dd>{refused}</dd></div>
           <div><dt>Admitted</dt><dd>{clean} cleanly, {warned} with warnings</dd></div>
@@ -98,7 +83,7 @@ export function AdmissionPage() {
         <p className="section-lede">
           Every check on the application namespaces. Only three refuse; the rest warn and leave a record, on purpose.
         </p>
-        <table className="admission-table">
+        <table className="record-table">
           <thead>
             <tr><th scope="col">Check</th><th scope="col">Runs in</th><th scope="col">On a violation</th><th scope="col">Where</th></tr>
           </thead>
@@ -107,7 +92,7 @@ export function AdmissionPage() {
               <tr key={layer.check} className={layer.action === "Deny" ? "is-deny" : undefined}>
                 <th scope="row">{layer.check}</th>
                 <td>{layer.runs}</td>
-                <td>{layer.action}</td>
+                <td className={layer.action === "Deny" ? "is-alert" : undefined}>{layer.action}</td>
                 <td>{layer.scope}</td>
               </tr>
             ))}

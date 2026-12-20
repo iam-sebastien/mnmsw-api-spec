@@ -60,7 +60,7 @@ export const SKILLS: Skill[] = [
   },
   {
     skill: "Storage and backups",
-    shown: "Longhorn volumes, SeaweedFS object storage, CloudNativePG, Velero, and a restore drill whose limits are stated.",
+    shown: "Longhorn volumes, SeaweedFS object storage, CloudNativePG, Velero, and two restore drills whose limits are stated.",
     page: { label: "Kubernetes", href: "/kubernetes" },
     source: { label: "Resilience plan", href: `${GITOPS_FILE}/docs/phase-4-resilience.md` },
   },
@@ -105,6 +105,7 @@ export const TOURS: Tour[] = [
     reader: "For a hiring manager",
     stops: [
       { label: "The architecture map", href: "/architecture" },
+      { label: "Everything the cluster runs, live", href: "/kubernetes/inventory" },
       { label: "One commit, from merge to staging, with its timestamps", href: "/ci-cd/run" },
       { label: "The same image, refused in production", href: "/devsecops/admission#production-without-qa" },
       { label: "One incident, end to end: a flapping control plane", href: "/journal#slow-disks-and-a-stop-line" },
@@ -119,6 +120,7 @@ export const TOURS: Tour[] = [
       { label: "What the cluster runs, one Application per file", href: `${GITOPS}/clusters/homelab` },
       { label: "A real promotion pull request", href: "https://github.com/iam-sebastien/mnmsw-k8s/pull/149" },
       { label: "The admission policy design", href: `${GITOPS_FILE}/docs/policy.md` },
+      { label: "A restore, compared object by object", href: "/kubernetes/restore-drill" },
       { label: "The full decision log and incident stories", href: `${GITOPS_FILE}/docs/interview-decisions.md` },
     ],
   },

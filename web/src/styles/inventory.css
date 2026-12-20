@@ -1,0 +1,22 @@
+/* Everything Argo CD runs (/kubernetes/inventory): one table per Argo CD project, using the shared record table. */
+
+.inventory-group { padding-top: 36px; }
+.inventory-group:first-child { padding-top: 0; }
+.inventory-group-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 20px; margin-bottom: 14px; }
+.inventory-group-head h2 { margin: 0; font-size: clamp(26px, 3vw, 36px); letter-spacing: -.035em; }
+.inventory-group-head p { margin: 0; color: var(--muted); font-size: 14px; }
+
+.inventory-table tbody th { width: 30%; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+.inventory-table td:nth-child(2) { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+.inventory-table tr.inventory-note td { padding-top: 0; color: #c0c6c6; font-size: 13px; }
+.inventory-table tr:has(+ tr.inventory-note) > * { border-bottom: 0; }
+
+.inventory-empty { padding: 28px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.inventory-empty h2 { margin: 0 0 10px; font-size: 25px; letter-spacing: -.025em; }
+.inventory-empty p { margin: 0 0 10px; max-width: 640px; color: var(--muted); font-size: 14px; }
+
+@media (max-width: 700px) {
+  .inventory-table tr:has(+ tr.inventory-note) { border-bottom: 0; padding-bottom: 4px; }
+  .inventory-table tr.inventory-note { padding-top: 0; }
+  .inventory-table tr.inventory-note td { display: block; margin: 0; }
+}

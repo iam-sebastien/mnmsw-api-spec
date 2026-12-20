@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, HTTPSHandler, Request, build_opener
 
 from .live_sources import DataUnavailable, collect_snapshot
+from .public_inventory import public_applications
 
 _GROUP_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9:_-]{0,127}")
 _TOKEN_RE = re.compile(r"[A-Za-z0-9._~-]{20,8192}")
@@ -66,7 +67,11 @@ def _send(start_response, status, payload, head=False, extra=()):
 
 
 def public_status(snapshot):
-    """Project a source snapshot onto the only fields permitted on the public site."""
+    """Project a source snapshot onto the only fields permitted on the public site.
+
+    Besides the aggregate state, a live answer lists Argo CD's applications, reduced by `public_applications` to
+    their names and states. An unavailable answer lists nothing.
+    """
     checked_at = snapshot.get("checked_at") if isinstance(snapshot, dict) else None
     try:
         valid_time = isinstance(checked_at, str) and checked_at.endswith("Z")
@@ -86,7 +91,10 @@ def public_status(snapshot):
         status = "degraded"
     else:
         status = "healthy"
-    return {"status": status, "checked_at": checked_at}
+    if status == "unavailable":
+        return {"status": status, "checked_at": checked_at}
+    applications = public_applications(snapshot.get("applications"))
+    return {"status": status, "checked_at": checked_at, "applications": applications}
 
 
 def _decode_claims(token):
