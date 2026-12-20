@@ -6,7 +6,11 @@ import { LiquidLogo } from "./components/LiquidLogo";
 import { platformPage } from "./content/platform";
 import { RUN_PATH } from "./content/run";
 import { ADMISSION_PATH } from "./content/admission";
+import { DRILL_PATH } from "./content/drill";
+import { INVENTORY_PATH } from "./content/inventory";
 import { AdmissionPage } from "./pages/AdmissionPage";
+import { InventoryPage } from "./pages/InventoryPage";
+import { RestoreDrillPage } from "./pages/RestoreDrillPage";
 import { AboutPage } from "./pages/AboutPage";
 import { DecisionsPage } from "./pages/DecisionsPage";
 import { EditorialPage } from "./pages/EditorialPage";
@@ -105,6 +109,8 @@ function PublicPage({ path, status, reducedMotion }: {
   if (path === "/decisions") return <DecisionsPage />;
   if (path === RUN_PATH) return <PipelineRunPage />;
   if (path === ADMISSION_PATH) return <AdmissionPage />;
+  if (path === INVENTORY_PATH) return <InventoryPage status={status} />;
+  if (path === DRILL_PATH) return <RestoreDrillPage />;
   if (path === "/journal") {
     return (
       <Suspense fallback={<main className="page shell" role="status">Loading the journal…</main>}>

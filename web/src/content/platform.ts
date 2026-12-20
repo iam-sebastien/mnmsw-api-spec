@@ -62,6 +62,7 @@ export const PLATFORM_PAGES: PlatformPage[] = [
         title: "Bootstrap once, then GitOps",
         body: "The nodes are Proxmox virtual machines joined with kubeadm. After bootstrap, one root Argo CD Application points at the rest of the repository, so every platform change after that is a pull request.",
         evidence: [{ label: "clusters/homelab", href: `${GITOPS}/clusters/homelab` }],
+        follow: { label: "Every Argo CD application, with its live state", href: "/kubernetes/inventory" },
       },
       {
         title: "Traffic stays on the lab network",
@@ -91,9 +92,10 @@ export const PLATFORM_PAGES: PlatformPage[] = [
       },
       {
         title: "Backups, with their limit written down",
-        body: "Velero backs up Kubernetes objects to a SeaweedFS bucket and triggers Longhorn volume backups into another.",
+        body: "Longhorn backs up the data volumes to a SeaweedFS bucket every night. Velero is set up to back up Kubernetes objects to another bucket. Its first backup and restore, of objects only, worked on 2026-12-20; its two schedules are still paused, so it does not run on its own yet.",
         scope: "Both buckets are on the same physical host as the cluster. This protects against mistakes, not against losing the host.",
         evidence: [{ label: "Velero values and notes", href: `${GITOPS_FILE}/platform/velero/values.yaml` }],
+        follow: { label: "Velero's first backup and restore, compared object by object", href: "/kubernetes/restore-drill" },
       },
       {
         title: "Identity and secrets",

@@ -20,6 +20,40 @@ describe("public live status client", () => {
     expect(fetcher).toHaveBeenCalledWith("/api/public/status", expect.objectContaining({ cache: "no-store" }));
   });
 
+  it("checks every application entry again and drops what it cannot trust", async () => {
+    const fetcher = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        status: "degraded",
+        checked_at: "2026-12-19T12:00:00Z",
+        applications: [
+          { name: "vault", project: "platform", namespace: "vault", sync: "Synced", health: "Healthy", auto: true, repo: "x" },
+          { name: "odd", project: "Not.A.Name", namespace: null, sync: "Sideways", health: 3, auto: "yes" },
+          { name: "host.example.internal", sync: "Synced", health: "Healthy" },
+          "not-an-object",
+        ],
+      }),
+    });
+
+    await expect(getPublicStatus(fetcher)).resolves.toEqual({
+      status: "degraded",
+      checked_at: "2026-12-19T12:00:00Z",
+      applications: [
+        { name: "vault", project: "platform", namespace: "vault", sync: "Synced", health: "Healthy", auto: true },
+        { name: "odd", project: null, namespace: null, sync: "Unknown", health: "Unknown", auto: false },
+      ],
+    });
+  });
+
+  it("lists no applications in an unavailable answer", async () => {
+    const fetcher = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ status: "unavailable", checked_at: null, applications: [{ name: "vault" }] }),
+    });
+
+    await expect(getPublicStatus(fetcher)).resolves.toEqual({ status: "unavailable", checked_at: null });
+  });
+
   it("returns unavailable rather than sample data on HTTP or network failure", async () => {
     const failedResponse = vi.fn().mockResolvedValue({ ok: false });
     const failedNetwork = vi.fn().mockRejectedValue(new Error("offline"));

@@ -54,6 +54,8 @@ describe("Platform Lab application routes", () => {
       ["/ci-cd", "Build once. Promote the digest."],
       ["/ci-cd/run", "One commit, from merge to staging."],
       ["/devsecops/admission", "The cluster says no."],
+      ["/kubernetes/inventory", "Everything Argo CD runs, right now."],
+      ["/kubernetes/restore-drill", "Back up, restore beside it, compare."],
       ["/devsecops", "Controls that travel with the artifact."],
       ["/security", "Controls that travel with the artifact."],
       ["/observability", "Observe what is actually running."],

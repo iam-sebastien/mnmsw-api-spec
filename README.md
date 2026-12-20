@@ -23,11 +23,11 @@ read-only collection for the private operations dashboard.
 | Endpoint | Purpose |
 |---|---|
 | `/` | Public Platform Engineering Lab portfolio with live aggregate status |
-| `/about`, `/architecture`, `/kubernetes`, `/ci-cd`, `/ci-cd/run`, `/devsecops`, `/devsecops/admission`, `/observability`, `/decisions`, `/journal` | Public engineering pages; `/about` is the route for recruiters and hiring managers, `/ci-cd/run` follows one real pipeline run from merge to staging, `/devsecops/admission` shows what the cluster's admission checks refused or warned about, `/decisions` holds the decisions and the lab's limits; `/projects` and `/docs` remain as secondary pages |
+| `/about`, `/architecture`, `/kubernetes`, `/kubernetes/inventory`, `/kubernetes/restore-drill`, `/ci-cd`, `/ci-cd/run`, `/devsecops`, `/devsecops/admission`, `/observability`, `/decisions`, `/journal` | Public engineering pages; `/about` is the route for recruiters and hiring managers, `/ci-cd/run` follows one real pipeline run from merge to staging, `/devsecops/admission` shows what the cluster's admission checks refused or warned about, `/kubernetes/inventory` lists every Argo CD application with its live sync and health, `/kubernetes/restore-drill` records Velero's first backup and restore, `/decisions` holds the decisions and the lab's limits; `/projects` and `/docs` remain as secondary pages |
 | `/dashboard` | Operations interface; detailed data is available only on the Tailscale host after Keycloak authorization |
 | `/portfolio`, `/security`, `/ops` | Aliases for `/`, `/devsecops` and `/dashboard` |
 | `/api/version` | Immutable build identity for delivery verification |
-| `/api/public/status` | Sanitized `healthy` / `degraded` / `unavailable` state and check time only |
+| `/api/public/status` | Sanitized `healthy` / `degraded` / `unavailable` state and check time; in a live answer also each Argo CD application's name, project, namespace, sync and health states and sync setting, filtered by `app/public_inventory.py` in both the internal API and the public process |
 | `/api/config` | Non-secret OIDC issuer and public client ID for the browser |
 | `/healthz` | Liveness and readiness |
 | `/metrics` | Prometheus-compatible counters |

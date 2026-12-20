@@ -57,6 +57,8 @@ class LiveSourceParsingTest(unittest.TestCase):
                     "dest_namespace": "app-dev",
                     "sync_status": "Synced",
                     "health_status": "Healthy",
+                    "project": "workloads",
+                    "autosync_enabled": "true",
                     "repo": "https://internal.example/repo",
                     "dest_server": "https://kubernetes.default.svc",
                 },
@@ -65,7 +67,8 @@ class LiveSourceParsingTest(unittest.TestCase):
         })
 
         self.assertEqual(result, [{
-            "name": "portfolio", "namespace": "app-dev", "health": "Healthy", "sync": "Synced", "revision": None,
+            "name": "portfolio", "namespace": "app-dev", "health": "Healthy", "sync": "Synced",
+            "project": "workloads", "auto": True, "revision": None,
         }])
         self.assertNotIn("internal.example", repr(result))
         self.assertNotIn("kubernetes.default.svc", repr(result))
@@ -97,7 +100,8 @@ class LiveSourceParsingTest(unittest.TestCase):
         self.assertEqual(live_sources.parse_argocd_applications({
             "status": "success",
             "data": {"result": [{"metric": {"name": "bootstrap"}, "value": ["1", "1"]}]},
-        }), [{"name": "bootstrap", "namespace": None, "health": None, "sync": None, "revision": None}])
+        }), [{"name": "bootstrap", "namespace": None, "health": None, "sync": None, "project": None, "auto": False,
+               "revision": None}])
 
     def test_json_reader_accepts_valid_data_and_rejects_bad_or_oversized_responses(self):
         request = Request("https://cluster.example/api/v1/nodes")

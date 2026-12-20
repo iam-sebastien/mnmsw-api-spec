@@ -78,7 +78,7 @@ export const LAYERS: PlatformLayer[] = [
     id: "data",
     name: "Data",
     title: "State, with its limits written down.",
-    line: "Longhorn volumes, SeaweedFS object storage and CloudNativePG. Velero backs up objects and volumes, to buckets on the same host.",
+    line: "Longhorn volumes, SeaweedFS object storage and CloudNativePG. Longhorn backs up the data volumes nightly, to a bucket on the same host; Velero, for objects, has had one backup and restore.",
     facts: [
       { label: "Volumes", value: "Longhorn" },
       { label: "Objects", value: "SeaweedFS" },

@@ -32,6 +32,16 @@ Notable changes to this project are documented here. This changelog follows
   image staging runs is refused in production for lack of a signed QA attestation and admitted in dev; a privileged pod
   is refused by Pod Security; `nginx:latest` is admitted with five warnings. Also a table of every admission check on
   the application namespaces and what the demo does not prove. Linked from DevSecOps, the run page and the About page.
+- Add `/kubernetes/inventory`: every Argo CD application with its live sync and health, grouped by project, with a
+  note on states that are expected (production is Degraded until an image passes QA). `/api/public/status` now also
+  lists the applications in a live answer, reduced by `app/public_inventory.py` to names and states (no revisions,
+  repositories or servers); the internal API and the public process both apply the filter. Both need the new image.
+- Add `/kubernetes/restore-drill`: Velero's first backup (app-dev's objects, 18 in 11 s) and its restore into a scratch
+  namespace (11 objects in 16 s, Deployments at 0 replicas), with each object compared to the live one, what was left
+  out and why, the two findings (a sealed secret cannot be read in another namespace; the namespace came back without
+  its Pod Security labels), the manifests and the limits.
+- Say that Velero's schedules are still paused where the site described Velero as backing up on its own.
+- Share one evidence-link component and the facts, quoted-output and table styles across the record pages.
 - Lint the frontend with oxlint in the image build.
 - Start the CI job on a push to `main` through GitHub's webhook. Such a run has no person behind it, runs as the
   `mnmsw-ci` account and delivers to dev only; staging stays a person's decision.

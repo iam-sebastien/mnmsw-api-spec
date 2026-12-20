@@ -7,6 +7,8 @@ import { SKILLS, SUMMARY, TOURS } from "./hiring";
 import { DECISIONS, NEXT_STEPS, NOT_THIS, SMALL_DECISIONS } from "./record";
 import { DIGEST_CHANGES, PRODUCTION_PATH, RUN_CHANGES, RUN_FACTS, RUN_STEPS, RUN_TIMING } from "./run";
 import { ADMISSION_LAYERS, ADMISSION_LIMITS, ADMISSION_REQUESTS } from "./admission";
+import { BACKUP_MANIFEST, COMPARISONS, DRILL_LIMITS, DRILL_STEPS, LEFT_OUT, LESSONS, RESTORE_MANIFEST } from "./drill";
+import { INVENTORY_LIMITS, INVENTORY_NOTES, PROJECTS, READING } from "./inventory";
 
 // What must never appear on a public page: internal names and addresses, node names, tailnet hosts.
 const FORBIDDEN = [
@@ -60,7 +62,20 @@ function publicText(): string[] {
     ...ADMISSION_LAYERS.flatMap((layer) => [layer.check, layer.scope]),
     ...ADMISSION_LIMITS.flatMap((limit) => [limit.title, limit.body]),
   ];
-  return [...pages, ...journal, ...layers, ...home, ...hiring, ...record, ...run, ...admission];
+  const inventory = [
+    ...Object.values(PROJECTS).flatMap((project) => [project.title, project.body]),
+    ...INVENTORY_NOTES.map((note) => note.text),
+    ...READING.flatMap((item) => [item.term, item.body]),
+    ...INVENTORY_LIMITS.flatMap((limit) => [limit.title, limit.body]),
+  ];
+  const drill = [
+    ...DRILL_STEPS.flatMap((step) => [step.title, step.body]),
+    ...COMPARISONS.flatMap((item) => [item.object, item.detail]),
+    ...LEFT_OUT.flatMap((item) => [item.what, item.why]),
+    ...[...LESSONS, ...DRILL_LIMITS].flatMap((item) => [item.title, item.body]),
+    BACKUP_MANIFEST, RESTORE_MANIFEST,
+  ];
+  return [...pages, ...journal, ...layers, ...home, ...hiring, ...record, ...run, ...admission, ...inventory, ...drill];
 }
 
 describe("platform page content", () => {
