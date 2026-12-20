@@ -264,6 +264,8 @@ spec:
       emptyDir: {}
     # Shared across the source and image scan pods (and across builds) by a PVC in mnmsw-k8s:
     # platform/namespaces/trivy-cache.yaml. The two scan stages run one after the other, so ReadWriteOnce is enough.
+    # The scans only read the database in it: CronJob ci/trivy-db-refresh downloads it every night (see
+    # scripts/trivy-db-check.sh for why a build must not).
     - name: trivy-cache
       persistentVolumeClaim:
         claimName: trivy-cache
@@ -301,10 +303,12 @@ spec:
         container('trivy') {
           // vuln: the pinned dependencies with a known fix. misconfig: the Dockerfile. license: the licences of those
           // dependencies. Secrets are Gitleaks' job (the stage before), so the secret scanner is off. This is the same
-          // image and flags are reused by the later image scan.
+          // image and flags are reused by the later image scan. --skip-db-update: the nightly refresh owns the database,
+          // and scripts/trivy-db-check.sh refuses one that is missing or more than three days old.
           sh '''
             trivy --version
-            trivy fs --no-progress \
+            sh scripts/trivy-db-check.sh
+            trivy fs --no-progress --skip-db-update \
               --scanners vuln,misconfig,license \
               --severity HIGH,CRITICAL \
               --skip-dirs .git \
@@ -690,12 +694,13 @@ spec:
           // First the vulnerability report, then the SBOM (CycloneDX) of the same image, which Cosign attests next.
           sh '''
             trivy --version
-            trivy image --no-progress --image-src remote \
+            sh scripts/trivy-db-check.sh
+            trivy image --no-progress --skip-db-update --image-src remote \
               --severity HIGH,CRITICAL \
               --ignorefile .trivyignore.yaml \
               --exit-code "$TRIVY_EXIT_CODE" \
               "$IMAGE_REF"
-            trivy image --no-progress --image-src remote \
+            trivy image --no-progress --skip-db-update --image-src remote \
               --format cyclonedx --output sbom.cdx.json \
               "$IMAGE_REF"
           '''
