@@ -197,6 +197,12 @@ h1 em, h2 em { color: var(--gold); font-style: normal; }
 .architecture-explorer__components button:hover, .architecture-explorer__components button[aria-pressed="true"] { border-color: rgba(203, 181, 141, .7); background: rgba(203, 181, 141, .08); }
 .architecture-explorer__components button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .architecture-explorer__component-layer { color: var(--muted); font-size: 8px; letter-spacing: .1em; text-transform: uppercase; }
+/* Between the stacked phone/tablet header and a wide screen, the full wordmark and eight links do not fit on one row:
+   keep the round mark (the link keeps its accessible name) and tighten the gaps. */
+@media (min-width: 901px) and (max-width: 1260px) {
+  .brand-name { display: none; }
+  .nav-links { gap: clamp(12px, 1.4vw, 22px); }
+}
 @media (max-width: 900px) {
   .shell { width: min(100% - 40px, 720px); }
   .nav { align-items: flex-start; flex-direction: column; gap: 8px; padding-block: 12px; }
@@ -226,7 +232,7 @@ h1 em, h2 em { color: var(--gold); font-style: normal; }
   .editorial-grid { grid-template-columns: 1fr; }
   .page-hero h1, .private-gate h1, .ops-hero-copy h1 { font-size: clamp(44px, 13vw, 62px); }
   .editorial-row { grid-template-columns: 34px 1fr; gap: 12px; }
-  .editorial-row p { grid-column: 2; }
+  .editorial-row p, .editorial-row > :nth-child(n + 3) { grid-column: 2; }
   .reference-links, .metric-ledger { grid-template-columns: 1fr; }
   .footer { flex-direction: column; gap: 6px; }
   .topology-canvas { height: 320px; }

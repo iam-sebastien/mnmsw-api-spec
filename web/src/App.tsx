@@ -1,9 +1,11 @@
 import { lazy, Suspense } from "react";
 import { usePublicStatus } from "./hooks/usePublicStatus";
 import { useReducedMotion } from "./hooks/useMotion";
+import { useScrollToHash } from "./hooks/useScrollToHash";
 import { LiquidLogo } from "./components/LiquidLogo";
 import { platformPage } from "./content/platform";
 import { AboutPage } from "./pages/AboutPage";
+import { DecisionsPage } from "./pages/DecisionsPage";
 import { EditorialPage } from "./pages/EditorialPage";
 import { HomePage } from "./pages/HomePage";
 import { PlatformPage } from "./pages/PlatformPage";
@@ -21,6 +23,7 @@ export const NAVIGATION = [
   ["/ci-cd", "CI/CD & GitOps"],
   ["/devsecops", "DevSecOps"],
   ["/observability", "Observability"],
+  ["/decisions", "Decisions"],
   ["/journal", "Journal"],
 ] as const;
 
@@ -89,6 +92,7 @@ function PublicPage({ path, status, reducedMotion }: {
 }) {
   if (path === "/") return <HomePage status={status} reducedMotion={reducedMotion} />;
   if (path === "/about") return <AboutPage reducedMotion={reducedMotion} />;
+  if (path === "/decisions") return <DecisionsPage />;
   if (path === "/journal") {
     return (
       <Suspense fallback={<main className="page shell" role="status">Loading the journal…</main>}>
@@ -106,6 +110,7 @@ export function App() {
   const privateView = path === "/dashboard";
   const status = usePublicStatus(!privateView);
   const reducedMotion = useReducedMotion();
+  useScrollToHash();
 
   if (privateView) {
     return (

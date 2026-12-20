@@ -50,6 +50,7 @@ describe("Platform Lab application routes", () => {
       ["/devsecops", "Controls that travel with the artifact."],
       ["/security", "Controls that travel with the artifact."],
       ["/observability", "Observe what is actually running."],
+      ["/decisions", "Every choice has a cost."],
       ["/journal", "Engineering is a record of choices."],
       ["/projects", "Systems built to be operated."],
       ["/docs", "The decisions are part of the product."],
@@ -73,7 +74,7 @@ describe("Platform Lab application routes", () => {
     const navigation = screen.getByRole("navigation", { name: "Primary navigation" });
     const links = within(navigation).getAllByRole("link").map((link) => link.getAttribute("href"));
     expect(links).toEqual(expect.arrayContaining([
-      "/about", "/architecture", "/kubernetes", "/ci-cd", "/devsecops", "/observability", "/journal",
+      "/about", "/architecture", "/kubernetes", "/ci-cd", "/devsecops", "/observability", "/decisions", "/journal",
     ]));
     const footer = screen.getByRole("navigation", { name: "Secondary navigation" });
     expect(within(footer).getByRole("link", { name: "Operations (private)" })).toHaveAttribute("href", "/dashboard");

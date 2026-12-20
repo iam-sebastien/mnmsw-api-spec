@@ -6,12 +6,13 @@ read-only cluster access; this public process has no Kubernetes token and proxie
 Routes
   GET /            browser portfolio, or JSON service identity for machine clients
   GET /portfolio   browser portfolio (same page as /)
-  GET /about       what the lab is and how to check it
+  GET /about       what the lab shows, for recruiters and hiring managers, and how to check it
   GET /architecture infrastructure architecture explorer
   GET /kubernetes  the cluster and its platform components
   GET /ci-cd       CI/CD and GitOps delivery
   GET /devsecops   security controls (/security is the older address of the same page)
   GET /observability monitoring, logs and traces
+  GET /decisions   the decisions behind the platform, their costs, and its limits
   GET /journal     engineering journal
   GET /projects    engineering projects and platform proof
   GET /docs        engineering documentation index
@@ -61,7 +62,7 @@ SECURITY_HEADERS = [
 # Browser routes all receive the React application shell; the client renders the page for the path.
 _SPA_ROUTES = (
     "/portfolio", "/about", "/architecture", "/kubernetes", "/ci-cd", "/devsecops", "/security", "/observability",
-    "/journal", "/projects", "/docs", "/dashboard", "/ops",
+    "/decisions", "/journal", "/projects", "/docs", "/dashboard", "/ops",
 )
 _ROUTES = ("/",) + _SPA_ROUTES + (
     "/healthz", "/api/greet", "/api/version", "/api/public/status", "/api/config", "/metrics",
