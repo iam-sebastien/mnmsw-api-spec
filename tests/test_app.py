@@ -199,11 +199,14 @@ class AppTest(unittest.TestCase):
         self.assertGreater(int(headers["Content-Length"]), 0)
         self.assertEqual(call("/healthz", method="HEAD")[2], "")
         self.assertEqual(call("/api/greet", method="HEAD")[2], "")
+        self.assertEqual(call("/api/public/status", method="HEAD")[2], "")
+        self.assertEqual(call("/api/config", method="HEAD")[2], "")
         self.assertEqual(call("/metrics", method="HEAD")[2], "")
 
     def test_every_response_carries_the_security_headers(self):
         cases = [call("/"), call("/healthz"), call("/api/greet"), call("/api/greet", "name="),
-                 call("/metrics"), call("/nope"), call("/", method="POST")]
+                 call("/api/public/status"), call("/api/config"), call("/metrics"), call("/nope"),
+                 call("/", method="POST")]
         for status, headers, _ in cases:
             for name, value in main.SECURITY_HEADERS:
                 self.assertEqual(headers.get(name), value, "%s on %s" % (name, status))
@@ -225,6 +228,18 @@ class AppTest(unittest.TestCase):
         self.assertNotIn("random-probe", body)
         self.assertIn('sample_app_info{version="9.9"} 1', body)
         self.assertTrue(body.endswith("\n"))
+
+    def test_asset_probes_do_not_create_unbounded_metric_labels(self):
+        call("/assets/probe-one.svg")
+        call("/assets/probe-two.svg")
+        call("/ui/probe-one.js")
+        call("/ui/probe-two.js")
+        _, _, body = call("/metrics")
+
+        self.assertNotIn("probe-one", body)
+        self.assertNotIn("probe-two", body)
+        self.assertIn('route="assets"', body)
+        self.assertIn('route="ui"', body)
 
     def test_metrics_escape_version_label(self):
         with mock.patch.dict(os.environ, {"APP_VERSION": 'release"\\\nnext'}):
