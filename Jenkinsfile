@@ -334,8 +334,11 @@ spec:
     fsGroup: 1000
     seccompProfile: { type: RuntimeDefault }
   volumes:
+    # In memory (tmpfs), not on the node's disk: npm installs about 10,000 files here, and every VM's disk is
+    # the one HDD that etcd writes to as well. On disk, this stage pushed control-plane IO wait from about 18%
+    # to 46% (build #27, 2026-12-20). What is written here counts against the writing container's memory limit.
     - name: tmp
-      emptyDir: {}
+      emptyDir: { medium: Memory, sizeLimit: 1536Mi }
   containers:
     - name: jnlp
       image: ${jnlpImage()}
@@ -370,9 +373,10 @@ spec:
       env:
         - { name: HOME, value: /tmp }
         - { name: NPM_CONFIG_CACHE, value: /tmp/npm-cache }
+      # 512Mi for node itself, as before, plus what npm keeps in /tmp: node_modules (about 250 MB) and its cache.
       resources:
-        requests: { cpu: 100m, memory: 128Mi }
-        limits: { cpu: 500m, memory: 512Mi }
+        requests: { cpu: 100m, memory: 1Gi }
+        limits: { cpu: 500m, memory: 2Gi }
       securityContext:
         allowPrivilegeEscalation: false
         capabilities: { drop: [ALL] }
@@ -385,11 +389,20 @@ spec:
       steps {
         sh 'git log -1 --format="%h %an: %s"'
         container('node') {
+          // The frontend is checked in a copy under /tmp, which is in memory (see the pod above), so node_modules
+          // and npm's cache never reach a disk. Only the built bundle comes back to the workspace: the Python tests
+          // serve it. Vite writes it to ../app/static/ui, which from /tmp/web is /tmp/app/static/ui.
           sh '''
-            cd web
-            npm ci
-            npm test
-            npm run build
+            rm -rf /tmp/web /tmp/app
+            cp -R web /tmp/web
+            (
+              cd /tmp/web
+              npm ci
+              npm test
+              npm run build
+            )
+            rm -rf app/static/ui
+            cp -R /tmp/app/static/ui app/static/ui
           '''
         }
         container('python') {

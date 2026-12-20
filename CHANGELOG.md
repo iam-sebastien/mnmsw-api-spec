@@ -41,6 +41,11 @@ Notable changes to this project are documented here. This changelog follows
 
 ### Fixed
 
+- CI Test stage: npm now works in an in-memory `/tmp` (node_modules and its cache never reach a disk), and only
+  the built bundle is copied back. On disk it pushed control-plane IO wait from about 18% to 46% (build #27).
+  The node container's memory goes from 512Mi to 2Gi to hold it.
+- Frontend route test: each page heading may take up to 10 s, the test up to 2 minutes, so a slow CI node
+  does not fail it (build #27).
 - Site: links to a section of another page (such as `/decisions#limits` or a journal entry) now land on that section;
   the page is drawn by script, so the browser's own jump ran before the section existed.
 - Site: on phones, the body of each row on the Kubernetes, CI/CD & GitOps, DevSecOps and Observability pages sat in

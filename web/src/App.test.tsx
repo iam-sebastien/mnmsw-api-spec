@@ -41,6 +41,11 @@ describe("Platform Lab application routes", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  // Some pages load on first use (React.lazy), and on a busy CI node that can take longer than the default 1 s:
+  // build #27 failed here while the cluster's disk was overloaded (the whole suite took 294 s), though the same
+  // commit passed in GitHub Actions. So each heading gets up to 10 s, and the walk through all the pages 2 minutes.
+  const HEADING_WAIT = { timeout: 10_000 };
+
   it("routes every public page, and the older addresses, through the same live React shell", async () => {
     const cases = [
       ["/about", "A homelab run like production."],
@@ -63,10 +68,10 @@ describe("Platform Lab application routes", () => {
       window.history.replaceState({}, "", path);
       vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false }));
       const { unmount } = render(<App />);
-      expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(title);
+      expect(await screen.findByRole("heading", { level: 1 }, HEADING_WAIT)).toHaveTextContent(title);
       unmount();
     }
-  });
+  }, 120_000);
 
   it("links every page the portfolio promises from the primary navigation, and the private dashboard from the footer", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false }));
