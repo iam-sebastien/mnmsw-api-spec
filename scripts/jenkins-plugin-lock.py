@@ -14,9 +14,9 @@ plugin names contain words such as `auth` or `token`, so .gitleaks.toml exempts 
 jenkins-image workflow fails unless every line is a `name:version` pin).
 
 Usage:  scripts/jenkins-plugin-lock.py [CORE_VERSION] [plugin ...] > images/jenkins-controller/plugins.txt
-        scripts/jenkins-plugin-lock.py 2.594 kubernetes workflow-aggregator git job-dsl \
+        scripts/jenkins-plugin-lock.py 2.595 kubernetes workflow-aggregator git job-dsl \
             configuration-as-code oic-auth matrix-auth pipeline-stage-view authorize-project slack \
-            prometheus opentelemetry sonar
+            prometheus opentelemetry sonar github
 Needs only the Python standard library and network access to updates.jenkins.io.
 """
 import json
@@ -24,7 +24,7 @@ import sys
 import urllib.request
 
 # The core in images/jenkins-controller/Dockerfile (its FROM line). Keep the two the same.
-DEFAULT_CORE = "2.594"
+DEFAULT_CORE = "2.595"
 DEFAULT_TOP = [
     "kubernetes",
     "workflow-aggregator",
@@ -43,6 +43,9 @@ DEFAULT_TOP = [
     # withSonarQubeEnv in the Jenkinsfile. Added to plugins.txt by hand in #18 but not
     # here, so a re-run dropped it.
     "sonar",
+    # Receives GitHub's push webhook at /github-webhook/ (checked against a shared secret) and starts the jobs that
+    # build that repository: the githubPush() trigger in jenkins/jobs.groovy. Brings only github-api with it.
+    "github",
 ]
 
 
