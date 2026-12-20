@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Platform Engineering Lab: a production-minded DevSecOps platform running on a seven-node Kubernetes homelab.">
+    <title>Platform Engineering Lab</title>
+    <link rel="stylesheet" href="/assets/site.css">
+  </head>
+  <body>
+    <header class="site-header">
+      <nav class="nav shell" aria-label="Primary navigation">
+        <a class="brand" href="/">Platform Engineering Lab<span>.</span></a>
+        <div class="nav-links">
+          <a href="#platform">Platform</a>
+          <a href="#delivery">Delivery</a>
+          <a href="#infrastructure">Infrastructure</a>
+        </div>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero shell">
+        <div class="hero-copy">
+          <p class="eyebrow">LIVE HOMELAB / DEVSECOPS</p>
+          <h1>Engineering a platform that is <em>built to be understood.</em></h1>
+          <p class="hero-lede">A practical portfolio of Kubernetes, GitOps, security automation and reliability work—running on a seven-node homelab instead of a slide deck.</p>
+          <div class="hero-actions">
+            <a class="button button-primary" href="#platform">Explore the platform <span>↓</span></a>
+            <a class="button button-quiet" href="/api/version">View build identity ↗</a>
+          </div>
+        </div>
+        <aside class="hero-status" aria-label="Platform status">
+          <div class="status-top"><span class="status-dot"></span> Platform online</div>
+          <div class="status-line"><span>Runtime</span><strong>Kubernetes v1.34</strong></div>
+          <div class="status-line"><span>Access</span><strong>Tailscale zero-trust</strong></div>
+          <div class="status-line"><span>Delivery</span><strong>GitOps / Argo CD</strong></div>
+          <div class="status-line"><span>Image trust</span><strong>Cosign + Kyverno</strong></div>
+        </aside>
+      </section>
+
+      <section id="platform" class="section shell">
+        <div class="section-heading"><p class="eyebrow">01 / THE PLATFORM</p><h2>The infrastructure is the portfolio.</h2><p>Every component exists to demonstrate a real engineering decision: secure access, reproducible delivery, observable workloads and recoverable state.</p></div>
+        <div class="card-grid">
+          <article class="card"><span class="card-number">01</span><h3>Platform engineering</h3><p>Proxmox HA hosts a seven-node Kubernetes cluster with a highly available control plane, four workers and bounded workloads.</p><div class="tags"><span>Kubernetes</span><span>Proxmox</span><span>Longhorn</span></div></article>
+          <article class="card card-accent"><span class="card-number">02</span><h3>Security by default</h3><p>Secrets, identities, image provenance and admission policies are treated as part of the platform—not afterthoughts.</p><div class="tags"><span>Keycloak</span><span>Cosign</span><span>Kyverno</span></div></article>
+          <article class="card"><span class="card-number">03</span><h3>Evidence over claims</h3><p>Builds retain test results, coverage, vulnerability reports, SBOMs, signatures and deployment history for review.</p><div class="tags"><span>Trivy</span><span>SonarQube</span><span>Prometheus</span></div></article>
+        </div>
+      </section>
+
+      <section id="delivery" class="section section-dark">
+        <div class="shell split">
+          <div class="section-heading"><p class="eyebrow">02 / DELIVERY</p><h2>Build once. Promote the digest.</h2><p>The CI pipeline turns a developer push into a signed artifact contract. A separate CD repository consumes that exact digest for environment delivery.</p><a class="text-link" href="/assets/ci-to-cd-boundary.svg">Open the CI architecture <span>↗</span></a></div>
+          <div class="pipeline-list">
+            <div class="pipeline-step"><span>01</span><div><strong>Validate</strong><small>Gitleaks · Trivy SCA · tests · SonarQube SAST</small></div></div>
+            <div class="pipeline-step"><span>02</span><div><strong>Package</strong><small>Kaniko builds an immutable Nexus image digest</small></div></div>
+            <div class="pipeline-step"><span>03</span><div><strong>Prove</strong><small>Trivy image scan · CycloneDX SBOM · Cosign</small></div></div>
+            <div class="pipeline-step"><span>04</span><div><strong>Hand off</strong><small>Signed digest, evidence and SBOM move to CD</small></div></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="infrastructure" class="section shell">
+        <div class="section-heading"><p class="eyebrow">03 / WHERE IT RUNS</p><h2>A real platform, not a diagram.</h2><p>Dell PowerEdge hardware, Proxmox HA, Tailscale access, ingress, distributed storage and observability form the deployment foundation.</p></div>
+        <figure class="architecture-figure"><img src="/assets/cluster-architecture.png" alt="Architecture of the seven-node Proxmox and Kubernetes homelab cluster"><figcaption>Seven-node Kubernetes v1.34 cluster: three control-plane nodes, four workers, Proxmox HA, Tailscale, Longhorn and platform services.</figcaption></figure>
+        <div class="architecture-links"><a class="architecture-link" href="/assets/cd-flow.svg"><span>CD flow</span><small>GitOps, Argo CD and runtime state ↗</small></a><a class="architecture-link" href="/assets/ci-to-cd-boundary.svg"><span>CI boundary</span><small>Developer push to signed artifact ↗</small></a><a class="architecture-link" href="/healthz"><span>Health check</span><small>Readiness endpoint ↗</small></a></div>
+      </section>
+    </main>
+
+    <footer class="footer shell"><span>Platform Engineering Lab</span><span>Built, secured and operated in a homelab.</span></footer>
+  </body>
+</html>

@@ -7,9 +7,11 @@ from wsgiref.util import setup_testing_defaults
 from app import main
 
 
-def call(path="/", query="", method="GET"):
+def call(path="/", query="", method="GET", accept=""):
     """Run one request through the WSGI app; return (status, headers dict, body text)."""
     environ = {"REQUEST_METHOD": method, "PATH_INFO": path, "QUERY_STRING": query}
+    if accept:
+        environ["HTTP_ACCEPT"] = accept
     setup_testing_defaults(environ)
     captured = {}
 
@@ -30,6 +32,26 @@ class AppTest(unittest.TestCase):
             status, _, body = call("/")
         self.assertEqual(status, "200 OK")
         self.assertEqual(json.loads(body), {"service": "mnmsw-api-spec", "version": "1.2.3"})
+
+    def test_browser_root_serves_the_portfolio(self):
+        status, headers, body = call("/", accept="text/html,application/xhtml+xml")
+        self.assertEqual(status, "200 OK")
+        self.assertIn("text/html", headers["Content-Type"])
+        self.assertIn("Platform Engineering Lab", body)
+        self.assertIn("ci-to-cd-boundary.svg", body)
+        self.assertIn("cluster-architecture.png", body)
+
+    def test_version_api_keeps_the_machine_contract(self):
+        with mock.patch.dict(os.environ, {"APP_VERSION": "1.2.3"}):
+            status, _, body = call("/api/version")
+        self.assertEqual(status, "200 OK")
+        self.assertEqual(json.loads(body), {"service": "mnmsw-api-spec", "version": "1.2.3"})
+
+    def test_portfolio_asset_is_available(self):
+        status, headers, body = call("/assets/site.css")
+        self.assertEqual(status, "200 OK")
+        self.assertIn("text/css", headers["Content-Type"])
+        self.assertIn("--blue", body)
 
     def test_version_defaults_to_dev(self):
         with mock.patch.dict(os.environ, clear=True):
