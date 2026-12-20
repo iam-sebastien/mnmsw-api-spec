@@ -106,7 +106,7 @@ class DashboardApiTest(unittest.TestCase):
         ]}), mock.patch.object(dashboard_api, "collect_snapshot") as collect:
             status, _, _ = call("/api/ops/overview", "Bearer %s" % token(claims))
 
-        self.assertEqual(status, "403 Forbidden")
+        self.assertEqual(status, "401 Unauthorized")
         collect.assert_not_called()
 
     def test_private_overview_returns_detail_only_after_keycloak_validation(self):

@@ -1,0 +1,185 @@
+"""Private, read-only API for live Platform Lab operations data."""
+
+import base64
+import json
+import os
+import re
+import ssl
+import time
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlsplit
+from urllib.request import HTTPRedirectHandler, HTTPSHandler, Request, build_opener
+
+from .live_sources import DataUnavailable, collect_snapshot
+
+_GROUP_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9:_-]{0,127}")
+_TOKEN_RE = re.compile(r"[A-Za-z0-9._~-]{20,8192}")
+_SECURITY_HEADERS = [
+    ("X-Content-Type-Options", "nosniff"),
+    ("X-Frame-Options", "DENY"),
+    ("Referrer-Policy", "no-referrer"),
+    ("Cache-Control", "no-store"),
+    ("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'; object-src 'none'"),
+    ("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()"),
+    ("Cross-Origin-Resource-Policy", "same-origin"),
+    ("Cross-Origin-Opener-Policy", "same-origin"),
+    ("Cross-Origin-Embedder-Policy", "require-corp"),
+]
+
+
+class IdentityUnavailable(Exception):
+    """Keycloak could not validate the user's access token."""
+
+
+class Unauthorized(Exception):
+    """No valid access token was provided."""
+
+
+class Forbidden(Exception):
+    """The authenticated user lacks the required read-only group."""
+
+
+class _NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def _send(start_response, status, payload, head=False, extra=()):
+    body = (json.dumps(payload, separators=(",", ":")) + "\n").encode("utf-8")
+    headers = [("Content-Type", "application/json; charset=utf-8"), ("Content-Length", str(len(body)))]
+    headers.extend(_SECURITY_HEADERS)
+    headers.extend(extra)
+    start_response(status, headers)
+    return [] if head else [body]
+
+
+def public_status(snapshot):
+    """Project a source snapshot onto the only fields permitted on the public site."""
+    checked_at = snapshot.get("checked_at") if isinstance(snapshot, dict) else None
+    if not isinstance(checked_at, str) or not checked_at.endswith("Z"):
+        checked_at = None
+    sources = snapshot.get("sources", {}) if isinstance(snapshot, dict) else {}
+    required = (sources.get("kubernetes"), sources.get("argocd")) if isinstance(sources, dict) else ()
+    if not required or any(state == "unavailable" for state in required):
+        status = "unavailable"
+    elif any(state != "healthy" for state in required):
+        status = "degraded"
+    else:
+        status = "healthy"
+    return {"status": status, "checked_at": checked_at}
+
+
+def _decode_claims(token):
+    parts = token.split(".")
+    if len(parts) != 3:
+        raise Unauthorized
+    try:
+        payload = parts[1] + "=" * (-len(parts[1]) % 4)
+        claims = json.loads(base64.urlsafe_b64decode(payload.encode("ascii")))
+    except (ValueError, UnicodeError, json.JSONDecodeError) as error:
+        raise Unauthorized from error
+    if not isinstance(claims, dict):
+        raise Unauthorized
+    return claims
+
+
+def fetch_userinfo(token, url=None):
+    """Ask Keycloak to validate the bearer token; never follow redirects with credentials."""
+    endpoint = url or os.environ.get("OIDC_USERINFO_URL", "")
+    parsed = urlsplit(endpoint)
+    if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password or parsed.fragment:
+        raise IdentityUnavailable
+    try:
+        ca_file = os.environ.get("OIDC_CA_FILE")
+        context = ssl.create_default_context(cafile=ca_file) if ca_file else ssl.create_default_context()
+        request = Request(endpoint, headers={"Authorization": "Bearer " + token, "Accept": "application/json"})
+        opener = build_opener(_NoRedirect(), HTTPSHandler(context=context))
+        with opener.open(request, timeout=3) as response:
+            if response.status != 200:
+                raise Unauthorized
+            body = response.read(64 * 1024 + 1)
+    except HTTPError as error:
+        if error.code in (401, 403):
+            raise Unauthorized from error
+        raise IdentityUnavailable from error
+    except (URLError, OSError, ssl.SSLError, TimeoutError) as error:
+        raise IdentityUnavailable from error
+    if len(body) > 64 * 1024:
+        raise IdentityUnavailable
+    try:
+        result = json.loads(body)
+    except (UnicodeDecodeError, json.JSONDecodeError) as error:
+        raise IdentityUnavailable from error
+    if not isinstance(result, dict):
+        raise IdentityUnavailable
+    return result
+
+
+def authorize(environ):
+    header = environ.get("HTTP_AUTHORIZATION", "")
+    if not isinstance(header, str) or not header.startswith("Bearer "):
+        raise Unauthorized
+    token = header[7:]
+    if not _TOKEN_RE.fullmatch(token):
+        raise Unauthorized
+
+    issuer = os.environ.get("OIDC_ISSUER", "")
+    client_id = os.environ.get("OIDC_CLIENT_ID", "")
+    required_group = os.environ.get("OIDC_REQUIRED_GROUP", "platform-lab-ops-readonly")
+    if not issuer or not client_id or not _GROUP_RE.fullmatch(required_group):
+        raise IdentityUnavailable
+
+    userinfo = fetch_userinfo(token)
+    claims = _decode_claims(token)
+    try:
+        expires = float(claims.get("exp", 0))
+    except (TypeError, ValueError):
+        raise Unauthorized
+    if (
+        claims.get("iss") != issuer
+        or claims.get("azp") != client_id
+        or not claims.get("sub")
+        or claims.get("sub") != userinfo.get("sub")
+        or expires <= time.time()
+    ):
+        raise Unauthorized
+    groups = userinfo.get("groups", [])
+    if not isinstance(groups, list) or required_group not in groups:
+        raise Forbidden
+    return {"subject": userinfo["sub"], "groups": groups}
+
+
+def app(environ, start_response):
+    method = environ.get("REQUEST_METHOD", "GET")
+    path = environ.get("PATH_INFO", "/") or "/"
+    head = method == "HEAD"
+    if method not in ("GET", "HEAD"):
+        return _send(start_response, "405 Method Not Allowed", {"error": "method not allowed"}, head,
+                     extra=[("Allow", "GET, HEAD")])
+
+    if path == "/healthz":
+        return _send(start_response, "200 OK", {"status": "ok"}, head)
+
+    if path == "/api/public/status":
+        try:
+            return _send(start_response, "200 OK", public_status(collect_snapshot()), head)
+        except Exception:
+            return _send(start_response, "200 OK", {"status": "unavailable", "checked_at": None}, head)
+
+    if path == "/api/ops/overview":
+        try:
+            authorize(environ)
+        except Unauthorized:
+            return _send(start_response, "401 Unauthorized", {"error": "authentication required"}, head)
+        except Forbidden:
+            return _send(start_response, "403 Forbidden", {"error": "read-only access required"}, head)
+        except IdentityUnavailable:
+            return _send(start_response, "503 Service Unavailable", {"error": "identity service unavailable"}, head)
+        try:
+            return _send(start_response, "200 OK", collect_snapshot(), head)
+        except DataUnavailable:
+            return _send(start_response, "503 Service Unavailable", {"error": "live data unavailable"}, head)
+        except Exception:
+            return _send(start_response, "503 Service Unavailable", {"error": "live data unavailable"}, head)
+
+    return _send(start_response, "404 Not Found", {"error": "not found"}, head)
