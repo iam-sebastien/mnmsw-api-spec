@@ -84,7 +84,8 @@ class AppTest(unittest.TestCase):
         }).encode()
         with mock.patch.dict(os.environ, {
             "DASHBOARD_API_PUBLIC_URL": "http://platform-lab-api.app-dev.svc:8081/api/public/status",
-        }), mock.patch("urllib.request.urlopen", return_value=FakeResponse(source_payload)) as open_url:
+        }), mock.patch("app.main.build_opener") as build_opener:
+            build_opener.return_value.open.return_value = FakeResponse(source_payload)
             status, _, body = call("/api/public/status")
 
         self.assertEqual(status, "200 OK")
@@ -92,7 +93,7 @@ class AppTest(unittest.TestCase):
             "status": "healthy",
             "checked_at": "2026-12-19T12:00:00Z",
         })
-        open_url.assert_called_once()
+        build_opener.return_value.open.assert_called_once()
 
     def test_public_live_status_is_unavailable_without_an_integration(self):
         with mock.patch.dict(os.environ, {"DASHBOARD_API_PUBLIC_URL": ""}):

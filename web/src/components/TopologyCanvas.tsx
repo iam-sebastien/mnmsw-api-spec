@@ -1,5 +1,7 @@
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
 import { ShaderGradient, ShaderGradientCanvas } from "@shadergradient/react";
+import type { Group } from "three";
 import type { ClusterNode } from "./ClusterTopology";
 
 interface TopologyCanvasProps {
@@ -9,14 +11,19 @@ interface TopologyCanvasProps {
 }
 
 function OrbitNodes({ nodes, selected, onSelect }: TopologyCanvasProps) {
+  const orbit = useRef<Group>(null);
   const positions = useMemo(() => nodes.map((_, index) => {
     const angle = (index / Math.max(nodes.length, 1)) * Math.PI * 2;
     const radius = 2.4 + (index % 2) * 0.45;
     return [Math.sin(angle) * radius, Math.cos(angle) * radius * 0.55, Math.sin(angle * 2) * 0.6] as [number, number, number];
   }), [nodes]);
 
+  useFrame((_, delta) => {
+    if (orbit.current) orbit.current.rotation.y += delta * 0.025;
+  });
+
   return (
-    <group>
+    <group ref={orbit}>
       {nodes.map((node, index) => {
         const active = selected === node.name;
         return (
@@ -45,7 +52,7 @@ export default function TopologyCanvas(props: TopologyCanvasProps) {
       fov={42}
       lazyLoad
       rootMargin="160px"
-      gl={{ powerPreference: "low-power", antialias: false }}
+      powerPreference="low-power"
     >
       <ShaderGradient
         type="plane"

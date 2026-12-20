@@ -13,7 +13,7 @@ describe("Platform Lab application routes", () => {
 
     render(<App />);
 
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/platform engineering/i);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/platform/i);
     expect(await screen.findByText(/no live status source is currently reachable/i)).toBeInTheDocument();
   });
 

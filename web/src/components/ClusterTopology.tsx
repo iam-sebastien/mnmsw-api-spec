@@ -1,9 +1,9 @@
-import { lazy, Suspense, useRef } from "react";
+import { lazy, Suspense, useRef, type KeyboardEvent, type PointerEvent } from "react";
 
 export interface ClusterNode {
   name: string;
   ready: boolean;
-  version?: string;
+  version?: string | null;
 }
 
 interface ClusterTopologyProps {
@@ -46,13 +46,13 @@ export function ClusterTopology({ nodes, selected, onSelect, webglAvailable, red
     onSelect(nodes[next].name);
   }
 
-  function onKeyDown(event: React.KeyboardEvent<HTMLElement>) {
+  function onKeyDown(event: KeyboardEvent<HTMLElement>) {
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
     event.preventDefault();
     step(event.key === "ArrowLeft" ? -1 : 1);
   }
 
-  function onPointerUp(event: React.PointerEvent<HTMLDivElement>) {
+  function onPointerUp(event: PointerEvent<HTMLDivElement>) {
     if (pointerStart.current === null) return;
     const distance = event.clientX - pointerStart.current;
     pointerStart.current = null;
