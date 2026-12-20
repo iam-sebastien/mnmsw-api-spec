@@ -63,6 +63,13 @@ class DashboardApiTest(unittest.TestCase):
         self.assertEqual(status, "200 OK")
         self.assertEqual(json.loads(body), {"status": "unavailable", "checked_at": None})
 
+    def test_public_status_does_not_claim_health_with_an_invalid_check_time(self):
+        snapshot = dict(self.snapshot, checked_at="not-a-dateZ")
+        with mock.patch.object(dashboard_api, "collect_snapshot", return_value=snapshot):
+            _, _, body = call("/api/public/status")
+
+        self.assertEqual(json.loads(body), {"status": "unavailable", "checked_at": None})
+
     def test_private_overview_rejects_missing_bearer_without_collecting_data(self):
         with mock.patch.object(dashboard_api, "collect_snapshot") as collect:
             status, _, _ = call("/api/ops/overview")

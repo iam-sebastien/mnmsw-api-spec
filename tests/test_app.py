@@ -1,6 +1,7 @@
 import json
 import os
 import unittest
+from pathlib import Path
 from unittest import mock
 from wsgiref.util import setup_testing_defaults
 
@@ -94,6 +95,37 @@ class AppTest(unittest.TestCase):
             "checked_at": "2026-12-19T12:00:00Z",
         })
         build_opener.return_value.open.assert_called_once()
+
+    def test_public_live_status_rejects_malformed_freshness_and_external_upstreams(self):
+        invalid_time = json.dumps({"status": "healthy", "checked_at": "not-a-dateZ"}).encode()
+        with mock.patch.dict(os.environ, {
+            "DASHBOARD_API_PUBLIC_URL": "http://platform-lab-api.app-dev.svc:8081/api/public/status",
+        }), mock.patch("app.main.build_opener") as build_opener:
+            build_opener.return_value.open.return_value = FakeResponse(invalid_time)
+            status, _, body = call("/api/public/status")
+        self.assertEqual(status, "200 OK")
+        self.assertEqual(json.loads(body), {"status": "unavailable", "checked_at": None})
+
+        with mock.patch.dict(os.environ, {
+            "DASHBOARD_API_PUBLIC_URL": "http://untrusted.example/api/public/status",
+        }), mock.patch("app.main.build_opener") as build_opener:
+            _, _, body = call("/api/public/status")
+        self.assertEqual(json.loads(body), {"status": "unavailable", "checked_at": None})
+        build_opener.assert_not_called()
+
+    def test_built_frontend_assets_are_served_and_traversal_is_rejected(self):
+        asset_root = Path(main._UI_DIR) / "assets"
+        scripts = sorted(asset_root.glob("index-*.js"))
+        self.assertTrue(scripts, "build the React bundle before running the Python suite")
+        route = "/ui/" + scripts[0].relative_to(main._UI_DIR).as_posix()
+        status, headers, body = call(route)
+        self.assertEqual(status, "200 OK")
+        self.assertTrue(headers["Content-Type"].startswith("text/javascript"))
+        self.assertTrue(body)
+
+        status, _, body = call("/ui/../../app/main.py")
+        self.assertEqual(status, "404 Not Found")
+        self.assertEqual(json.loads(body), {"error": "not found"})
 
     def test_public_live_status_is_unavailable_without_an_integration(self):
         with mock.patch.dict(os.environ, {"DASHBOARD_API_PUBLIC_URL": ""}):
