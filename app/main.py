@@ -27,6 +27,7 @@ import os
 import re
 import threading
 from pathlib import Path
+from datetime import datetime
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
@@ -201,6 +202,16 @@ def _unavailable_public_status():
     return {"status": "unavailable", "checked_at": None}
 
 
+def _valid_timestamp(value):
+    if not isinstance(value, str) or not value.endswith("Z"):
+        return False
+    try:
+        parsed = datetime.fromisoformat(value[:-1] + "+00:00")
+    except ValueError:
+        return False
+    return parsed.tzinfo is not None
+
+
 def _public_status():
     """Fetch and strictly allowlist aggregate fields from the internal status API."""
     endpoint = os.environ.get("DASHBOARD_API_PUBLIC_URL", "").strip()
@@ -235,7 +246,7 @@ def _public_status():
     if not isinstance(payload, dict) or payload.get("status") not in ("healthy", "degraded", "unavailable"):
         return _unavailable_public_status()
     checked_at = payload.get("checked_at")
-    if checked_at is not None and (not isinstance(checked_at, str) or not checked_at.endswith("Z")):
+    if checked_at is not None and not _valid_timestamp(checked_at):
         return _unavailable_public_status()
     if payload["status"] != "unavailable" and checked_at is None:
         return _unavailable_public_status()

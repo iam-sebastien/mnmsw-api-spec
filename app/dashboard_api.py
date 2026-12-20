@@ -6,6 +6,7 @@ import os
 import re
 import ssl
 import time
+from datetime import datetime
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, HTTPSHandler, Request, build_opener
@@ -56,8 +57,14 @@ def _send(start_response, status, payload, head=False, extra=()):
 def public_status(snapshot):
     """Project a source snapshot onto the only fields permitted on the public site."""
     checked_at = snapshot.get("checked_at") if isinstance(snapshot, dict) else None
-    if not isinstance(checked_at, str) or not checked_at.endswith("Z"):
-        checked_at = None
+    try:
+        valid_time = isinstance(checked_at, str) and checked_at.endswith("Z")
+        if valid_time:
+            datetime.fromisoformat(checked_at[:-1] + "+00:00")
+    except ValueError:
+        valid_time = False
+    if not valid_time:
+        return {"status": "unavailable", "checked_at": None}
     sources = snapshot.get("sources", {}) if isinstance(snapshot, dict) else {}
     required = (sources.get("kubernetes"), sources.get("argocd")) if isinstance(sources, dict) else ()
     if not required or any(state == "unavailable" for state in required):
