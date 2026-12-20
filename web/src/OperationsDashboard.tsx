@@ -145,31 +145,31 @@ export function OperationsDashboard() {
 
   return (
     <main className="operations-shell">
-      <section className="ops-intro shell">
-        <p className="eyebrow">PRIVATE OPERATIONS / READ ONLY</p>
-        <h1>Inside the platform.</h1>
-        <p>Live workload, GitOps, and resource state. Every panel is sourced from the cluster or marked unavailable.</p>
-        <GlassSurface className="ops-health glass-surface">
-          <span className={`status-indicator status-indicator--${platformStatus}`} aria-hidden="true" />
-          <strong>{platformStatus === "healthy" ? "Platform healthy" : platformStatus === "degraded" ? "Platform degraded" : "Platform unavailable"}</strong>
-          {stale && <span className="status-panel__stale">Stale data</span>}
-          <time dateTime={overview.checked_at ?? undefined}>{overview.checked_at ? `Checked ${new Date(overview.checked_at).toLocaleString()}` : "No current check time"}</time>
-        </GlassSurface>
-      </section>
+      <section className="ops-hero shell">
+        <div className="ops-hero-copy">
+          <p className="eyebrow">PRIVATE OPERATIONS / READ ONLY</p>
+          <h1>Inside the platform.</h1>
+          <p>Live workload, GitOps, and resource state. Every panel is sourced from the cluster or marked unavailable.</p>
+          <GlassSurface className="ops-health glass-surface">
+            <span className={`status-indicator status-indicator--${platformStatus}`} aria-hidden="true" />
+            <strong>{platformStatus === "healthy" ? "Platform healthy" : platformStatus === "degraded" ? "Platform degraded" : "Platform unavailable"}</strong>
+            {stale && <span className="status-panel__stale">Stale data</span>}
+            <time dateTime={overview.checked_at ?? undefined}>{overview.checked_at ? `Checked ${new Date(overview.checked_at).toLocaleString()}` : "No current check time"}</time>
+          </GlassSurface>
+        </div>
 
-      <section className="shell ops-topology-section">
-        <div className="section-heading">
+        <div className="ops-hero-scene">
           <p className="eyebrow">01 / LIVE TOPOLOGY</p>
           <h2>Resources in orbit.</h2>
-          <p>Select a node, or use arrow keys and swipe to move through the returned cluster data.</p>
+          <p className="scene-instructions">Select a node, or use arrow keys, trackpad, or swipe to move through returned cluster data.</p>
+          <ClusterTopology
+            nodes={overview.nodes}
+            selected={selectedNode}
+            onSelect={setSelectedNode}
+            webglAvailable={webglAvailable()}
+            reducedMotion={reducedMotion}
+          />
         </div>
-        <ClusterTopology
-          nodes={overview.nodes}
-          selected={selectedNode}
-          onSelect={setSelectedNode}
-          webglAvailable={webglAvailable()}
-          reducedMotion={reducedMotion}
-        />
       </section>
 
       <section className="shell ops-sources-section">
@@ -227,6 +227,17 @@ export function OperationsDashboard() {
                 <span><strong>{workload.name}</strong><small>{workload.namespace}</small></span>
                 <span>{workload.ready}/{workload.desired} ready</span>
                 <span>{workload.available}/{workload.desired} available</span>
+              </div>
+            ))}
+          </div>
+        )}
+        {overview.pods.length > 0 && (
+          <div className="app-ledger app-ledger--pods">
+            {overview.pods.map((pod) => (
+              <div className="app-row" key={`${pod.namespace}:${pod.name}`}>
+                <span><strong>{pod.name}</strong><small>{pod.namespace}</small></span>
+                <span>{pod.phase ?? "Phase unavailable"}</span>
+                <span>{pod.restarts} restarts</span>
               </div>
             ))}
           </div>

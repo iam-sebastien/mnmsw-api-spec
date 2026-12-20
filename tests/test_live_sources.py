@@ -192,7 +192,7 @@ class LiveSourceParsingTest(unittest.TestCase):
         self.assertEqual(collected_pods, [{
             "name": "web-abc", "namespace": "app-dev", "phase": "Running", "restarts": 3,
         }])
-        self.assertEqual(state, "healthy")
+        self.assertEqual(state, "degraded")
 
     def test_source_collectors_summarize_actual_health(self):
         nodes = [{"name": "worker-a", "ready": True, "version": "v1.34.13"}]
@@ -206,7 +206,9 @@ class LiveSourceParsingTest(unittest.TestCase):
             },
             "value": ["1", "1"],
         }]
-        with mock.patch.object(live_sources, "_prometheus_query_vector", return_value=argo_metrics):
+        argo_payload = {"status": "success", "data": {"result": argo_metrics}}
+        with mock.patch.object(live_sources, "_prometheus_url", return_value="http://prometheus.monitoring.svc:9090"), \
+             mock.patch.object(live_sources, "_prometheus_query_response", return_value=argo_payload):
             apps, state = live_sources._collect_argocd()
         self.assertEqual(apps[0]["name"], "app")
         self.assertEqual(state, "healthy")
@@ -217,7 +219,10 @@ class LiveSourceParsingTest(unittest.TestCase):
             },
             "value": ["1", "1"],
         }]
-        with mock.patch.object(live_sources, "_prometheus_query_vector", return_value=bad_app):
+        with mock.patch.object(live_sources, "_prometheus_url", return_value="http://prometheus.monitoring.svc:9090"), \
+             mock.patch.object(live_sources, "_prometheus_query_response", return_value={
+                 "status": "success", "data": {"result": bad_app},
+             }):
             self.assertEqual(live_sources._collect_argocd()[1], "degraded")
 
     def test_prometheus_query_and_snapshot_are_source_bound(self):
@@ -225,7 +230,7 @@ class LiveSourceParsingTest(unittest.TestCase):
         applications = [{
             "name": "app", "namespace": "app-dev", "health": "Healthy", "sync": "Synced", "revision": None,
         }]
-        response = {"status": "success", "data": {"result": [{"value": ["1", "0.25"]}]}}
+        response = {"status": "success", "data": {"result": [{"metric": {}, "value": ["1", "0.25"]}]}}
         with mock.patch.object(live_sources, "_open_json", return_value=response) as open_json:
             self.assertEqual(live_sources._prometheus_query("http://prometheus.monitoring.svc:9090", "up"), 0.25)
             self.assertIn("query=up", open_json.call_args.args[0].full_url)

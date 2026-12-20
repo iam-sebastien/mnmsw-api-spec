@@ -78,7 +78,9 @@ def public_status(snapshot):
         return {"status": "unavailable", "checked_at": None}
     sources = snapshot.get("sources", {}) if isinstance(snapshot, dict) else {}
     required = (sources.get("kubernetes"), sources.get("argocd")) if isinstance(sources, dict) else ()
-    if not required or any(state == "unavailable" for state in required):
+    if len(required) != 2 or any(state not in ("healthy", "degraded", "unavailable") for state in required):
+        return {"status": "unavailable", "checked_at": None}
+    if any(state == "unavailable" for state in required):
         status = "unavailable"
     elif any(state != "healthy" for state in required):
         status = "degraded"

@@ -40,15 +40,11 @@ def _checked_at():
     return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
-def _parse_items(payload):
-    if not isinstance(payload, dict) or not isinstance(payload.get("items"), list):
-        raise DataUnavailable("invalid list response")
-    return payload["items"]
-
-
 def parse_nodes(payload):
+    if not isinstance(payload, dict) or not isinstance(payload.get("items"), list):
+        raise DataUnavailable("invalid Kubernetes node list")
     nodes = []
-    for item in _parse_items(payload):
+    for item in payload["items"]:
         if not isinstance(item, dict):
             continue
         metadata = item.get("metadata", {})
@@ -71,28 +67,22 @@ def parse_nodes(payload):
     return nodes
 
 
-def parse_applications(payload):
+def parse_argocd_applications(payload):
+    results = _prometheus_results(payload)
     applications = []
-    for item in _parse_items(payload):
-        if not isinstance(item, dict):
+    for item in results:
+        metric = item.get("metric", {})
+        if not isinstance(metric, dict):
             continue
-        metadata = item.get("metadata", {})
-        spec = item.get("spec", {})
-        status = item.get("status", {})
-        if not all(isinstance(value, dict) for value in (metadata, spec, status)):
-            continue
-        name = metadata.get("name")
+        name = metric.get("name")
         if not isinstance(name, str) or not name:
             continue
-        destination = spec.get("destination", {})
-        health = status.get("health", {})
-        sync = status.get("sync", {})
         applications.append({
             "name": name,
-            "namespace": destination.get("namespace") if isinstance(destination, dict) else None,
-            "health": health.get("status") if isinstance(health, dict) else None,
-            "sync": sync.get("status") if isinstance(sync, dict) else None,
-            "revision": sync.get("revision") if isinstance(sync, dict) else None,
+            "namespace": metric.get("dest_namespace") if isinstance(metric.get("dest_namespace"), str) else None,
+            "health": metric.get("health_status") if isinstance(metric.get("health_status"), str) else None,
+            "sync": metric.get("sync_status") if isinstance(metric.get("sync_status"), str) else None,
+            "revision": None,
         })
     return applications
 
@@ -170,61 +160,144 @@ def _namespace_list():
     return namespaces
 
 
-def _collect_workloads():
-    workloads = []
-    pods = []
-    for namespace in _namespace_list():
-        deployment_payload = _kube_get("/apis/apps/v1/namespaces/%s/deployments" % namespace)
-        for item in _parse_items(deployment_payload):
-            metadata = item.get("metadata", {})
-            spec = item.get("spec", {})
-            status = item.get("status", {})
-            if not all(isinstance(value, dict) for value in (metadata, spec, status)):
-                continue
-            workloads.append({
-                "name": metadata.get("name"),
-                "namespace": namespace,
-                "desired": spec.get("replicas", 1),
-                "ready": status.get("readyReplicas", 0),
-                "available": status.get("availableReplicas", 0),
-                "updated": status.get("updatedReplicas", 0),
-            })
-        pod_payload = _kube_get("/api/v1/namespaces/%s/pods" % namespace)
-        for item in _parse_items(pod_payload):
-            metadata = item.get("metadata", {})
-            status = item.get("status", {})
-            if not isinstance(metadata, dict) or not isinstance(status, dict):
-                continue
-            restarts = sum(
-                container.get("restartCount", 0)
-                for container in status.get("containerStatuses", [])
-                if isinstance(container, dict) and isinstance(container.get("restartCount", 0), int)
-            )
-            pods.append({
-                "name": metadata.get("name"),
-                "namespace": namespace,
-                "phase": status.get("phase"),
-                "restarts": restarts,
-            })
-    return workloads, pods
+def _namespace_selector(namespaces):
+    # Kubernetes namespace names are DNS labels, so the joined regex cannot add PromQL syntax.
+    return 'namespace=~"%s"' % "|".join(namespaces)
+
+
+def _prometheus_url():
+    base_url = os.environ.get("PROMETHEUS_URL", "")
+    parsed = urlsplit(base_url)
+    if parsed.scheme not in ("http", "https") or not parsed.hostname or parsed.username or parsed.password:
+        raise DataUnavailable("Prometheus is not configured")
+    return base_url
+
+
+def _prometheus_results(payload):
+    if not isinstance(payload, dict) or payload.get("status") != "success":
+        raise DataUnavailable("Prometheus query failed")
+    data = payload.get("data", {})
+    results = data.get("result") if isinstance(data, dict) else None
+    if not isinstance(results, list):
+        raise DataUnavailable("Prometheus returned an invalid result list")
+    if any(not isinstance(item, dict) or not isinstance(item.get("metric"), dict)
+           or not isinstance(item.get("value"), list) or len(item["value"]) < 2 for item in results):
+        raise DataUnavailable("Prometheus returned an invalid vector")
+    return results
+
+
+def _prometheus_query_response(base_url, query):
+    parsed = urlsplit(base_url)
+    if parsed.scheme not in ("http", "https") or not parsed.hostname or parsed.username or parsed.password:
+        raise DataUnavailable("Prometheus URL is invalid")
+    url = base_url.rstrip("/") + "/api/v1/query?" + urlencode({"query": query})
+    return _open_json(Request(url, headers={"Accept": "application/json"}))
+
+
+def _prometheus_query_vector(base_url, query):
+    return _prometheus_results(_prometheus_query_response(base_url, query))
+
+
+def _metric_number(item):
+    try:
+        value = float(item["value"][1])
+    except (KeyError, IndexError, TypeError, ValueError) as error:
+        raise DataUnavailable("Prometheus returned an invalid value") from error
+    if not math.isfinite(value) or value < 0:
+        raise DataUnavailable("Prometheus returned a non-finite value")
+    return value
 
 
 def _collect_kubernetes():
     nodes = parse_nodes(_kube_get("/api/v1/nodes"))
     if not nodes:
         raise DataUnavailable("Kubernetes returned no nodes")
-    workloads, pods = _collect_workloads()
     state = "healthy" if all(node["ready"] for node in nodes) else "degraded"
-    if any(workload["ready"] < workload["desired"] for workload in workloads):
-        state = "degraded"
-    return nodes, workloads, pods, state
+    return nodes, state
+
+
+def _collect_workloads(base_url=None):
+    base_url = base_url or _prometheus_url()
+    namespaces = _namespace_list()
+    namespace_match = _namespace_selector(namespaces)
+    deployment_query = " or ".join((
+        'label_replace(kube_deployment_spec_replicas{%s}, "dashboard_metric", "desired", "__name__", ".*")' % namespace_match,
+        'label_replace(kube_deployment_status_replicas_ready{%s}, "dashboard_metric", "ready", "__name__", ".*")' % namespace_match,
+        'label_replace(kube_deployment_status_replicas_available{%s}, "dashboard_metric", "available", "__name__", ".*")' % namespace_match,
+        'label_replace(kube_deployment_status_replicas_updated{%s}, "dashboard_metric", "updated", "__name__", ".*")' % namespace_match,
+    ))
+    deployment_series = _prometheus_query_vector(base_url, deployment_query)
+    allowed = set(namespaces)
+    replica_values = {}
+    for item in deployment_series:
+        labels = item["metric"]
+        namespace = labels.get("namespace")
+        name = labels.get("deployment")
+        kind = labels.get("dashboard_metric")
+        if namespace not in allowed or not isinstance(name, str) or not name:
+            continue
+        if kind not in ("desired", "ready", "available", "updated"):
+            continue
+        value = _metric_number(item)
+        if not value.is_integer():
+            raise DataUnavailable("Prometheus returned a non-integral replica count")
+        replica_values.setdefault((namespace, name), {})[kind] = int(value)
+    if not replica_values:
+        raise DataUnavailable("Prometheus returned no deployment data")
+
+    workloads = []
+    required_counts = {"desired", "ready", "available", "updated"}
+    for (namespace, name), values in sorted(replica_values.items()):
+        if set(values) != required_counts:
+            raise DataUnavailable("Prometheus returned incomplete deployment data")
+        workloads.append({
+            "name": name,
+            "namespace": namespace,
+            "desired": values["desired"],
+            "ready": values["ready"],
+            "available": values["available"],
+            "updated": values["updated"],
+        })
+
+    pod_query = (
+        'label_replace(sum by (namespace,pod) (kube_pod_container_status_restarts_total{%s}), '
+        '"dashboard_metric", "restarts", "namespace", ".*") or '
+        'label_replace(kube_pod_status_phase{%s} == 1, "dashboard_metric", "phase", "phase", ".*")'
+    ) % (namespace_match, namespace_match)
+    pod_series = _prometheus_query_vector(base_url, pod_query)
+    pod_values = {}
+    for item in pod_series:
+        labels = item["metric"]
+        namespace = labels.get("namespace")
+        name = labels.get("pod")
+        kind = labels.get("dashboard_metric")
+        if namespace not in allowed or not isinstance(name, str) or not name:
+            continue
+        value = _metric_number(item)
+        state = pod_values.setdefault((namespace, name), {"phase": None, "restarts": 0})
+        if kind == "restarts":
+            if not value.is_integer():
+                raise DataUnavailable("Prometheus returned a non-integral restart count")
+            state["restarts"] = int(value)
+        elif kind == "phase" and value == 1 and isinstance(labels.get("phase"), str):
+            state["phase"] = labels["phase"]
+    pods = [
+        {"name": name, "namespace": namespace, "phase": state["phase"], "restarts": state["restarts"]}
+        for (namespace, name), state in sorted(pod_values.items())
+    ]
+    status = "healthy" if all(
+        workload["ready"] >= workload["desired"] and workload["updated"] >= workload["desired"]
+        for workload in workloads
+    ) else "degraded"
+    return workloads, pods, status
 
 
 def _collect_argocd():
-    payload = _kube_get("/apis/argoproj.io/v1alpha1/namespaces/gitops-system/applications")
-    applications = parse_applications(payload)
+    base_url = _prometheus_url()
+    payload = _prometheus_query_response(base_url, "argocd_app_info")
+    applications = parse_argocd_applications(payload)
     if not applications:
-        raise DataUnavailable("Argo CD returned no applications")
+        raise DataUnavailable("Argo CD metrics returned no applications")
     state = "healthy" if all(
         app["health"] == "Healthy" and app["sync"] == "Synced"
         for app in applications
@@ -233,25 +306,14 @@ def _collect_argocd():
 
 
 def _prometheus_query(base_url, query):
-    parsed = urlsplit(base_url)
-    if parsed.scheme not in ("http", "https") or not parsed.hostname or parsed.username or parsed.password:
-        raise DataUnavailable("Prometheus URL is invalid")
-    url = base_url.rstrip("/") + "/api/v1/query?" + urlencode({"query": query})
-    payload = _open_json(Request(url, headers={"Accept": "application/json"}))
-    data = payload.get("data", {})
-    results = data.get("result", []) if isinstance(data, dict) else []
-    if payload.get("status") != "success" or not results:
+    results = _prometheus_query_vector(base_url, query)
+    if not results:
         raise DataUnavailable("Prometheus returned no query result")
-    try:
-        return float(results[0]["value"][1])
-    except (KeyError, IndexError, TypeError, ValueError) as error:
-        raise DataUnavailable("Prometheus returned an invalid value") from error
+    return _metric_number(results[0])
 
 
 def _collect_prometheus():
-    base_url = os.environ.get("PROMETHEUS_URL", "")
-    if not base_url:
-        raise DataUnavailable("Prometheus is not configured")
+    base_url = _prometheus_url()
     metrics = {
         "cpu_cores": _prometheus_query(
             base_url,
@@ -269,7 +331,12 @@ def _collect_snapshot_uncached():
     """Collect actual source responses; an absent or failed integration stays unavailable."""
     snapshot = {
         "checked_at": _checked_at(),
-        "sources": {"kubernetes": "unavailable", "argocd": "unavailable", "prometheus": "unavailable"},
+        "sources": {
+            "kubernetes": "unavailable",
+            "argocd": "unavailable",
+            "workloads": "unavailable",
+            "prometheus": "unavailable",
+        },
         "nodes": [],
         "applications": [],
         "workloads": [],
@@ -278,10 +345,8 @@ def _collect_snapshot_uncached():
         "integrations": {"jenkins": "unavailable"},
     }
     try:
-        nodes, workloads, pods, state = _collect_kubernetes()
+        nodes, state = _collect_kubernetes()
         snapshot["nodes"] = nodes
-        snapshot["workloads"] = workloads
-        snapshot["pods"] = pods
         snapshot["sources"]["kubernetes"] = state
     except (DataUnavailable, OSError, ValueError, TypeError):
         pass
@@ -289,6 +354,13 @@ def _collect_snapshot_uncached():
         applications, state = _collect_argocd()
         snapshot["applications"] = applications
         snapshot["sources"]["argocd"] = state
+    except (DataUnavailable, OSError, ValueError, TypeError):
+        pass
+    try:
+        workloads, pods, state = _collect_workloads()
+        snapshot["workloads"] = workloads
+        snapshot["pods"] = pods
+        snapshot["sources"]["workloads"] = state
     except (DataUnavailable, OSError, ValueError, TypeError):
         pass
     try:

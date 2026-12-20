@@ -2,7 +2,7 @@ export type SourceHealth = "healthy" | "degraded" | "unavailable";
 
 export interface OperationsOverview {
   checked_at: string | null;
-  sources: Record<"kubernetes" | "argocd" | "prometheus", SourceHealth>;
+  sources: Record<"kubernetes" | "argocd" | "workloads" | "prometheus", SourceHealth>;
   nodes: Array<{ name: string; ready: boolean; version: string | null }>;
   applications: Array<{
     name: string;
@@ -106,7 +106,7 @@ export function parseOperationsOverview(value: unknown): OperationsOverview | nu
   if (checkedAt !== null && (typeof checkedAt !== "string" || !Number.isFinite(Date.parse(checkedAt)))) return null;
 
   const sources = {} as OperationsOverview["sources"];
-  for (const source of ["kubernetes", "argocd", "prometheus"] as const) {
+  for (const source of ["kubernetes", "argocd", "workloads", "prometheus"] as const) {
     const state = value.sources[source];
     if (typeof state !== "string" || !HEALTH.has(state as SourceHealth)) return null;
     sources[source] = state as SourceHealth;

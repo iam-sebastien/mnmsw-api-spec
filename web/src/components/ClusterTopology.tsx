@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef, type KeyboardEvent, type PointerEvent } from "react";
+import { lazy, Suspense, useRef, type KeyboardEvent, type PointerEvent, type WheelEvent } from "react";
 
 export interface ClusterNode {
   name: string;
@@ -38,6 +38,7 @@ function NodeList({ nodes, selected, onSelect }: Pick<ClusterTopologyProps, "nod
 export function ClusterTopology({ nodes, selected, onSelect, webglAvailable, reducedMotion }: ClusterTopologyProps) {
   const pointerStart = useRef<number | null>(null);
   const selectedIndex = nodes.findIndex((node) => node.name === selected);
+  const selectedNode = nodes.find((node) => node.name === selected) ?? null;
 
   function step(direction: -1 | 1) {
     if (nodes.length === 0) return;
@@ -60,6 +61,12 @@ export function ClusterTopology({ nodes, selected, onSelect, webglAvailable, red
     step(distance < 0 ? 1 : -1);
   }
 
+  function onWheel(event: WheelEvent<HTMLDivElement>) {
+    if (Math.abs(event.deltaX) < 24) return;
+    event.preventDefault();
+    step(event.deltaX > 0 ? 1 : -1);
+  }
+
   const useCanvas = webglAvailable && !reducedMotion && nodes.length > 0;
 
   return (
@@ -67,9 +74,11 @@ export function ClusterTopology({ nodes, selected, onSelect, webglAvailable, red
       {useCanvas ? (
         <div
           className="topology-canvas"
+          aria-hidden="true"
           onPointerDown={(event) => { pointerStart.current = event.clientX; }}
           onPointerUp={onPointerUp}
           onPointerCancel={() => { pointerStart.current = null; }}
+          onWheel={onWheel}
         >
           <Suspense fallback={<p role="status">Loading live topology…</p>}>
             <TopologyCanvas nodes={nodes} selected={selected} onSelect={onSelect} />
@@ -79,11 +88,13 @@ export function ClusterTopology({ nodes, selected, onSelect, webglAvailable, red
         <NodeList nodes={nodes} selected={selected} onSelect={onSelect} />
       )}
 
-      {nodes.length > 1 && (
+      {nodes.length > 0 && (
         <nav className="topology-controls" aria-label="Topology navigation">
-          <button type="button" aria-label="Previous node" onClick={() => step(-1)}>←</button>
-          <span>{selected ?? "Select a node"}</span>
-          <button type="button" aria-label="Next node" onClick={() => step(1)}>→</button>
+          {nodes.length > 1 && <button type="button" aria-label="Previous node" onClick={() => step(-1)}>←</button>}
+          <span aria-live="polite">
+            {selectedNode ? `${selectedNode.name} · ${selectedNode.ready ? "Ready" : "Not ready"}` : "Select a node"}
+          </span>
+          {nodes.length > 1 && <button type="button" aria-label="Next node" onClick={() => step(1)}>→</button>}
         </nav>
       )}
     </section>
