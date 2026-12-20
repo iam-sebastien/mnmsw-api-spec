@@ -106,6 +106,7 @@ export const TOURS: Tour[] = [
     stops: [
       { label: "The architecture map", href: "/architecture" },
       { label: "One commit, from merge to staging, with its timestamps", href: "/ci-cd/run" },
+      { label: "The same image, refused in production", href: "/devsecops/admission#production-without-qa" },
       { label: "One incident, end to end: a flapping control plane", href: "/journal#slow-disks-and-a-stop-line" },
       { label: "Eight decisions and what each one costs", href: "/decisions" },
     ],

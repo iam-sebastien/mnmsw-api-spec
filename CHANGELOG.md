@@ -28,6 +28,10 @@ Notable changes to this project are documented here. This changelog follows
   times and pull requests of each step, including the rollout Kyverno refused and its fix, the one-line promotions, how
   long each part took, why production has no image yet, and what changed since. Linked from CI/CD & GitOps, the home
   page's pipeline section and the About page.
+- Add `/devsecops/admission`: four pods sent to the cluster as server-side dry-runs, with the cluster's own answers. The
+  image staging runs is refused in production for lack of a signed QA attestation and admitted in dev; a privileged pod
+  is refused by Pod Security; `nginx:latest` is admitted with five warnings. Also a table of every admission check on
+  the application namespaces and what the demo does not prove. Linked from DevSecOps, the run page and the About page.
 - Lint the frontend with oxlint in the image build.
 - Start the CI job on a push to `main` through GitHub's webhook. Such a run has no person behind it, runs as the
   `mnmsw-ci` account and delivers to dev only; staging stays a person's decision.

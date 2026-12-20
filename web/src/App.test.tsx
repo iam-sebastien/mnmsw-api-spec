@@ -48,6 +48,7 @@ describe("Platform Lab application routes", () => {
       ["/kubernetes", "A cluster built from parts you can name."],
       ["/ci-cd", "Build once. Promote the digest."],
       ["/ci-cd/run", "One commit, from merge to staging."],
+      ["/devsecops/admission", "The cluster says no."],
       ["/devsecops", "Controls that travel with the artifact."],
       ["/security", "Controls that travel with the artifact."],
       ["/observability", "Observe what is actually running."],
@@ -96,6 +97,14 @@ describe("Platform Lab application routes", () => {
 
     expect(screen.getByRole("link", { name: "CI/CD & GitOps" })).toHaveAttribute("aria-current", "true");
     expect(screen.getByRole("link", { name: "About" })).not.toHaveAttribute("aria-current");
+  });
+
+  it("marks DevSecOps on the admission page under it", () => {
+    window.history.replaceState({}, "", "/devsecops/admission");
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false }));
+    render(<App />);
+
+    expect(screen.getByRole("link", { name: "DevSecOps" })).toHaveAttribute("aria-current", "true");
   });
 
   it("serves the private dashboard at /dashboard and at its older /ops address", async () => {

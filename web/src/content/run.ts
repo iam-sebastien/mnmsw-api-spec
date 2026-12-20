@@ -175,6 +175,7 @@ export const PRODUCTION_PATH = {
     { label: "Jenkinsfile.release", href: `${API}/blob/main/Jenkinsfile.release` },
     { label: "Kyverno policies", href: `${K8S}/blob/main/platform/kyverno/extras/policies.yaml` },
   ] satisfies Evidence[],
+  follow: { label: "The cluster refusing this image in production", href: "/devsecops/admission#production-without-qa" },
 };
 
 export interface RunChange {

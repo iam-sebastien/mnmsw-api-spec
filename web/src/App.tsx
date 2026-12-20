@@ -5,6 +5,8 @@ import { useScrollToHash } from "./hooks/useScrollToHash";
 import { LiquidLogo } from "./components/LiquidLogo";
 import { platformPage } from "./content/platform";
 import { RUN_PATH } from "./content/run";
+import { ADMISSION_PATH } from "./content/admission";
+import { AdmissionPage } from "./pages/AdmissionPage";
 import { AboutPage } from "./pages/AboutPage";
 import { DecisionsPage } from "./pages/DecisionsPage";
 import { EditorialPage } from "./pages/EditorialPage";
@@ -102,6 +104,7 @@ function PublicPage({ path, status, reducedMotion }: {
   if (path === "/about") return <AboutPage reducedMotion={reducedMotion} />;
   if (path === "/decisions") return <DecisionsPage />;
   if (path === RUN_PATH) return <PipelineRunPage />;
+  if (path === ADMISSION_PATH) return <AdmissionPage />;
   if (path === "/journal") {
     return (
       <Suspense fallback={<main className="page shell" role="status">Loading the journal…</main>}>

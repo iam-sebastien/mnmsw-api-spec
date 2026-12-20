@@ -98,6 +98,7 @@ export function PipelineRunPage() {
         <h2 id="production-title" className="record-heading">Not yet: production</h2>
         <p className="section-lede run-production">{PRODUCTION_PATH.body}</p>
         <EvidenceLinks items={PRODUCTION_PATH.evidence} />
+        <a className="text-link mt-3 inline-block" href={PRODUCTION_PATH.follow.href}>{PRODUCTION_PATH.follow.label} →</a>
       </section>
 
       <section id="since" className="record-section scroll-mt-28" aria-labelledby="since-title">

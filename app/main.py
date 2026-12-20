@@ -12,6 +12,7 @@ Routes
   GET /ci-cd       CI/CD and GitOps delivery
   GET /ci-cd/run   one real pipeline run, from merge to staging, with its timestamps
   GET /devsecops   security controls (/security is the older address of the same page)
+  GET /devsecops/admission  what the cluster's admission checks refused or warned about, in recorded dry-runs
   GET /observability monitoring, logs and traces
   GET /decisions   the decisions behind the platform, their costs, and its limits
   GET /journal     engineering journal
@@ -63,7 +64,7 @@ SECURITY_HEADERS = [
 # Browser routes all receive the React application shell; the client renders the page for the path.
 _SPA_ROUTES = (
     "/portfolio", "/about", "/architecture", "/kubernetes", "/ci-cd", "/devsecops", "/security", "/observability",
-    "/ci-cd/run", "/decisions", "/journal", "/projects", "/docs", "/dashboard", "/ops",
+    "/ci-cd/run", "/devsecops/admission", "/decisions", "/journal", "/projects", "/docs", "/dashboard", "/ops",
 )
 _ROUTES = ("/",) + _SPA_ROUTES + (
     "/healthz", "/api/greet", "/api/version", "/api/public/status", "/api/config", "/metrics",
