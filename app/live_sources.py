@@ -1,6 +1,7 @@
 """Read-only collectors for the private dashboard's cluster data API."""
 
 import copy
+from concurrent.futures import ThreadPoolExecutor
 import ipaddress
 import json
 import math
@@ -16,7 +17,7 @@ from urllib.parse import urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, HTTPSHandler, Request, build_opener
 
 _MAX_RESPONSE_BYTES = 4 * 1024 * 1024
-_TIMEOUT_SECONDS = 3
+_TIMEOUT_SECONDS = 2
 _DEFAULT_CACHE_SECONDS = 10
 _MAX_CACHE_SECONDS = 60
 _KUBE_TOKEN = "/var/run/secrets/kubernetes.io/serviceaccount/token"
@@ -38,6 +39,10 @@ class _NoRedirect(HTTPRedirectHandler):
 
 def _checked_at():
     return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
+def _monotonic():
+    return time.monotonic()
 
 
 def parse_nodes(payload):
@@ -344,30 +349,29 @@ def _collect_snapshot_uncached():
         "metrics": {},
         "integrations": {"jenkins": "unavailable"},
     }
-    try:
-        nodes, state = _collect_kubernetes()
-        snapshot["nodes"] = nodes
-        snapshot["sources"]["kubernetes"] = state
-    except (DataUnavailable, OSError, ValueError, TypeError):
-        pass
-    try:
-        applications, state = _collect_argocd()
-        snapshot["applications"] = applications
-        snapshot["sources"]["argocd"] = state
-    except (DataUnavailable, OSError, ValueError, TypeError):
-        pass
-    try:
-        workloads, pods, state = _collect_workloads()
-        snapshot["workloads"] = workloads
-        snapshot["pods"] = pods
-        snapshot["sources"]["workloads"] = state
-    except (DataUnavailable, OSError, ValueError, TypeError):
-        pass
-    try:
-        snapshot["metrics"] = _collect_prometheus()
-        snapshot["sources"]["prometheus"] = "healthy"
-    except (DataUnavailable, OSError, ValueError, TypeError):
-        pass
+    with ThreadPoolExecutor(max_workers=4, thread_name_prefix="dashboard-read") as pool:
+        kubernetes = pool.submit(_collect_kubernetes)
+        argocd = pool.submit(_collect_argocd)
+        workloads = pool.submit(_collect_workloads)
+        prometheus = pool.submit(_collect_prometheus)
+
+        try:
+            snapshot["nodes"], snapshot["sources"]["kubernetes"] = kubernetes.result()
+        except Exception:
+            pass
+        try:
+            snapshot["applications"], snapshot["sources"]["argocd"] = argocd.result()
+        except Exception:
+            pass
+        try:
+            snapshot["workloads"], snapshot["pods"], snapshot["sources"]["workloads"] = workloads.result()
+        except Exception:
+            pass
+        try:
+            snapshot["metrics"] = prometheus.result()
+            snapshot["sources"]["prometheus"] = "healthy"
+        except Exception:
+            pass
     return snapshot
 
 
@@ -393,7 +397,7 @@ def collect_snapshot():
     """Share one bounded snapshot across public and private requests in this worker."""
     global _CACHE_SNAPSHOT, _CACHE_EXPIRES
     with _CACHE_LOCK:
-        now = time.monotonic()
+        now = _monotonic()
         if _CACHE_SNAPSHOT is not None and now < _CACHE_EXPIRES:
             return copy.deepcopy(_CACHE_SNAPSHOT)
         snapshot = _collect_snapshot_uncached()

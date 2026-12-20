@@ -277,7 +277,7 @@ class LiveSourceParsingTest(unittest.TestCase):
     def test_snapshot_cache_expires_and_refreshes(self):
         nodes = [{"name": "worker-a", "ready": True, "version": None}]
         with mock.patch.dict(os.environ, {"DASHBOARD_CACHE_SECONDS": "30"}, clear=True), \
-             mock.patch("app.live_sources.time.monotonic", side_effect=[10, 41]), \
+             mock.patch("app.live_sources._monotonic", side_effect=[10, 41]), \
              mock.patch.object(live_sources, "_collect_kubernetes", return_value=(nodes, "healthy")) as kube, \
              mock.patch.object(live_sources, "_collect_argocd", return_value=([], "degraded")), \
              mock.patch.object(live_sources, "_collect_workloads", return_value=([], [], "healthy")), \
