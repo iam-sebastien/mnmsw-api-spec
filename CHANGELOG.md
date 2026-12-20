@@ -17,6 +17,13 @@ Notable changes to this project are documented here. This changelog follows
   signals), each with its facts, page and source; one commit followed through the pipeline; the same digest promoted
   from dev to staging to prod; the four platform pages; what is public and what is private; recent journal entries.
   The orbit is drawn with CSS on small or low-memory devices and without WebGL, and holds still with reduced motion.
+- Add a route through the lab for recruiters and hiring managers on `/about`: a thirty-second summary, a map from each
+  skill to the page that explains it and the files that prove it, and tours for two, ten and thirty minutes.
+- Add the Decisions page (`/decisions`): eight decisions with what was chosen, what was turned down, why and what it
+  costs, the smaller calls, where the lab stops, and what comes next, condensed from the GitOps repository's records.
+- Add five incident write-ups to the journal, tagged Incident: etcd on slow disks and the stop line, Argo CD pruning
+  its own defaults, load balancers without an address, a credential removed rather than guarded, and the first backup
+  stalling the control plane.
 - Lint the frontend with oxlint in the image build.
 - Start the CI job on a push to `main` through GitHub's webhook. Such a run has no person behind it, runs as the
   `mnmsw-ci` account and delivers to dev only; staging stays a person's decision.
@@ -30,6 +37,12 @@ Notable changes to this project are documented here. This changelog follows
 
 ### Fixed
 
+- Site: links to a section of another page (such as `/decisions#limits` or a journal entry) now land on that section;
+  the page is drawn by script, so the browser's own jump ran before the section existed.
+- Site: on phones, the body of each row on the Kubernetes, CI/CD & GitOps, DevSecOps and Observability pages sat in
+  the narrow number column; it now uses the text column.
+- Site: the header no longer runs past the right edge between 900 and 1260 pixels wide; there it shows the round mark
+  without the wordmark.
 - Seed job: an apostrophe in the CI job's description ended its single-quoted Groovy string, so `jenkins/jobs.groovy`
   stopped compiling and no job was updated. Reworded, and a test now fails on any unbalanced single quote there.
 

@@ -97,7 +97,7 @@ class AppTest(unittest.TestCase):
 
     def test_public_and_private_routes_use_the_react_application_shell(self):
         for path in ("/portfolio", "/about", "/architecture", "/kubernetes", "/ci-cd", "/devsecops", "/security",
-                     "/observability", "/journal", "/projects", "/docs", "/dashboard", "/ops"):
+                     "/observability", "/decisions", "/journal", "/projects", "/docs", "/dashboard", "/ops"):
             status, headers, body = call(path)
             self.assertEqual(status, "200 OK", path)
             self.assertIn("text/html", headers["Content-Type"], path)

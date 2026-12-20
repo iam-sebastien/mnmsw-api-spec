@@ -10,10 +10,10 @@
 
 export const VERIFIED_ON = "2026-12-20";
 
-const APP = "https://github.com/iam-sebastien/mnmsw-api-spec/blob/main";
-const APP_TREE = "https://github.com/iam-sebastien/mnmsw-api-spec/tree/main";
-const GITOPS = "https://github.com/iam-sebastien/mnmsw-k8s/tree/main";
-const GITOPS_FILE = "https://github.com/iam-sebastien/mnmsw-k8s/blob/main";
+export const APP = "https://github.com/iam-sebastien/mnmsw-api-spec/blob/main";
+export const APP_TREE = "https://github.com/iam-sebastien/mnmsw-api-spec/tree/main";
+export const GITOPS = "https://github.com/iam-sebastien/mnmsw-k8s/tree/main";
+export const GITOPS_FILE = "https://github.com/iam-sebastien/mnmsw-k8s/blob/main";
 
 export interface Evidence {
   label: string;

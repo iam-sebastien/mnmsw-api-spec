@@ -23,7 +23,7 @@ read-only collection for the private operations dashboard.
 | Endpoint | Purpose |
 |---|---|
 | `/` | Public Platform Engineering Lab portfolio with live aggregate status |
-| `/about`, `/architecture`, `/kubernetes`, `/ci-cd`, `/devsecops`, `/observability`, `/journal` | Public engineering pages; `/projects` and `/docs` remain as secondary pages |
+| `/about`, `/architecture`, `/kubernetes`, `/ci-cd`, `/devsecops`, `/observability`, `/decisions`, `/journal` | Public engineering pages; `/about` is the route for recruiters and hiring managers, `/decisions` holds the decisions and the lab's limits; `/projects` and `/docs` remain as secondary pages |
 | `/dashboard` | Operations interface; detailed data is available only on the Tailscale host after Keycloak authorization |
 | `/portfolio`, `/security`, `/ops` | Aliases for `/`, `/devsecops` and `/dashboard` |
 | `/api/version` | Immutable build identity for delivery verification |

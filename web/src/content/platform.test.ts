@@ -3,6 +3,8 @@ import { PLATFORM_PAGES, VERIFIED_ON, platformPage } from "./platform";
 import { JOURNAL_ENTRIES } from "./journal";
 import { ACCESS, PILLARS, PIPELINE_STAGES, PROMOTION_STEPS } from "./home";
 import { LAYERS } from "./layers";
+import { SKILLS, SUMMARY, TOURS } from "./hiring";
+import { DECISIONS, NEXT_STEPS, NOT_THIS, SMALL_DECISIONS } from "./record";
 
 // What must never appear on a public page: internal names and addresses, node names, tailnet hosts.
 const FORBIDDEN = [
@@ -28,7 +30,20 @@ function publicText(): string[] {
     ...PROMOTION_STEPS.flatMap((step) => [step.title, step.body, step.gate, ...step.panel]),
     ...Object.values(PILLARS), ...ACCESS.public, ...ACCESS.private,
   ];
-  return [...pages, ...journal, ...layers, ...home];
+  const hiring = [
+    ...SUMMARY,
+    ...SKILLS.flatMap((skill) => [skill.skill, skill.shown, skill.page.label, skill.source.label, skill.source.href]),
+    ...TOURS.flatMap((tour) => [tour.reader, ...tour.stops.flatMap((stop) => [stop.label, stop.href])]),
+  ];
+  const record = [
+    ...DECISIONS.flatMap((decision) => [
+      decision.title, decision.chose, decision.insteadOf, decision.why, decision.cost, decision.elsewhere ?? "",
+      ...decision.evidence.map((item) => item.href),
+    ]),
+    ...SMALL_DECISIONS.flatMap((item) => [item.decision, item.reason]),
+    ...[...NOT_THIS, ...NEXT_STEPS].flatMap((item) => [item.title, item.body]),
+  ];
+  return [...pages, ...journal, ...layers, ...home, ...hiring, ...record];
 }
 
 describe("platform page content", () => {
