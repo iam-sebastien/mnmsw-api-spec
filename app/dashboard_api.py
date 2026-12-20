@@ -1,10 +1,12 @@
 """Private, read-only API for live Platform Lab operations data."""
 
 import base64
+import hashlib
 import json
 import os
 import re
 import ssl
+import threading
 import time
 from datetime import datetime
 from urllib.error import HTTPError, URLError
@@ -15,6 +17,11 @@ from .live_sources import DataUnavailable, collect_snapshot
 
 _GROUP_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9:_-]{0,127}")
 _TOKEN_RE = re.compile(r"[A-Za-z0-9._~-]{20,8192}")
+_RATE_WINDOW_SECONDS = 60
+_DEFAULT_RATE_LIMIT = 30
+_MAX_RATE_BUCKETS = 2048
+_RATE_LOCK = threading.Lock()
+_RATE_BUCKETS = {}
 _SECURITY_HEADERS = [
     ("X-Content-Type-Options", "nosniff"),
     ("X-Frame-Options", "DENY"),
@@ -38,6 +45,10 @@ class Unauthorized(Exception):
 
 class Forbidden(Exception):
     """The authenticated user lacks the required read-only group."""
+
+
+class RateLimited(Exception):
+    """The same bearer token exceeded the private API request budget."""
 
 
 class _NoRedirect(HTTPRedirectHandler):
@@ -106,6 +117,7 @@ def fetch_userinfo(token, url=None):
                 raise Unauthorized
             body = response.read(64 * 1024 + 1)
     except HTTPError as error:
+        error.close()
         if error.code in (401, 403):
             raise Unauthorized from error
         raise IdentityUnavailable from error
@@ -122,6 +134,38 @@ def fetch_userinfo(token, url=None):
     return result
 
 
+def reset_rate_limits():
+    """Clear in-process token buckets for isolated tests."""
+    with _RATE_LOCK:
+        _RATE_BUCKETS.clear()
+
+
+def _check_rate_limit(token):
+    try:
+        limit = int(os.environ.get("OIDC_RATE_LIMIT_MAX", _DEFAULT_RATE_LIMIT))
+    except (TypeError, ValueError):
+        limit = _DEFAULT_RATE_LIMIT
+    if limit < 1 or limit > 1000:
+        limit = _DEFAULT_RATE_LIMIT
+
+    key = hashlib.sha256(token.encode("ascii")).digest()
+    now = time.monotonic()
+    with _RATE_LOCK:
+        expired = [bucket for bucket, (started, _) in _RATE_BUCKETS.items()
+                   if now - started >= _RATE_WINDOW_SECONDS]
+        for bucket in expired:
+            del _RATE_BUCKETS[bucket]
+
+        started, count = _RATE_BUCKETS.get(key, (now, 0))
+        if count >= limit:
+            raise RateLimited
+        _RATE_BUCKETS[key] = (started, count + 1)
+
+        if len(_RATE_BUCKETS) > _MAX_RATE_BUCKETS:
+            oldest = min(_RATE_BUCKETS, key=lambda bucket: _RATE_BUCKETS[bucket][0])
+            del _RATE_BUCKETS[oldest]
+
+
 def authorize(environ):
     header = environ.get("HTTP_AUTHORIZATION", "")
     if not isinstance(header, str) or not header.startswith("Bearer "):
@@ -129,6 +173,7 @@ def authorize(environ):
     token = header[7:]
     if not _TOKEN_RE.fullmatch(token):
         raise Unauthorized
+    _check_rate_limit(token)
 
     issuer = os.environ.get("OIDC_ISSUER", "")
     client_id = os.environ.get("OIDC_CLIENT_ID", "")
@@ -176,6 +221,9 @@ def app(environ, start_response):
     if path == "/api/ops/overview":
         try:
             authorize(environ)
+        except RateLimited:
+            return _send(start_response, "429 Too Many Requests", {"error": "rate limit exceeded"}, head,
+                         extra=[("Retry-After", str(_RATE_WINDOW_SECONDS))])
         except Unauthorized:
             return _send(start_response, "401 Unauthorized", {"error": "authentication required"}, head)
         except Forbidden:

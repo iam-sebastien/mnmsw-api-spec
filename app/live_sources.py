@@ -1,20 +1,30 @@
 """Read-only collectors for the private dashboard's cluster data API."""
 
+import copy
 import ipaddress
 import json
+import math
 import os
 import re
 import ssl
+import threading
+import time
 from datetime import datetime, timezone
+from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, HTTPSHandler, Request, build_opener
 
 _MAX_RESPONSE_BYTES = 4 * 1024 * 1024
 _TIMEOUT_SECONDS = 3
+_DEFAULT_CACHE_SECONDS = 10
+_MAX_CACHE_SECONDS = 60
 _KUBE_TOKEN = "/var/run/secrets/kubernetes.io/serviceaccount/token"
 _KUBE_CA = "/var/run/secrets/kubernetes.io/serviceaccount/ca.crt"
 _NAMESPACE_RE = re.compile(r"[a-z0-9](?:[-a-z0-9]*[a-z0-9])?")
+_CACHE_LOCK = threading.Lock()
+_CACHE_SNAPSHOT = None
+_CACHE_EXPIRES = 0.0
 
 
 class DataUnavailable(Exception):
@@ -97,7 +107,10 @@ def _open_json(request, context=None):
             if response.status != 200:
                 raise DataUnavailable("source returned a non-success status")
             raw = response.read(_MAX_RESPONSE_BYTES + 1)
-    except (HTTPError, URLError, OSError, TimeoutError) as error:
+    except HTTPError as error:
+        error.close()
+        raise DataUnavailable("source request failed") from error
+    except (URLError, OSError, TimeoutError) as error:
         raise DataUnavailable("source request failed") from error
     if len(raw) > _MAX_RESPONSE_BYTES:
         raise DataUnavailable("source response exceeded the size limit")
@@ -129,7 +142,7 @@ def _kubernetes_config():
     token_file = os.environ.get("KUBERNETES_TOKEN_FILE", _KUBE_TOKEN)
     ca_file = os.environ.get("KUBERNETES_CA_FILE", _KUBE_CA)
     try:
-        token = open(token_file, encoding="utf-8").read().strip()
+        token = Path(token_file).read_text(encoding="utf-8").strip()
         context = ssl.create_default_context(cafile=ca_file)
     except (OSError, ssl.SSLError) as error:
         raise DataUnavailable("Kubernetes service account is unavailable") from error
@@ -252,7 +265,7 @@ def _collect_prometheus():
     return metrics
 
 
-def collect_snapshot():
+def _collect_snapshot_uncached():
     """Collect actual source responses; an absent or failed integration stays unavailable."""
     snapshot = {
         "checked_at": _checked_at(),
@@ -284,3 +297,34 @@ def collect_snapshot():
     except (DataUnavailable, OSError, ValueError, TypeError):
         pass
     return snapshot
+
+
+def _cache_ttl():
+    try:
+        value = float(os.environ.get("DASHBOARD_CACHE_SECONDS", _DEFAULT_CACHE_SECONDS))
+    except (TypeError, ValueError):
+        return _DEFAULT_CACHE_SECONDS
+    if not math.isfinite(value) or value < 1:
+        return _DEFAULT_CACHE_SECONDS
+    return min(value, _MAX_CACHE_SECONDS)
+
+
+def reset_cache():
+    """Clear the in-process snapshot cache (used by isolated tests)."""
+    global _CACHE_SNAPSHOT, _CACHE_EXPIRES
+    with _CACHE_LOCK:
+        _CACHE_SNAPSHOT = None
+        _CACHE_EXPIRES = 0.0
+
+
+def collect_snapshot():
+    """Share one bounded snapshot across public and private requests in this worker."""
+    global _CACHE_SNAPSHOT, _CACHE_EXPIRES
+    with _CACHE_LOCK:
+        now = time.monotonic()
+        if _CACHE_SNAPSHOT is not None and now < _CACHE_EXPIRES:
+            return copy.deepcopy(_CACHE_SNAPSHOT)
+        snapshot = _collect_snapshot_uncached()
+        _CACHE_SNAPSHOT = copy.deepcopy(snapshot)
+        _CACHE_EXPIRES = now + _cache_ttl()
+        return copy.deepcopy(snapshot)
