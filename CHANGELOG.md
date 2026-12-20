@@ -71,9 +71,13 @@ Notable changes to this project are documented here. This changelog follows
 
 ### Changed
 
-- CI Trivy scans no longer download the vulnerability database: CronJob `ci/trivy-db-refresh` (mnmsw-k8s) does it
-  at 01:15 UTC, the scans run with `--skip-db-update`, and `scripts/trivy-db-check.sh` refuses a database that is
-  missing or more than three days old. A download during build #22 raised control-plane IO wait to 61-65%.
+- CI Trivy scans run in client/server mode against the in-cluster Trivy server (mnmsw-k8s, `platform/trivy-server`),
+  which keeps the vulnerability database (2 GB unpacked) in memory and downloads a new one daily. Builds never write it
+  to disk: a download during build #22, Longhorn copying the cache volume in build #27, and the nightly refresh that
+  replaced it each raised control-plane IO wait above 40% and left etcd unready. The scan pods lose the `trivy-cache`
+  volume, keep `/tmp` in memory and authenticate with the `ci/trivy-server-token` secret. `scripts/trivy-db-check.sh`
+  reads the server's `/version` and refuses an unreachable server, or a database that is missing, never completely
+  downloaded or more than three days old.
 - Move the architecture explorer to `/architecture` only, and the private operations link from the header to the
   footer; the header's one button now opens the source repository.
 - Describe the ingress as Traefik and the cluster as Proxmox virtual machines; the site and README no longer claim

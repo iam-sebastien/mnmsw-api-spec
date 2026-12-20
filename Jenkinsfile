@@ -260,15 +260,11 @@ spec:
     fsGroup: 1000
     seccompProfile: { type: RuntimeDefault }
   volumes:
+    # In memory: Trivy's client cache (the misconfiguration checks, a few MB) and its temporary files. The
+    # vulnerability database is not here at all: it lives on the in-cluster Trivy server (mnmsw-k8s,
+    # platform/trivy-server), in memory too, because every VM's disk is the HDD that etcd uses.
     - name: tmp
-      emptyDir: {}
-    # Shared across the source and image scan pods (and across builds) by a PVC in mnmsw-k8s:
-    # platform/namespaces/trivy-cache.yaml. The two scan stages run one after the other, so ReadWriteOnce is enough.
-    # The scans only read the database in it: CronJob ci/trivy-db-refresh downloads it every night (see
-    # scripts/trivy-db-check.sh for why a build must not).
-    - name: trivy-cache
-      persistentVolumeClaim:
-        claimName: trivy-cache
+      emptyDir: { medium: Memory, sizeLimit: 1Gi }
   containers:
     - name: jnlp
       image: ${jnlpImage()}
@@ -284,7 +280,13 @@ spec:
       args: ["3600"]
       env:
         - { name: HOME, value: /tmp }
-        - { name: TRIVY_CACHE_DIR, value: /trivy-cache }
+        - { name: TRIVY_CACHE_DIR, value: /tmp/trivy-cache }
+        # Client/server mode: the scans ask this server which packages are vulnerable. Its token is the server's own
+        # copy, sealed for `ci` by mnmsw-k8s scripts/seal-trivy-server-token.sh; Trivy reads TRIVY_TOKEN itself.
+        - { name: TRIVY_SERVER, value: "http://trivy-server.trivy-system.svc:4954" }
+        - name: TRIVY_TOKEN
+          valueFrom:
+            secretKeyRef: { name: trivy-server-token, key: token }
       resources:
         requests: { cpu: 250m, memory: 512Mi }
         limits: { cpu: "1", memory: 2Gi }
@@ -294,7 +296,6 @@ spec:
         readOnlyRootFilesystem: true
       volumeMounts:
         - { name: tmp, mountPath: /tmp }
-        - { name: trivy-cache, mountPath: /trivy-cache }
 """
         }
       }
@@ -303,12 +304,13 @@ spec:
         container('trivy') {
           // vuln: the pinned dependencies with a known fix. misconfig: the Dockerfile. license: the licences of those
           // dependencies. Secrets are Gitleaks' job (the stage before), so the secret scanner is off. This is the same
-          // image and flags are reused by the later image scan. --skip-db-update: the nightly refresh owns the database,
-          // and scripts/trivy-db-check.sh refuses one that is missing or more than three days old.
+          // image and flags are reused by the later image scan. --server: the database is on the Trivy server, and
+          // scripts/trivy-db-check.sh first refuses a server whose database is missing, half-downloaded or more than
+          // three days old.
           sh '''
             trivy --version
             sh scripts/trivy-db-check.sh
-            trivy fs --no-progress --skip-db-update \
+            trivy fs --no-progress --server "$TRIVY_SERVER" \
               --scanners vuln,misconfig,license \
               --severity HIGH,CRITICAL \
               --skip-dirs .git \
@@ -634,11 +636,11 @@ spec:
     fsGroup: 1000
     seccompProfile: { type: RuntimeDefault }
   volumes:
+    # In memory: Trivy's client cache (the misconfiguration checks, a few MB) and its temporary files. The
+    # vulnerability database is not here at all: it lives on the in-cluster Trivy server (mnmsw-k8s,
+    # platform/trivy-server), in memory too, because every VM's disk is the HDD that etcd uses.
     - name: tmp
-      emptyDir: {}
-    - name: trivy-cache
-      persistentVolumeClaim:
-        claimName: trivy-cache
+      emptyDir: { medium: Memory, sizeLimit: 1Gi }
     - name: lab-ca
       configMap:
         name: lab-ca
@@ -662,9 +664,15 @@ spec:
       args: ["3600"]
       env:
         - { name: HOME, value: /tmp }
-        - { name: TRIVY_CACHE_DIR, value: /trivy-cache }
-        # Where Trivy finds the registry login (config.json), and the lab CA next to the system CAs: the vulnerability
-        # database still downloads from a public host, the image is read from registry.lab.internal.
+        - { name: TRIVY_CACHE_DIR, value: /tmp/trivy-cache }
+        # Client/server mode: the scans ask this server which packages are vulnerable. Its token is the server's own
+        # copy, sealed for `ci` by mnmsw-k8s scripts/seal-trivy-server-token.sh; Trivy reads TRIVY_TOKEN itself.
+        - { name: TRIVY_SERVER, value: "http://trivy-server.trivy-system.svc:4954" }
+        - name: TRIVY_TOKEN
+          valueFrom:
+            secretKeyRef: { name: trivy-server-token, key: token }
+        # Where Trivy finds the registry login (config.json), and the lab CA next to the system CAs: the image is read
+        # from registry.lab.internal.
         - { name: DOCKER_CONFIG, value: /run/registry-push }
         - { name: SSL_CERT_DIR, value: /etc/lab-ca }
       resources:
@@ -676,7 +684,6 @@ spec:
         readOnlyRootFilesystem: true
       volumeMounts:
         - { name: tmp, mountPath: /tmp }
-        - { name: trivy-cache, mountPath: /trivy-cache }
         - { name: lab-ca, mountPath: /etc/lab-ca/ca.crt, subPath: ca.crt, readOnly: true }
         - { name: registry-push, mountPath: /run/registry-push, readOnly: true }
 """
@@ -695,12 +702,12 @@ spec:
           sh '''
             trivy --version
             sh scripts/trivy-db-check.sh
-            trivy image --no-progress --skip-db-update --image-src remote \
+            trivy image --no-progress --server "$TRIVY_SERVER" --image-src remote \
               --severity HIGH,CRITICAL \
               --ignorefile .trivyignore.yaml \
               --exit-code "$TRIVY_EXIT_CODE" \
               "$IMAGE_REF"
-            trivy image --no-progress --skip-db-update --image-src remote \
+            trivy image --no-progress --server "$TRIVY_SERVER" --image-src remote \
               --format cyclonedx --output sbom.cdx.json \
               "$IMAGE_REF"
           '''
