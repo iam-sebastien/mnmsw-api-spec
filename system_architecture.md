@@ -22,3 +22,9 @@ Production changes must preserve these boundaries: Jenkins must not mutate the c
 promotion must remain digest-pinned, and signing/admission must use the platform Cosign
 key. Changes to image build inputs require publishing the newly computed immutable tag
 before updating the platform repository reference.
+
+The reviewer Homepage card opens the existing operator Homepage ingress at
+`https://homepage.lab.internal/`; it does not use a separate filtered copy. The operator
+Homepage catalog includes admin-capable and unauthenticated destinations, so that link is
+visible only after the private operations Keycloak group check and each destination still
+enforces its own viewer role.

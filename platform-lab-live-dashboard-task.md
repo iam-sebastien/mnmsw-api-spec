@@ -21,3 +21,21 @@ Plan: [platform-lab-live-dashboard-plan.md](platform-lab-live-dashboard-plan.md)
 - [x] Add failing React/WSGI tests for the public architecture map, interactions, privacy allowlist, and removal of the detailed image from the public asset route.
 - [x] Implement a source-verified interactive 3D architecture/CI-CD map on the public home and `/architecture` route, with keyboard/mobile/reduced-motion/no-WebGL fallbacks and GitHub evidence links.
 - [x] Rebuild and verify Python/frontend tests, coverage, responsive/accessibility behavior, and ensure the private live dashboard remains gated and unchanged.
+
+## Invite-only reviewer service links
+
+- [x] Add failing tests for viewer-group-gated internal links and client allowlist parsing.
+- [x] Add Argo CD, Jenkins, and Grafana links to the private reviewer directory only when each corresponding viewer group is present; keep other service links out of the API response.
+- [x] Add the URLs only to the inert API Deployment, render the manifest, and document human-managed Keycloak/Tailscale role assignments.
+- [x] Run Python/frontend tests and coverage; do not apply or sync GitOps changes.
+
+The private directory remains unactivated: no Keycloak/Tailscale configuration, manifest apply, Argo sync, image release, or live authentication test was performed. See [verification evidence](platform-lab-live-dashboard-evidence.md#follow-up-invite-only-reviewer-service-directory) for the local results and remaining prerequisites.
+
+## Reviewer Homepage link
+
+- [x] Add failing API/frontend tests for a group-gated Homepage link to the existing operator ingress.
+- [x] Point the Homepage card at `https://homepage.lab.internal/` with exact-host validation; remove the separate filtered copy.
+- [x] Add the Homepage URL to the inert API deployment; no manifests applied or synced.
+- [x] Run tests, build, and Kustomize renders; do not apply or sync.
+
+The reviewer Homepage link remains unactivated: no manifest was applied, no Argo Application was synced, and no Keycloak/Tailscale configuration changed. The separate filtered copy was removed. See [verification evidence](platform-lab-live-dashboard-evidence.md#follow-up-reviewer-homepage-link).

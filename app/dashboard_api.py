@@ -23,6 +23,18 @@ _DEFAULT_RATE_LIMIT = 30
 _MAX_RATE_BUCKETS = 2048
 _RATE_LOCK = threading.Lock()
 _RATE_BUCKETS = {}
+_REVIEWER_SERVICES = (
+    ("argocd", "Argo CD", "DASHBOARD_REVIEW_ARGOCD_URL", "argocd-readonly", {"argocd-admins"},
+     "argocd.lab.internal"),
+    ("jenkins", "Jenkins", "DASHBOARD_REVIEW_JENKINS_URL", "jenkins-readonly", {
+        "jenkins-admins", "jenkins-seed", "jenkins-qa-approvers", "jenkins-release-approvers",
+    }, "jenkins.lab.internal"),
+    ("grafana", "Grafana", "DASHBOARD_REVIEW_GRAFANA_URL", "grafana-viewers", {
+        "grafana-admins", "grafana-editors",
+    }, "grafana.lab.internal"),
+    ("homepage", "Homepage", "DASHBOARD_REVIEW_HOMEPAGE_URL", "platform-lab-ops-readonly", set(),
+     "homepage.lab.internal"),
+)
 _SECURITY_HEADERS = [
     ("X-Content-Type-Options", "nosniff"),
     ("X-Frame-Options", "DENY"),
@@ -211,6 +223,27 @@ def authorize(environ):
     return {"subject": userinfo["sub"], "groups": groups}
 
 
+def _reviewer_service_links(groups):
+    """Return only configured HTTPS links for users with explicit viewer-only roles."""
+    group_set = {group for group in groups if isinstance(group, str)} if isinstance(groups, list) else set()
+    links = []
+    for service_id, label, env_name, viewer_group, elevated_groups, allowed_host in _REVIEWER_SERVICES:
+        if viewer_group not in group_set or elevated_groups.intersection(group_set):
+            continue
+        href = os.environ.get(env_name, "").strip()
+        try:
+            parsed = urlsplit(href)
+            port = parsed.port
+        except ValueError:
+            continue
+        if (parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password
+                or parsed.query or parsed.fragment or parsed.hostname.lower() != allowed_host
+                or port not in (None, 443)):
+            continue
+        links.append({"id": service_id, "label": label, "href": href})
+    return links
+
+
 def app(environ, start_response):
     method = environ.get("REQUEST_METHOD", "GET")
     path = environ.get("PATH_INFO", "/") or "/"
@@ -230,7 +263,7 @@ def app(environ, start_response):
 
     if path == "/api/ops/overview":
         try:
-            authorize(environ)
+            identity = authorize(environ)
         except RateLimited:
             return _send(start_response, "429 Too Many Requests", {"error": "rate limit exceeded"}, head,
                          extra=[("Retry-After", str(_RATE_WINDOW_SECONDS))])
@@ -241,7 +274,9 @@ def app(environ, start_response):
         except IdentityUnavailable:
             return _send(start_response, "503 Service Unavailable", {"error": "identity service unavailable"}, head)
         try:
-            return _send(start_response, "200 OK", collect_snapshot(), head)
+            snapshot = collect_snapshot()
+            snapshot["reviewer_links"] = _reviewer_service_links(identity["groups"])
+            return _send(start_response, "200 OK", snapshot, head)
         except DataUnavailable:
             return _send(start_response, "503 Service Unavailable", {"error": "live data unavailable"}, head)
         except Exception:

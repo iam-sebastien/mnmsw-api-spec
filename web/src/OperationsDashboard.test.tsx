@@ -37,6 +37,11 @@ const overview = {
   pods: [{ name: "web-pod", namespace: "app-dev", phase: "Running", restarts: 0 }],
   metrics: { cpu_cores: 0.5, memory_bytes: 4096 },
   integrations: { jenkins: "unavailable" },
+  reviewer_links: [
+    { id: "argocd", label: "Argo CD", href: "https://argocd.lab.internal/applications" },
+    { id: "jenkins", label: "Jenkins", href: "https://jenkins.lab.internal/" },
+    { id: "homepage", label: "Homepage", href: "https://homepage.lab.internal/" },
+  ],
 };
 
 function response(payload: unknown, status = 200) {
@@ -65,6 +70,18 @@ describe("private operations dashboard", () => {
     expect(screen.getByText("web-pod")).toBeInTheDocument();
     expect(screen.getByText("0.5 cores")).toBeInTheDocument();
     expect(screen.getByTestId("live-topology")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /open argo cd/i })).toHaveAttribute(
+      "href",
+      "https://argocd.lab.internal/applications",
+    );
+    expect(screen.getByRole("link", { name: /jenkins.*viewer access/i })).toHaveAttribute(
+      "href",
+      "https://jenkins.lab.internal/",
+    );
+    const homepageLink = screen.getByRole("link", { name: /open homepage/i });
+    expect(homepageLink).toHaveAttribute("href", "https://homepage.lab.internal/");
+    expect(homepageLink).toHaveAttribute("target", "_blank");
+    expect(homepageLink).toHaveTextContent(/platform directory/i);
     expect(fetch).toHaveBeenCalledWith("/api/ops/overview", expect.objectContaining({ cache: "no-store" }));
   });
 
@@ -83,6 +100,7 @@ describe("private operations dashboard", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response({ error: "denied" }, 403)));
     const { unmount } = render(<OperationsDashboard />);
     expect(await screen.findByText(/does not have platform read-only access/i)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /open argo cd/i })).not.toBeInTheDocument();
     unmount();
 
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response({ error: "denied" }, 401)));

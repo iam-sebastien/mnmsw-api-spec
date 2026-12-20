@@ -168,6 +168,13 @@ class AppTest(unittest.TestCase):
         self.assertEqual(status, "404 Not Found")
         self.assertEqual(json.loads(body), {"error": "not found"})
 
+    def test_public_frontend_bundle_does_not_embed_private_reviewer_service_hosts(self):
+        scripts = list(Path(main._UI_DIR).rglob("*.js"))
+        self.assertTrue(scripts, "build the React bundle before running the Python suite")
+        bundle = "\n".join(script.read_text(encoding="utf-8") for script in scripts)
+        for host in ("homepage.lab.internal", "argocd.lab.internal", "jenkins.lab.internal", "grafana.lab.internal"):
+            self.assertNotIn(host, bundle, host)
+
     def test_public_live_status_is_unavailable_without_an_integration(self):
         with mock.patch.dict(os.environ, {"DASHBOARD_API_PUBLIC_URL": ""}):
             status, _, body = call("/api/public/status")
