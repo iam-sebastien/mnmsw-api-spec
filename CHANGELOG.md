@@ -8,6 +8,12 @@ Notable changes to this project are documented here. This changelog follows
 
 ### Added
 
+- Add the About, Kubernetes, CI/CD & GitOps, DevSecOps, Observability and Engineering Journal pages to the site, with
+  copy checked against the public repositories and the running cluster. Journal entries are Markdown files. The
+  operations interface moves to `/dashboard`; `/ops`, `/security` and `/portfolio` remain as aliases.
+- Add the ShaderGradient hero, the liquid-metal logo (ported from paper-design/liquid-logo under the PolyForm Shield
+  License 1.0.0, whose terms ship with it), Tailwind CSS and shadcn/ui components. Each effect has a static fallback.
+- Lint the frontend with oxlint in the image build.
 - Start the CI job on a push to `main` through GitHub's webhook. Such a run has no person behind it, runs as the
   `mnmsw-ci` account and delivers to dev only; staging stays a person's decision.
 - Bundle the GitHub plugin (and its `github-api` dependency) in the Jenkins controller image, so Jenkins can receive
@@ -20,6 +26,8 @@ Notable changes to this project are documented here. This changelog follows
 
 ### Changed
 
+- Describe the ingress as Traefik and the cluster as Proxmox virtual machines; the site and README no longer claim
+  NGINX or a high-availability Proxmox setup.
 - Run the whole CI pipeline in one Jenkins run, as production CI does: source checks, tests, build, image scan, SBOM, signature,
   then the hand-over to `mnmsw-api-spec-deliver`. `UP_TO=deliver` is now the default, so a run nobody configured (a webhook, or
   Build Now) does all of it. Before, the build stage ran only with `UP_TO=build`, and an image needed three manual runs (build,
@@ -49,6 +57,9 @@ Notable changes to this project are documented here. This changelog follows
 
 ### Fixed
 
+- Fix the blank ShaderGradient: it includes shader chunks that the pinned three.js no longer has, now filled in
+  before the first frame.
+- Keep liquid-glass panels in their grid cell instead of offset by the library's centring.
 - Sign and verify the image in the Cosign container. The first signing run stopped with `script.sh.copy: not found`
   because the scripts began with `#!/bin/sh`, and that image has no `/bin/sh`. The scripts now run with the `sh` that is
   found through PATH, and the signing script turns the shell trace off while it reads the key's password.

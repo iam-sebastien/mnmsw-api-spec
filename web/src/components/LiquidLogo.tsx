@@ -1,5 +1,45 @@
-import { MeshGradient } from "@paper-design/shaders-react";
-import { webglAvailable } from "../hooks/useMotion";
+import { useMemo, useState } from "react";
+import { webgl2Available } from "../hooks/useMotion";
+import { LiquidMetalCanvas } from "../effects/liquid-logo/LiquidMetalCanvas";
+import { BRAND_MARK_PATH } from "../effects/liquid-logo/heightMap";
+
+interface BrandMarkProps {
+  /** Render the liquid-metal effect. Callers turn it off where another WebGL scene is already on screen. */
+  live?: boolean;
+  reducedMotion?: boolean;
+  size?: number;
+  className?: string;
+}
+
+/**
+ * The brand "M" in liquid metal (the shader ported from paper-design/liquid-logo). With reduced motion it is a
+ * still frame; without WebGL2, or when the shader fails, it is the plain SVG mark.
+ */
+export function BrandMark({ live = false, reducedMotion = false, size = 44, className = "brand-mark" }: BrandMarkProps) {
+  const supported = useMemo(() => live && webgl2Available(), [live]);
+  const [failed, setFailed] = useState(false);
+  // Height-map resolution and bevel follow the rendered size; the upstream demo used 1000px and 300 iterations.
+  const textureSize = Math.min(288, Math.max(128, Math.round(size * 1.3)));
+  const iterations = Math.round(48 * (textureSize / 160) ** 2);
+
+  return (
+    <span className={className} aria-hidden="true" data-mode={supported && !failed ? "liquid" : "static"}>
+      {supported && !failed ? (
+        <LiquidMetalCanvas
+          size={size}
+          textureSize={textureSize}
+          iterations={iterations}
+          animate={!reducedMotion}
+          onUnavailable={() => setFailed(true)}
+        />
+      ) : (
+        <svg viewBox="0 0 64 64" role="presentation">
+          <path d={BRAND_MARK_PATH} fill="currentColor" />
+        </svg>
+      )}
+    </span>
+  );
+}
 
 interface LiquidLogoProps {
   active?: boolean;
@@ -7,25 +47,9 @@ interface LiquidLogoProps {
 }
 
 export function LiquidLogo({ active = false, reducedMotion = false }: LiquidLogoProps) {
-  const animate = active && !reducedMotion && webglAvailable();
-
   return (
     <span className="brand-lockup" aria-label="Platform Engineering Lab">
-      <span className="brand-mark" aria-hidden="true">
-        {animate ? (
-          <MeshGradient
-            colors={["#d9c7a6", "#627f8b", "#17262e", "#ac9670"]}
-            distortion={0.22}
-            swirl={0.18}
-            speed={0.035}
-            style={{ width: 44, height: 44 }}
-          />
-        ) : (
-          <svg viewBox="0 0 44 44" role="presentation">
-            <path d="M8 32V12h5l9 12 9-12h5v20h-5V20l-9 11-9-11v12z" fill="currentColor" />
-          </svg>
-        )}
-      </span>
+      <BrandMark live={active} reducedMotion={reducedMotion} size={34} />
       <span className="brand-name">Platform Engineering Lab</span>
     </span>
   );

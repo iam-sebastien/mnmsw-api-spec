@@ -90,7 +90,7 @@ export const ARCHITECTURE_NODES: ArchitectureNode[] = [
     label: "Kubernetes runtime",
     layer: "Runtime",
     position: [-4.7, -1.25, -0.15],
-    description: "The cluster runs on a high-availability Proxmox foundation. Kubernetes services include NGINX ingress, Longhorn storage, Kyverno admission policy, and platform observability. This map intentionally omits node identities and addresses.",
+    description: "The cluster runs on Proxmox virtual machines: three control-plane and four worker nodes. Kubernetes services include Traefik ingress, Longhorn storage, Kyverno admission policy, and platform observability. This map intentionally omits node identities and addresses.",
     evidence: [{ label: "View GitOps delivery flow", href: "/assets/cd-flow.svg" }],
   },
   {
