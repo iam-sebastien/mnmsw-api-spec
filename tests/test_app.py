@@ -68,6 +68,12 @@ class AppTest(unittest.TestCase):
         self.assertIn("image/svg+xml", headers["Content-Type"])
         self.assertIn("<svg", body)
 
+    def test_brand_icon_asset_is_available(self):
+        status, headers, body = call("/assets/platform-mark.svg")
+        self.assertEqual(status, "200 OK")
+        self.assertIn("image/svg+xml", headers["Content-Type"])
+        self.assertIn("<svg", body)
+
     def test_legacy_static_html_files_are_not_public_routes(self):
         for path in ("/index.html", "/projects.html", "/architecture.html"):
             self.assertEqual(call(path)[0], "404 Not Found", path)
