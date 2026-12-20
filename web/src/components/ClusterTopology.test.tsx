@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { ClusterTopology } from "./ClusterTopology";
 
@@ -13,8 +13,9 @@ describe("ClusterTopology fallback", () => {
     />);
 
     expect(screen.getByRole("list", { name: /cluster nodes/i })).toBeInTheDocument();
-    expect(screen.getByText("cp-a")).toBeInTheDocument();
-    expect(screen.getByText("worker-b")).toBeInTheDocument();
+    const nodeList = screen.getByRole("list", { name: /cluster nodes/i });
+    expect(within(nodeList).getByText("cp-a")).toBeInTheDocument();
+    expect(within(nodeList).getByText("worker-b")).toBeInTheDocument();
     expect(screen.queryByText(/node 1|node 2|worker-1/i)).not.toBeInTheDocument();
   });
 
@@ -27,8 +28,9 @@ describe("ClusterTopology fallback", () => {
       reducedMotion
     />);
 
-    expect(screen.getByRole("list", { name: /cluster nodes/i })).toBeInTheDocument();
-    expect(screen.getByText("worker-b")).toBeInTheDocument();
+    const nodeList = screen.getByRole("list", { name: /cluster nodes/i });
+    expect(nodeList).toBeInTheDocument();
+    expect(within(nodeList).getByText("worker-b")).toBeInTheDocument();
   });
 
   it("shows no topology when the live API has not returned nodes", () => {
