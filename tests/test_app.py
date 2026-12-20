@@ -86,6 +86,11 @@ class AppTest(unittest.TestCase):
             self.assertIn("text/html", headers["Content-Type"], path)
             self.assertIn('<div id="root"></div>', body, path)
 
+    def test_public_web_process_does_not_mount_private_operations_api(self):
+        status, _, body = call("/api/ops/overview")
+        self.assertEqual(status, "404 Not Found")
+        self.assertEqual(json.loads(body), {"error": "not found"})
+
     def test_public_live_status_is_sanitized_from_the_internal_read_only_api(self):
         source_payload = json.dumps({
             "status": "healthy",
