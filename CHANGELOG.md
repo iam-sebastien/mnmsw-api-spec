@@ -61,6 +61,9 @@ Notable changes to this project are documented here. This changelog follows
 
 ### Changed
 
+- CI Trivy scans no longer download the vulnerability database: CronJob `ci/trivy-db-refresh` (mnmsw-k8s) does it
+  at 01:15 UTC, the scans run with `--skip-db-update`, and `scripts/trivy-db-check.sh` refuses a database that is
+  missing or more than three days old. A download during build #22 raised control-plane IO wait to 61-65%.
 - Move the architecture explorer to `/architecture` only, and the private operations link from the header to the
   footer; the header's one button now opens the source repository.
 - Describe the ingress as Traefik and the cluster as Proxmox virtual machines; the site and README no longer claim
