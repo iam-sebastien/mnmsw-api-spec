@@ -223,6 +223,11 @@ class LiveSourceParsingTest(unittest.TestCase):
         with mock.patch.object(live_sources, "_open_json", return_value={"status": "success", "data": {"result": []}}):
             with self.assertRaises(live_sources.DataUnavailable):
                 live_sources._prometheus_query("http://prometheus.monitoring.svc:9090", "up")
+        with mock.patch.object(live_sources, "_open_json", return_value={
+            "status": "success", "data": {"result": [{"value": ["1", "NaN"]}]},
+        }):
+            with self.assertRaises(live_sources.DataUnavailable):
+                live_sources._prometheus_query("http://prometheus.monitoring.svc:9090", "up")
         with self.assertRaises(live_sources.DataUnavailable):
             live_sources._prometheus_query("file:///etc/passwd", "up")
 

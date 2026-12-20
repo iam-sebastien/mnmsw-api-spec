@@ -74,6 +74,13 @@ class DashboardApiTest(unittest.TestCase):
 
         self.assertEqual(json.loads(body)["status"], "degraded")
 
+    def test_public_status_is_unavailable_when_a_required_source_is_missing(self):
+        snapshot = dict(self.snapshot, sources={})
+        with mock.patch.object(dashboard_api, "collect_snapshot", return_value=snapshot):
+            _, _, body = call("/api/public/status")
+
+        self.assertEqual(json.loads(body), {"status": "unavailable", "checked_at": None})
+
     def test_public_status_reports_unavailable_without_live_sources(self):
         with mock.patch.object(dashboard_api, "collect_snapshot", side_effect=dashboard_api.DataUnavailable):
             status, _, body = call("/api/public/status")
