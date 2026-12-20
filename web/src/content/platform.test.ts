@@ -6,6 +6,7 @@ import { LAYERS } from "./layers";
 import { SKILLS, SUMMARY, TOURS } from "./hiring";
 import { DECISIONS, NEXT_STEPS, NOT_THIS, SMALL_DECISIONS } from "./record";
 import { DIGEST_CHANGES, PRODUCTION_PATH, RUN_CHANGES, RUN_FACTS, RUN_STEPS, RUN_TIMING } from "./run";
+import { ADMISSION_LAYERS, ADMISSION_LIMITS, ADMISSION_REQUESTS } from "./admission";
 
 // What must never appear on a public page: internal names and addresses, node names, tailnet hosts.
 const FORBIDDEN = [
@@ -51,10 +52,15 @@ function publicText(): string[] {
     ...RUN_STEPS.flatMap((step) => [step.title, step.body, step.outcome ?? "", ...step.evidence.map((item) => item.label)]),
     ...DIGEST_CHANGES.flatMap((change) => [change.before, change.after]),
     ...RUN_TIMING.flatMap((item) => [item.span, item.took]),
-    PRODUCTION_PATH.body,
+    PRODUCTION_PATH.body, PRODUCTION_PATH.follow.label,
     ...RUN_CHANGES.flatMap((change) => [change.title, change.body]),
   ];
-  return [...pages, ...journal, ...layers, ...home, ...hiring, ...record, ...run];
+  const admission = [
+    ...ADMISSION_REQUESTS.flatMap((request) => [request.title, request.decidedBy, request.why, ...request.sent, ...request.answer]),
+    ...ADMISSION_LAYERS.flatMap((layer) => [layer.check, layer.scope]),
+    ...ADMISSION_LIMITS.flatMap((limit) => [limit.title, limit.body]),
+  ];
+  return [...pages, ...journal, ...layers, ...home, ...hiring, ...record, ...run, ...admission];
 }
 
 describe("platform page content", () => {

@@ -44,6 +44,10 @@ describe("the pipeline run", () => {
     expect(DIGEST_CHANGES.map((change) => change.environment)).toEqual(["dev", "staging"]);
   });
 
+  it("leads from production to the cluster refusing this image there", () => {
+    expect(PRODUCTION_PATH.follow.href).toBe("/devsecops/admission#production-without-qa");
+  });
+
   it("marks the refused rollout and links everything else to the public repositories", () => {
     expect(RUN_STEPS.filter((step) => step.refused).map((step) => step.id)).toEqual(["refused"]);
     const links = [

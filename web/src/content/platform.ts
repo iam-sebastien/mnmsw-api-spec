@@ -207,6 +207,7 @@ export const PLATFORM_PAGES: PlatformPage[] = [
           { label: "Image verification policies", href: `${GITOPS_FILE}/platform/kyverno/extras/policies.yaml` },
           { label: "Baseline policies", href: `${GITOPS}/platform/admission-policies` },
         ],
+        follow: { label: "See what the cluster answered to four requests", href: "/devsecops/admission" },
       },
       {
         title: "Dynamic scanning in staging",
