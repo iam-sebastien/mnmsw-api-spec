@@ -12,6 +12,10 @@ describe("private operations API boundary", () => {
       pods: [{ name: "web-abc", namespace: "app-dev", phase: "Running", restarts: 0 }],
       metrics: { cpu_cores: 0.5, memory_bytes: 4096, unknown_metric: 7 },
       integrations: { jenkins: "unavailable", token: "must-not-be-rendered" },
+      reviewer_links: [
+        { id: "argocd", label: "Argo CD", href: "https://argocd.lab.internal/applications", extra: "ignored" },
+        { id: "homepage", label: "Homepage", href: "https://reviewer-homepage.taila775f0.ts.net/" },
+      ],
       secret: "must-not-be-rendered",
     })).toEqual({
       checked_at: "2026-12-19T12:00:00Z",
@@ -22,6 +26,10 @@ describe("private operations API boundary", () => {
       pods: [{ name: "web-abc", namespace: "app-dev", phase: "Running", restarts: 0 }],
       metrics: { cpu_cores: 0.5, memory_bytes: 4096 },
       integrations: { jenkins: "unavailable" },
+      reviewer_links: [
+        { id: "argocd", label: "Argo CD", href: "https://argocd.lab.internal/applications" },
+        { id: "homepage", label: "Homepage", href: "https://reviewer-homepage.taila775f0.ts.net/" },
+      ],
     });
   });
 
@@ -38,5 +46,43 @@ describe("private operations API boundary", () => {
       metrics: { cpu_cores: Number.NaN },
       integrations: {},
     })).toBeNull();
+  });
+
+  it("keeps only supported HTTPS service links in the private response", () => {
+    const parsed = parseOperationsOverview({
+      checked_at: null,
+      sources: { kubernetes: "healthy", argocd: "healthy", workloads: "healthy", prometheus: "healthy" },
+      nodes: [],
+      applications: [],
+      workloads: [],
+      pods: [],
+      metrics: {},
+      integrations: { jenkins: "unavailable" },
+      reviewer_links: [
+        { id: "argocd", label: "Argo CD", href: "https://argocd.lab.internal/applications", token: "discard" },
+        { id: "homepage", label: "Homepage", href: "https://reviewer-homepage.taila775f0.ts.net/" },
+        { id: "jenkins", label: "Jenkins", href: "http://jenkins.lab.internal/" },
+        { id: "other", label: "Other", href: "https://outside.example/" },
+        { id: "toString", label: "Untrusted", href: "https://argocd.lab.internal/" },
+      ],
+    });
+
+    expect(parsed?.reviewer_links).toEqual([
+      { id: "argocd", label: "Argo CD", href: "https://argocd.lab.internal/applications" },
+      { id: "homepage", label: "Homepage", href: "https://reviewer-homepage.taila775f0.ts.net/" },
+    ]);
+  });
+
+  it("defaults missing service links to an empty list", () => {
+    expect(parseOperationsOverview({
+      checked_at: null,
+      sources: { kubernetes: "unavailable", argocd: "unavailable", workloads: "unavailable", prometheus: "unavailable" },
+      nodes: [],
+      applications: [],
+      workloads: [],
+      pods: [],
+      metrics: {},
+      integrations: { jenkins: "unavailable" },
+    })?.reviewer_links).toEqual([]);
   });
 });

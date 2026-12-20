@@ -22,3 +22,10 @@ Production changes must preserve these boundaries: Jenkins must not mutate the c
 promotion must remain digest-pinned, and signing/admission must use the platform Cosign
 key. Changes to image build inputs require publishing the newly computed immutable tag
 before updating the platform repository reference.
+
+The reviewer Homepage is a separate Tailscale-only link directory. It has no Kubernetes
+service account token, RBAC, secrets, or dynamic cluster widgets, and contains only the
+approved Argo CD, Jenkins, and Grafana viewer links. The operator Homepage catalog remains
+separate because it includes admin-capable and unauthenticated destinations. The private
+operations API exposes the reviewer copy link only after its Keycloak group check; the
+destination applications enforce their own viewer roles.

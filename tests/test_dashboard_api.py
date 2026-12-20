@@ -58,7 +58,12 @@ class DashboardApiTest(unittest.TestCase):
         }
 
     def test_public_status_returns_only_approved_aggregate_fields(self):
-        with mock.patch.object(dashboard_api, "collect_snapshot", return_value=self.snapshot):
+        snapshot = dict(self.snapshot, reviewer_links=[{
+            "id": "argocd", "label": "Argo CD", "href": "https://argocd.lab.internal/",
+        }, {
+            "id": "homepage", "label": "Homepage", "href": "https://reviewer-homepage.taila775f0.ts.net/",
+        }])
+        with mock.patch.object(dashboard_api, "collect_snapshot", return_value=snapshot):
             status, headers, body = call("/api/public/status")
 
         self.assertEqual(status, "200 OK")
@@ -164,7 +169,142 @@ class DashboardApiTest(unittest.TestCase):
             status, _, body = call("/api/ops/overview", "Bearer %s" % token(claims))
 
         self.assertEqual(status, "200 OK")
-        self.assertEqual(json.loads(body), self.snapshot)
+        self.assertEqual(json.loads(body), dict(self.snapshot, reviewer_links=[]))
+
+    def test_private_overview_includes_only_service_links_for_viewer_groups(self):
+        claims = {
+            "iss": "https://keycloak.lab.internal/realms/homelab",
+            "azp": "platform-lab",
+            "sub": "reviewer-1",
+            "exp": 4102444800,
+        }
+        groups = [
+            "platform-lab-ops-readonly",
+            "argocd-readonly",
+            "jenkins-readonly",
+            "grafana-viewers",
+        ]
+        with mock.patch.dict(os.environ, {
+            "OIDC_USERINFO_URL": "https://keycloak.lab.internal/realms/homelab/protocol/openid-connect/userinfo",
+            "OIDC_ISSUER": "https://keycloak.lab.internal/realms/homelab",
+            "OIDC_CLIENT_ID": "platform-lab",
+            "OIDC_REQUIRED_GROUP": "platform-lab-ops-readonly",
+            "DASHBOARD_REVIEW_ARGOCD_URL": "https://argocd.lab.internal/applications",
+            "DASHBOARD_REVIEW_JENKINS_URL": "https://jenkins.lab.internal/",
+            "DASHBOARD_REVIEW_GRAFANA_URL": "https://grafana.lab.internal/",
+        }, clear=True), mock.patch.object(dashboard_api, "fetch_userinfo", return_value={
+            "sub": "reviewer-1", "groups": groups,
+        }), mock.patch.object(dashboard_api, "collect_snapshot", return_value=self.snapshot):
+            status, _, body = call("/api/ops/overview", "Bearer %s" % token(claims))
+
+        self.assertEqual(status, "200 OK")
+        self.assertEqual(json.loads(body)["reviewer_links"], [
+            {"id": "argocd", "label": "Argo CD", "href": "https://argocd.lab.internal/applications"},
+            {"id": "jenkins", "label": "Jenkins", "href": "https://jenkins.lab.internal/"},
+            {"id": "grafana", "label": "Grafana", "href": "https://grafana.lab.internal/"},
+        ])
+
+    def test_private_overview_includes_filtered_homepage_for_operations_reviewers(self):
+        claims = {
+            "iss": "https://keycloak.lab.internal/realms/homelab",
+            "azp": "platform-lab",
+            "sub": "reviewer-homepage-1",
+            "exp": 4102444800,
+        }
+        with mock.patch.dict(os.environ, {
+            "OIDC_USERINFO_URL": "https://keycloak.lab.internal/realms/homelab/protocol/openid-connect/userinfo",
+            "OIDC_ISSUER": "https://keycloak.lab.internal/realms/homelab",
+            "OIDC_CLIENT_ID": "platform-lab",
+            "OIDC_REQUIRED_GROUP": "platform-lab-ops-readonly",
+            "DASHBOARD_REVIEW_HOMEPAGE_URL": "https://reviewer-homepage.taila775f0.ts.net/",
+        }, clear=True), mock.patch.object(dashboard_api, "fetch_userinfo", return_value={
+            "sub": "reviewer-homepage-1", "groups": ["platform-lab-ops-readonly"],
+        }), mock.patch.object(dashboard_api, "collect_snapshot", return_value=self.snapshot):
+            status, _, body = call("/api/ops/overview", "Bearer %s" % token(claims))
+
+        self.assertEqual(status, "200 OK")
+        self.assertEqual(json.loads(body)["reviewer_links"], [
+            {"id": "homepage", "label": "Homepage", "href": "https://reviewer-homepage.taila775f0.ts.net/"},
+        ])
+
+    def test_private_overview_hides_links_for_elevated_roles_and_untrusted_urls(self):
+        claims = {
+            "iss": "https://keycloak.lab.internal/realms/homelab",
+            "azp": "platform-lab",
+            "sub": "reviewer-2",
+            "exp": 4102444800,
+        }
+        groups = [
+            "platform-lab-ops-readonly",
+            "argocd-readonly", "argocd-admins",
+            "jenkins-readonly", "jenkins-qa-approvers",
+            "grafana-viewers",
+        ]
+        with mock.patch.dict(os.environ, {
+            "OIDC_USERINFO_URL": "https://keycloak.lab.internal/realms/homelab/protocol/openid-connect/userinfo",
+            "OIDC_ISSUER": "https://keycloak.lab.internal/realms/homelab",
+            "OIDC_CLIENT_ID": "platform-lab",
+            "OIDC_REQUIRED_GROUP": "platform-lab-ops-readonly",
+            "DASHBOARD_REVIEW_ARGOCD_URL": "https://argocd.lab.internal/",
+            "DASHBOARD_REVIEW_JENKINS_URL": "http://jenkins.lab.internal/",
+            "DASHBOARD_REVIEW_GRAFANA_URL": "https://outside.example/",
+        }, clear=True), mock.patch.object(dashboard_api, "fetch_userinfo", return_value={
+            "sub": "reviewer-2", "groups": groups,
+        }), mock.patch.object(dashboard_api, "collect_snapshot", return_value=self.snapshot):
+            status, _, body = call("/api/ops/overview", "Bearer %s" % token(claims))
+
+        self.assertEqual(status, "200 OK")
+        self.assertEqual(json.loads(body)["reviewer_links"], [])
+
+    def test_operations_group_alone_grants_only_the_filtered_homepage(self):
+        claims = {
+            "iss": "https://keycloak.lab.internal/realms/homelab",
+            "azp": "platform-lab",
+            "sub": "reviewer-3",
+            "exp": 4102444800,
+        }
+        with mock.patch.dict(os.environ, {
+            "OIDC_USERINFO_URL": "https://keycloak.lab.internal/realms/homelab/protocol/openid-connect/userinfo",
+            "OIDC_ISSUER": "https://keycloak.lab.internal/realms/homelab",
+            "OIDC_CLIENT_ID": "platform-lab",
+            "OIDC_REQUIRED_GROUP": "platform-lab-ops-readonly",
+            "DASHBOARD_REVIEW_ARGOCD_URL": "https://argocd.lab.internal/applications",
+            "DASHBOARD_REVIEW_JENKINS_URL": "https://jenkins.lab.internal/",
+            "DASHBOARD_REVIEW_GRAFANA_URL": "https://grafana.lab.internal/",
+            "DASHBOARD_REVIEW_HOMEPAGE_URL": "https://reviewer-homepage.taila775f0.ts.net/",
+        }, clear=True), mock.patch.object(dashboard_api, "fetch_userinfo", return_value={
+            "sub": "reviewer-3", "groups": ["platform-lab-ops-readonly"],
+        }), mock.patch.object(dashboard_api, "collect_snapshot", return_value=self.snapshot):
+            status, _, body = call("/api/ops/overview", "Bearer %s" % token(claims))
+
+        self.assertEqual(status, "200 OK")
+        self.assertEqual(json.loads(body)["reviewer_links"], [
+            {"id": "homepage", "label": "Homepage", "href": "https://reviewer-homepage.taila775f0.ts.net/"},
+        ])
+
+    def test_private_overview_rejects_same_domain_links_for_the_wrong_service(self):
+        claims = {
+            "iss": "https://keycloak.lab.internal/realms/homelab",
+            "azp": "platform-lab",
+            "sub": "reviewer-4",
+            "exp": 4102444800,
+        }
+        with mock.patch.dict(os.environ, {
+            "OIDC_USERINFO_URL": "https://keycloak.lab.internal/realms/homelab/protocol/openid-connect/userinfo",
+            "OIDC_ISSUER": "https://keycloak.lab.internal/realms/homelab",
+            "OIDC_CLIENT_ID": "platform-lab",
+            "OIDC_REQUIRED_GROUP": "platform-lab-ops-readonly",
+            "DASHBOARD_REVIEW_ARGOCD_URL": "https://other-service.lab.internal/",
+            "DASHBOARD_REVIEW_JENKINS_URL": "https://jenkins.lab.internal/",
+            "DASHBOARD_REVIEW_GRAFANA_URL": "https://grafana.lab.internal/",
+            "DASHBOARD_REVIEW_HOMEPAGE_URL": "https://other-service.lab.internal/",
+        }, clear=True), mock.patch.object(dashboard_api, "fetch_userinfo", return_value={
+            "sub": "reviewer-4", "groups": ["platform-lab-ops-readonly", "argocd-readonly"],
+        }), mock.patch.object(dashboard_api, "collect_snapshot", return_value=self.snapshot):
+            status, _, body = call("/api/ops/overview", "Bearer %s" % token(claims))
+
+        self.assertEqual(status, "200 OK")
+        self.assertEqual(json.loads(body)["reviewer_links"], [])
 
     def test_private_overview_fails_closed_when_keycloak_is_unavailable(self):
         claims = {

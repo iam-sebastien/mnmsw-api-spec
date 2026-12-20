@@ -1,4 +1,11 @@
 export type SourceHealth = "healthy" | "degraded" | "unavailable";
+export type ReviewerServiceId = "argocd" | "jenkins" | "grafana" | "homepage";
+
+export interface ReviewerServiceLink {
+  id: ReviewerServiceId;
+  label: string;
+  href: string;
+}
 
 export interface OperationsOverview {
   checked_at: string | null;
@@ -22,9 +29,16 @@ export interface OperationsOverview {
   pods: Array<{ name: string; namespace: string; phase: string | null; restarts: number }>;
   metrics: { cpu_cores?: number; memory_bytes?: number };
   integrations: { jenkins: string };
+  reviewer_links: ReviewerServiceLink[];
 }
 
 const HEALTH = new Set<SourceHealth>(["healthy", "degraded", "unavailable"]);
+const REVIEWER_SERVICE_LABELS: Record<ReviewerServiceId, string> = {
+  argocd: "Argo CD",
+  jenkins: "Jenkins",
+  grafana: "Grafana",
+  homepage: "Homepage",
+};
 
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -100,6 +114,27 @@ function parsePods(value: unknown): OperationsOverview["pods"] | null {
   return pods;
 }
 
+function parseReviewerLinks(value: unknown): OperationsOverview["reviewer_links"] {
+  if (!Array.isArray(value)) return [];
+  const links: OperationsOverview["reviewer_links"] = [];
+  for (const item of value) {
+    if (!record(item) || typeof item.id !== "string"
+        || !Object.prototype.hasOwnProperty.call(REVIEWER_SERVICE_LABELS, item.id)
+        || !nonEmptyString(item.href)) continue;
+    let url: URL;
+    try {
+      url = new URL(item.href);
+    } catch {
+      continue;
+    }
+    const id = item.id as ReviewerServiceId;
+    // The authenticated API enforces exact service origins; keep internal hostnames out of the public bundle.
+    if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash) continue;
+    links.push({ id, label: REVIEWER_SERVICE_LABELS[id], href: url.href });
+  }
+  return links;
+}
+
 export function parseOperationsOverview(value: unknown): OperationsOverview | null {
   if (!record(value) || !record(value.sources) || !record(value.metrics) || !record(value.integrations)) return null;
   const checkedAt = value.checked_at;
@@ -136,5 +171,6 @@ export function parseOperationsOverview(value: unknown): OperationsOverview | nu
     pods,
     metrics,
     integrations: { jenkins },
+    reviewer_links: parseReviewerLinks(value.reviewer_links),
   };
 }

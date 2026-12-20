@@ -137,6 +137,16 @@ h1 em, h2 em { color: var(--gold); font-style: normal; }
 .ops-health { display: inline-flex; align-items: center; gap: 12px; margin-top: 14px; padding: 14px 18px; }
 .ops-health time { padding-left: 12px; border-left: 1px solid var(--line); color: var(--muted); font-size: 10px; }
 .ops-sources-section, .ops-metrics-section, .ops-workloads-section { padding-block: 45px; border-top: 1px solid var(--line); }
+.ops-service-links { padding-block: 42px; border-top: 1px solid var(--line); }
+.ops-service-links .section-heading { margin-bottom: 20px; }
+.ops-service-links .section-heading h2 { font-size: clamp(30px, 4vw, 44px); }
+.ops-service-link-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+.ops-service-link-grid a { min-height: 82px; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 12px; padding: 14px 16px; border: 1px solid var(--line); background: var(--panel); color: var(--gold); }
+.ops-service-link-grid a:hover { border-color: rgba(203,181,141,.65); background: rgba(203,181,141,.07); }
+.ops-service-link-grid a:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.ops-service-link-grid a > span:first-child { font-family: Georgia, "Times New Roman", serif; font-size: 19px; }
+.ops-service-link-grid a small { grid-column: 1; color: var(--muted); font-size: 9px; }
+.ops-service-links__empty { margin: 0; color: var(--muted); font-size: 12px; }
 .ops-sources-section .section-heading, .ops-metrics-section .section-heading, .ops-workloads-section .section-heading { margin-bottom: 28px; }
 .ops-sources-section .section-heading h2, .ops-metrics-section .section-heading h2, .ops-workloads-section .section-heading h2 { font-size: clamp(32px, 4vw, 48px); }
 .cluster-topology { position: relative; min-height: clamp(320px, 52vh, 500px); outline: none; }

@@ -172,6 +172,31 @@ export function OperationsDashboard() {
         </div>
       </section>
 
+      <section className="shell ops-service-links" aria-labelledby="ops-service-links-title">
+        <div className="section-heading">
+          <p className="eyebrow">PRIVATE / VERIFIED VIEWER ACCESS</p>
+          <h2 id="ops-service-links-title">Continue into a service.</h2>
+          <p className="section-lede">
+            Application links appear only when this Keycloak account has that service's viewer-only role. The separate Homepage is a Tailscale-only directory; each linked application enforces its own role.
+          </p>
+        </div>
+        {overview.reviewer_links.length > 0 ? (
+          <div className="ops-service-link-grid">
+            {overview.reviewer_links.map((link) => (
+              <a key={link.id} href={link.href} target="_blank" rel="noopener noreferrer">
+                <span>Open {link.label}</span>
+                <small>{link.id === "homepage" ? "Curated reviewer directory · opens in a new tab" : "Viewer access · opens in a new tab"}</small>
+                <span aria-hidden="true">↗</span>
+              </a>
+            ))}
+          </div>
+        ) : (
+          <p className="ops-service-links__empty" role="status">
+            No application viewer roles are assigned to this account. The live operations overview remains available here.
+          </p>
+        )}
+      </section>
+
       <section className="shell ops-sources-section">
         <div className="section-heading">
           <p className="eyebrow">02 / SOURCE HEALTH</p>
