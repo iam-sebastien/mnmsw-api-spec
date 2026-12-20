@@ -53,6 +53,18 @@ class AppTest(unittest.TestCase):
         self.assertIn("text/css", headers["Content-Type"])
         self.assertIn("--blue", body)
 
+    def test_public_content_pages_are_available(self):
+        for path, marker in (("/projects", "Build once, promote the digest"),
+                             ("/journal", "Why build-once matters"),
+                             ("/architecture", "Seven nodes. One platform."),
+                             ("/security", "Security is a path"),
+                             ("/observability", "Know what changed"),
+                             ("/docs", "The decisions are part of the product")):
+            status, headers, body = call(path)
+            self.assertEqual(status, "200 OK", path)
+            self.assertIn("text/html", headers["Content-Type"], path)
+            self.assertIn(marker, body, path)
+
     def test_version_defaults_to_dev(self):
         with mock.patch.dict(os.environ, clear=True):
             self.assertEqual(main.version(), "dev")

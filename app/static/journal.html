@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Platform Engineering Lab engineering journal"><title>Journal · Platform Engineering Lab</title><link rel="stylesheet" href="/assets/site.css"></head>
+  <body>
+    <header class="site-header"><nav class="nav shell" aria-label="Primary navigation"><a class="brand" href="/">Platform Engineering Lab<span>.</span></a><div class="nav-links"><a href="/projects">Projects</a><a href="/architecture">Architecture</a><a href="/journal">Journal</a></div></nav></header>
+    <main class="section shell page">
+      <p class="eyebrow">ENGINEERING JOURNAL / LESSONS</p><h1>What broke, what changed, what I learned.</h1><p class="page-lede">Operational work is more valuable when the reasoning is visible: symptoms, evidence, decision and prevention.</p>
+      <div class="journal-list">
+        <article class="journal-entry"><div class="journal-date">DELIVERY / 01</div><div><h2>Why build-once matters</h2><p>Separating build, scan, sign and delivery runs created a subtle supply-chain risk: later stages could rebuild the same source differently. The pipeline now archives the image coordinates and reuses the immutable digest.</p><span class="journal-tag">Supply chain</span></div></article>
+        <article class="journal-entry"><div class="journal-date">SECURITY / 02</div><div><h2>From image signature to release evidence</h2><p>An image signature proves who signed an artifact; it does not prove that QA approved it. The release path now records a separate QA attestation before production promotion.</p><span class="journal-tag">Separation of duties</span></div></article>
+        <article class="journal-entry"><div class="journal-date">PLATFORM / 03</div><div><h2>Operating on shared-disk infrastructure</h2><p>A seven-node homelab has real constraints: cold image pulls, control-plane IO and bounded storage. Ephemeral agents, image caching and controlled syncs are engineering requirements, not decoration.</p><span class="journal-tag">Reliability</span></div></article>
+      </div>
+    </main>
+    <footer class="footer shell"><span>Platform Engineering Lab</span><a href="/">Back to overview</a></footer>
+  </body>
+</html>

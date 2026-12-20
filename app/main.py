@@ -7,6 +7,12 @@ image scans, an SBOM, a signature, and a handoff to a separate CD repository.
 Routes
   GET /            browser portfolio, or JSON service identity for machine clients
   GET /portfolio   browser portfolio
+  GET /projects    engineering projects and platform proof
+  GET /journal     engineering notes and lessons learned
+  GET /architecture infrastructure architecture explorer
+  GET /security    security and DevSecOps controls
+  GET /observability monitoring, logs and traces
+  GET /docs        engineering documentation index
   GET /api/version machine-readable service identity
   GET /healthz     "ok", for liveness and readiness probes
   GET /api/greet   ?name=<text>  a greeting; the name is validated (1-40 of letters, digits, space . _ -)
@@ -41,7 +47,16 @@ SECURITY_HEADERS = [
     ("Cross-Origin-Embedder-Policy", "require-corp"),
 ]
 
-_ROUTES = ("/", "/healthz", "/portfolio", "/api/greet", "/api/version", "/metrics")
+_ROUTES = ("/", "/portfolio", "/projects", "/journal", "/architecture", "/healthz", "/api/greet", "/api/version", "/metrics")
+_PAGE_ROUTES = {
+    "/portfolio": "index.html",
+    "/projects": "projects.html",
+    "/journal": "journal.html",
+    "/architecture": "architecture.html",
+    "/security": "security.html",
+    "/observability": "observability.html",
+    "/docs": "docs.html",
+}
 _STATIC_DIR = Path(__file__).with_name("static")
 _ASSET_TYPES = {
     ".css": "text/css; charset=utf-8",
@@ -105,12 +120,12 @@ def _json(start_response, status, payload, head=False, extra=()):
     return _send(start_response, status, json.dumps(payload) + "\n", "application/json", head, extra)
 
 
-def _portfolio(start_response, head=False):
-    """Serve the public portfolio without introducing a frontend runtime dependency."""
+def _page(start_response, filename, head=False):
+    """Serve a public portfolio page without introducing a frontend runtime dependency."""
     try:
-        body = (_STATIC_DIR / "index.html").read_text(encoding="utf-8")
+        body = (_STATIC_DIR / filename).read_text(encoding="utf-8")
     except OSError:
-        return _json(start_response, "503 Service Unavailable", {"error": "portfolio unavailable"}, head)
+        return _json(start_response, "503 Service Unavailable", {"error": "page unavailable"}, head)
     return _send(start_response, "200 OK", body, "text/html; charset=utf-8", head)
 
 
@@ -156,9 +171,13 @@ def app(environ, start_response):
     if path.startswith("/assets/"):
         return _asset(start_response, path, head)
 
-    if path == "/portfolio" or (path == "/" and _wants_html(environ)):
+    if path in _PAGE_ROUTES:
         _count(route, "200")
-        return _portfolio(start_response, head)
+        return _page(start_response, _PAGE_ROUTES[path], head)
+
+    if path == "/" and _wants_html(environ):
+        _count(route, "200")
+        return _page(start_response, "index.html", head)
 
     if path == "/":
         _count(route, "200")

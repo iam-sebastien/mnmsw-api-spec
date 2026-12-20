@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Platform Engineering Lab infrastructure architecture"><title>Architecture · Platform Engineering Lab</title><link rel="stylesheet" href="/assets/site.css"></head>
+  <body>
+    <header class="site-header"><nav class="nav shell" aria-label="Primary navigation"><a class="brand" href="/">Platform Engineering Lab<span>.</span></a><div class="nav-links"><a href="/projects">Projects</a><a href="/architecture">Architecture</a><a href="/journal">Journal</a></div></nav></header>
+    <main class="section shell page">
+      <p class="eyebrow">ARCHITECTURE / INFRASTRUCTURE</p><h1>Seven nodes. One platform. Clear boundaries.</h1><p class="page-lede">The cluster is the environment where the engineering decisions become observable: access, routing, storage, workloads and policy.</p>
+      <figure class="architecture-figure"><img src="/assets/cluster-architecture.png" alt="Architecture of the seven-node Proxmox and Kubernetes homelab cluster"><figcaption>Verified homelab topology: Dell PowerEdge, Proxmox HA, three control-plane nodes, four workers, Tailscale, Longhorn, ingress and platform services.</figcaption></figure>
+      <div class="architecture-links"><a class="architecture-link" href="/assets/ci-to-cd-boundary.svg"><span>CI boundary</span><small>Developer push to signed artifact ↗</small></a><a class="architecture-link" href="/assets/cd-flow.svg"><span>CD flow</span><small>GitOps, Argo CD and runtime state ↗</small></a><a class="architecture-link" href="/journal"><span>Engineering journal</span><small>Decisions and lessons learned ↗</small></a></div>
+    </main>
+    <footer class="footer shell"><span>Platform Engineering Lab</span><a href="/">Back to overview</a></footer>
+  </body>
+</html>

@@ -11,11 +11,7 @@
     <header class="site-header">
       <nav class="nav shell" aria-label="Primary navigation">
         <a class="brand" href="/">Platform Engineering Lab<span>.</span></a>
-        <div class="nav-links">
-          <a href="#platform">Platform</a>
-          <a href="#delivery">Delivery</a>
-          <a href="#infrastructure">Infrastructure</a>
-        </div>
+        <div class="nav-links"><a href="/projects">Projects</a><a href="/architecture">Architecture</a><a href="/journal">Journal</a></div>
       </nav>
     </header>
 
@@ -30,12 +26,12 @@
             <a class="button button-quiet" href="/api/version">View build identity ↗</a>
           </div>
         </div>
-        <aside class="hero-status" aria-label="Platform status">
-          <div class="status-top"><span class="status-dot"></span> Platform online</div>
-          <div class="status-line"><span>Runtime</span><strong>Kubernetes v1.34</strong></div>
-          <div class="status-line"><span>Access</span><strong>Tailscale zero-trust</strong></div>
-          <div class="status-line"><span>Delivery</span><strong>GitOps / Argo CD</strong></div>
-          <div class="status-line"><span>Image trust</span><strong>Cosign + Kyverno</strong></div>
+        <aside class="hero-status" aria-label="Architecture snapshot">
+          <div class="status-top"><span class="status-dot status-dot-static"></span> Architecture snapshot</div>
+          <div class="status-line"><span>Runtime target</span><strong>7-node Kubernetes</strong></div>
+          <div class="status-line"><span>Private access</span><strong>Tailscale + Keycloak</strong></div>
+          <div class="status-line"><span>Delivery model</span><strong>GitOps / Argo CD</strong></div>
+          <div class="status-line"><span>Evidence model</span><strong>Cosign + SBOM</strong></div>
         </aside>
       </section>
 
@@ -61,7 +57,7 @@
       </section>
 
       <section id="infrastructure" class="section shell">
-        <div class="section-heading"><p class="eyebrow">03 / WHERE IT RUNS</p><h2>A real platform, not a diagram.</h2><p>Dell PowerEdge hardware, Proxmox HA, Tailscale access, ingress, distributed storage and observability form the deployment foundation.</p></div>
+        <div class="section-heading"><p class="eyebrow">03 / WHERE IT RUNS</p><h2>A real platform, not a diagram.</h2><p>Dell PowerEdge hardware, Proxmox HA, Tailscale access, ingress, distributed storage and observability form the deployment foundation. Runtime health and live metrics will appear only in the authenticated dashboard after verified integrations are connected.</p></div>
         <figure class="architecture-figure"><img src="/assets/cluster-architecture.png" alt="Architecture of the seven-node Proxmox and Kubernetes homelab cluster"><figcaption>Seven-node Kubernetes v1.34 cluster: three control-plane nodes, four workers, Proxmox HA, Tailscale, Longhorn and platform services.</figcaption></figure>
         <div class="architecture-links"><a class="architecture-link" href="/assets/cd-flow.svg"><span>CD flow</span><small>GitOps, Argo CD and runtime state ↗</small></a><a class="architecture-link" href="/assets/ci-to-cd-boundary.svg"><span>CI boundary</span><small>Developer push to signed artifact ↗</small></a><a class="architecture-link" href="/healthz"><span>Health check</span><small>Readiness endpoint ↗</small></a></div>
       </section>

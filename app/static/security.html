@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Platform Engineering Lab security and DevSecOps controls"><title>Security · Platform Engineering Lab</title><link rel="stylesheet" href="/assets/site.css"></head>
+  <body>
+    <header class="site-header"><nav class="nav shell" aria-label="Primary navigation"><a class="brand" href="/">Platform Engineering Lab<span>.</span></a><div class="nav-links"><a href="/architecture">Architecture</a><a href="/security">Security</a><a href="/observability">Observability</a><a href="/docs">Docs</a></div></nav></header>
+    <main class="section shell page">
+      <p class="eyebrow">04 / SECURITY &amp; DEVSECOPS</p><h1>Security is a path, not a checkbox.</h1><p class="page-lede">The platform puts identity, supply-chain evidence, policy and encrypted configuration around the workloads instead of bolting them on after deployment.</p>
+      <div class="control-grid">
+        <article class="control-card"><span class="control-icon">01</span><h2>Identity &amp; RBAC</h2><p>Keycloak provides the identity boundary. Platform groups map to narrowly scoped access for operators, engineers and read-only users.</p><small>Keycloak · OIDC · RBAC</small></article>
+        <article class="control-card"><span class="control-icon">02</span><h2>Supply chain</h2><p>Gitleaks, Trivy, SonarQube, CycloneDX and Cosign create evidence before an image reaches the CD handoff.</p><small>Gitleaks · Trivy · Cosign · SBOM</small></article>
+        <article class="control-card"><span class="control-icon">03</span><h2>Admission policy</h2><p>Kyverno verifies the image signature at admission and production additionally requires the signed QA attestation for the exact digest.</p><small>Kyverno · ImageValidatingPolicy</small></article>
+        <article class="control-card"><span class="control-icon">04</span><h2>Secrets &amp; TLS</h2><p>Sealed Secrets protects cluster credentials. cert-manager and trust-manager provide the certificate and private-CA trust path.</p><small>Sealed Secrets · cert-manager</small></article>
+      </div>
+      <div class="callout"><strong>Public/private boundary</strong><span>The portfolio is public. Kubernetes, Jenkins, Argo CD, Grafana and administrative APIs remain private behind Tailscale and Keycloak. This page describes the design; it does not claim live compliance data.</span></div>
+    </main>
+    <footer class="footer shell"><span>Platform Engineering Lab</span><a href="/">Back to overview</a></footer>
+  </body>
+</html>
