@@ -12,4 +12,12 @@ description = "The Jenkins plugin list is meant to be committed"
 # by a random-looking version and reports it as an API key. A line-shape regex was too loose (`token:9f8e7d...` would
 # have been allowed in every file), so the exemption is by path, and the jenkins-image workflow fails unless EVERY
 # line of that file is a plugin pin, so nothing else can be hidden in it.
+#
+# The content-hash tag on the private CI tools image also matches generic-api-key's entropy heuristic. The exact shape
+# below is an immutable image coordinate, not a credential; keeping the allowlist narrow prevents arbitrary API-key-like
+# text from being hidden elsewhere.
 paths = ['''^images/jenkins-controller/plugins\.txt$''']
+regexTarget = "line"
+regexes = [
+  '''ghcr\.io/iam-sebastien/mnmsw-api-spec-ci-tools:[0-9]+\.[0-9]+\.[0-9]+-[0-9a-f]{12}'''
+]
