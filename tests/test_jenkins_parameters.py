@@ -63,6 +63,19 @@ class JenkinsParametersTest(unittest.TestCase):
                 block = re.search(r"\n  parameters \{\n(.*?)\n  \}\n", (ROOT / script).read_text(), re.S).group(1)
                 self.assertEqual(len(jenkinsfile_parameters(ROOT / script)), len(re.findall(r"\b(?:choice|string)\(", block)))
 
+    def test_single_quoted_strings_in_job_dsl_are_closed(self):
+        # An apostrophe in a single-quoted Groovy string (a description saying "a person's ...") ends the string early;
+        # the seed job then fails to compile jobs.groovy and updates no job (seed run #26, 2026-12-20). So every code line
+        # must have an even number of unescaped single quotes. Not code: comments, and the inside of a triple-quoted
+        # script (smoke-test), which is blanked out with its line breaks kept so the line numbers stay right.
+        text = (ROOT / "jenkins" / "jobs.groovy").read_text()
+        text = re.sub(r"\'\'\'.*?\'\'\'", lambda m: "\n" * m.group(0).count("\n"), text, flags=re.S)
+        for number, line in enumerate(text.splitlines(), 1):
+            code = re.sub(r"\\.", "", line)
+            if code.lstrip().startswith("//"):
+                continue
+            with self.subTest(line=number):
+                self.assertEqual(code.count("\'") % 2, 0, f"jobs.groovy:{number}: unbalanced single quote: {line.strip()[:120]}")
 
 if __name__ == "__main__":
     unittest.main()

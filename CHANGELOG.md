@@ -18,6 +18,11 @@ Notable changes to this project are documented here. This changelog follows
 - Test changes, build the runtime image, and smoke-test it on pull requests and pushes to `main`.
 - Escape Prometheus label values in the application version metric.
 
+### Fixed
+
+- Seed job: an apostrophe in the CI job's description ended its single-quoted Groovy string, so `jenkins/jobs.groovy`
+  stopped compiling and no job was updated. Reworded, and a test now fails on any unbalanced single quote there.
+
 ### Changed
 
 - Run the whole CI pipeline in one Jenkins run, as production CI does: source checks, tests, build, image scan, SBOM, signature,
