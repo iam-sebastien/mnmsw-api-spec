@@ -4,9 +4,11 @@
 //
 //   Verify    Cosign checks the signature and the SBOM attestation again   a pod of its own (cosign)
 //   Dev       a pull request in mnmsw-k8s changes the dev digest;          a pod with the CI tools (git, curl)
-//             when a person merges it, Argo CD deploys; this job waits
-//             until the service answers with the new version
-//   Staging   the same, for staging: it only takes the digest dev runs
+//             it merges itself once its checks pass (promote-dev workflow
+//             in mnmsw-k8s), Argo CD deploys; this job waits until the
+//             service answers with the new version
+//   Staging   the same, for staging, but a PERSON merges it: it only takes
+//             the digest dev runs
 //   DAST      OWASP ZAP API scan of the documented routes in staging        a pod with ZAP, on ONE labelled node
 //
 // Staging is the QA environment. Production is NOT part of this job: it is a promotion of its own, which can happen days later,
@@ -17,8 +19,10 @@
 //   mnmsw-api-spec-signoff   a person says QA passed; recorded on the image as a signed attestation   (Jenkinsfile.signoff)
 //   mnmsw-api-spec-release   checks that evidence, approves, opens the production pull request        (Jenkinsfile.release)
 //
-// Nothing here touches the cluster directly: the only thing this job changes is git, through pull requests that a person
-// merges. The merge is what deploys, so git holds the history, the rollback (put the old digest back) and who approved.
+// Nothing here touches the cluster directly: the only thing this job changes is git, through pull requests. The dev one
+// is approved and merged by the workflow .github/workflows/promote-dev.yaml in mnmsw-k8s, only if it is exactly one digest
+// line from this pipeline; a person merges staging (and, later, production). The merge is what deploys, so git holds the
+// history, the rollback (put the old digest back) and who approved. Closing a pull request unmerged rejects that promotion.
 // A build travels dev, then staging, and each only takes the digest the one before it runs (promote-image.sh enforces it).
 //
 // Started by the job mnmsw-api-spec with UP_TO=deliver, or by hand ("Build with Parameters") with the IMAGE_REF and IMAGE_TAG of a
@@ -294,8 +298,8 @@ spec:
                 ''')
                 if (rc == 0) {
                   env.DEV_PR = sh(returnStdout: true, script: "sed -n 's/^PR_NUMBER=//p' promote.out").trim()
-                  echo "Pull request #${env.DEV_PR} for dev is open. Merge it to deploy."
-                  slackNotify('warning', "DELIVERY WAITING: merge the dev pull request #${env.DEV_PR} for ${params.IMAGE_TAG}. (<${env.BUILD_URL}|Open>)")
+                  echo "Pull request #${env.DEV_PR} for dev is open. It merges itself once its checks pass (promote-dev workflow in mnmsw-k8s); if it is still open after a few minutes, that workflow refused it and a person reviews it."
+                  slackNotify('warning', "DELIVERY: dev pull request #${env.DEV_PR} for ${params.IMAGE_TAG} opened; it merges itself once its checks pass. (<${env.BUILD_URL}|Open>)")
                 } else if (rc == 10) {
                   env.DEV_PR = ''
                   echo 'Dev already runs this digest: no pull request needed.'

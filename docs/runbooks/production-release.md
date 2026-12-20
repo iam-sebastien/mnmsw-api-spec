@@ -34,7 +34,10 @@ Confirm that:
    for re-running a step on an image that is already built).
 2. Confirm the image digest, Cosign signature, SBOM attestation, and Trivy results in
    the Jenkins build artifacts.
-3. Merge the dev promotion PR only after reviewing the digest and pipeline URL.
+3. The dev promotion PR merges itself once its checks pass: the `promote-dev` workflow in
+   mnmsw-k8s approves it only when it is exactly one digest line from the pipeline. If it is
+   still open after a few minutes, read why in that workflow's run, then review the digest and
+   pipeline URL and merge it, or close it to reject the promotion.
 4. Confirm the dev service reports the promoted image tag at `/` and is healthy.
 5. Run or continue delivery through staging (`DELIVER_UP_TO=qa`, or `mnmsw-api-spec-deliver`
    by hand with the same `IMAGE_REF` and `IMAGE_TAG` and `UP_TO=qa`). Merge the staging PR
