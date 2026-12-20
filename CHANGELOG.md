@@ -13,6 +13,10 @@ Notable changes to this project are documented here. This changelog follows
   operations interface moves to `/dashboard`; `/ops`, `/security` and `/portfolio` remain as aliases.
 - Add the ShaderGradient hero, the liquid-metal logo (ported from paper-design/liquid-logo under the PolyForm Shield
   License 1.0.0, whose terms ship with it), Tailwind CSS and shadcn/ui components. Each effect has a static fallback.
+- Redesign the home page: a 3D orbit of the platform's six layers (foundation, traffic, delivery, security, data,
+  signals), each with its facts, page and source; one commit followed through the pipeline; the same digest promoted
+  from dev to staging to prod; the four platform pages; what is public and what is private; recent journal entries.
+  The orbit is drawn with CSS on small or low-memory devices and without WebGL, and holds still with reduced motion.
 - Lint the frontend with oxlint in the image build.
 - Start the CI job on a push to `main` through GitHub's webhook. Such a run has no person behind it, runs as the
   `mnmsw-ci` account and delivers to dev only; staging stays a person's decision.
@@ -31,6 +35,8 @@ Notable changes to this project are documented here. This changelog follows
 
 ### Changed
 
+- Move the architecture explorer to `/architecture` only, and the private operations link from the header to the
+  footer; the header's one button now opens the source repository.
 - Describe the ingress as Traefik and the cluster as Proxmox virtual machines; the site and README no longer claim
   NGINX or a high-availability Proxmox setup.
 - Run the whole CI pipeline in one Jenkins run, as production CI does: source checks, tests, build, image scan, SBOM, signature,

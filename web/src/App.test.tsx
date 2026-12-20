@@ -17,11 +17,11 @@ describe("Platform Lab application routes", () => {
     expect(await screen.findByText(/no live status source is currently reachable/i)).toBeInTheDocument();
   });
 
-  it("shows the public architecture explorer on home and architecture routes without requesting private data", async () => {
+  it("shows the public architecture explorer on the architecture route without requesting private data", async () => {
     const fetcher = vi.fn().mockResolvedValue({ ok: false });
     vi.stubGlobal("fetch", fetcher);
 
-    for (const path of ["/", "/architecture"]) {
+    for (const path of ["/architecture"]) {
       window.history.replaceState({}, "", path);
       const { unmount } = render(<App />);
 
@@ -66,15 +66,17 @@ describe("Platform Lab application routes", () => {
     }
   });
 
-  it("links every page the portfolio promises from the primary navigation, plus the private dashboard", () => {
+  it("links every page the portfolio promises from the primary navigation, and the private dashboard from the footer", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false }));
     render(<App />);
 
     const navigation = screen.getByRole("navigation", { name: "Primary navigation" });
     const links = within(navigation).getAllByRole("link").map((link) => link.getAttribute("href"));
     expect(links).toEqual(expect.arrayContaining([
-      "/about", "/architecture", "/kubernetes", "/ci-cd", "/devsecops", "/observability", "/journal", "/dashboard",
+      "/about", "/architecture", "/kubernetes", "/ci-cd", "/devsecops", "/observability", "/journal",
     ]));
+    const footer = screen.getByRole("navigation", { name: "Secondary navigation" });
+    expect(within(footer).getByRole("link", { name: "Operations (private)" })).toHaveAttribute("href", "/dashboard");
   });
 
   it("marks the current page, also when it is reached through an older address", () => {

@@ -1,17 +1,13 @@
 import Markdown, { type Components } from "react-markdown";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { JOURNAL_ENTRIES, type JournalEntry } from "@/content/journal";
+import { JOURNAL_ENTRIES, formatEntryDate, type JournalEntry } from "@/content/journal";
 
 const markdownComponents: Components = {
   a: ({ href, children }) => (
     <a className="text-link" href={href} rel={href?.startsWith("http") ? "noreferrer" : undefined}>{children}</a>
   ),
 };
-
-function formatDate(date: string): string {
-  return new Date(`${date}T00:00:00Z`).toLocaleDateString("en", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
-}
 
 export function JournalPage({ entries = JOURNAL_ENTRIES }: { entries?: JournalEntry[] }) {
   return (
@@ -31,7 +27,7 @@ export function JournalPage({ entries = JOURNAL_ENTRIES }: { entries?: JournalEn
         {entries.map((entry) => (
           <Card key={entry.slug} className="justify-between">
             <CardHeader>
-              <Badge variant="outline"><time dateTime={entry.date}>{formatDate(entry.date)}</time></Badge>
+              <Badge variant="outline"><time dateTime={entry.date}>{formatEntryDate(entry.date)}</time></Badge>
               <CardTitle className="text-xl">
                 <a href={`#${entry.slug}`} className="hover:text-primary">{entry.title}</a>
               </CardTitle>
@@ -47,7 +43,7 @@ export function JournalPage({ entries = JOURNAL_ENTRIES }: { entries?: JournalEn
       {entries.map((entry) => (
         <article id={entry.slug} key={entry.slug} className="journal-entry scroll-mt-28 border-t border-border py-12">
           <header className="mb-6 max-w-3xl">
-            <p className="eyebrow"><time dateTime={entry.date}>{formatDate(entry.date)}</time></p>
+            <p className="eyebrow"><time dateTime={entry.date}>{formatEntryDate(entry.date)}</time></p>
             <h2 className="m-0 font-serif text-4xl leading-tight tracking-tight">{entry.title}</h2>
           </header>
           <div className="journal-prose max-w-3xl text-[15px] leading-relaxed">

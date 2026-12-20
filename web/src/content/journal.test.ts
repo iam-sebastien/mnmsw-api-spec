@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { JOURNAL_ENTRIES, parseJournalEntry, slugFromPath, sortEntries, type JournalEntry } from "./journal";
+import { JOURNAL_ENTRIES, formatEntryDate, parseJournalEntry, slugFromPath, sortEntries, type JournalEntry } from "./journal";
 
 const VALID = `---
 title: A title
@@ -12,6 +12,10 @@ Body with a [link](https://example.com).
 `;
 
 describe("journal entries", () => {
+  it("formats an entry date the same way in every time zone", () => {
+    expect(formatEntryDate("2026-12-01")).toBe("December 1, 2026");
+  });
+
   it("parses front matter and keeps the Markdown body", () => {
     const entry = parseJournalEntry("a-title", VALID.replace(/\n/g, "\r\n"));
     expect(entry).toMatchObject({ slug: "a-title", title: "A title", date: "2026-12-01", summary: "One line.", tags: ["CI", "Trivy"] });

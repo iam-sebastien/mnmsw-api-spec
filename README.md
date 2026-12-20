@@ -121,13 +121,16 @@ in `web/src/components/ui`. The visual effects are decorative and optional:
 
 | Effect | Library | Where |
 |---|---|---|
-| Hero gradient | `@shadergradient/react` | Home hero |
-| Architecture explorer | `@react-three/fiber` and `three` | Home and `/architecture` |
-| Glass panels | `liquid-glass-react` | Status and fact panels |
+| Layer orbit | `@react-three/fiber` and `three` | Home hero |
+| Gradient | `@shadergradient/react` | Home, closing section |
+| Architecture explorer | `@react-three/fiber` and `three` | `/architecture` |
+| Glass panels | `liquid-glass-react` | Status, fact and layer panels |
 | Liquid-metal logo | Shader ported from [paper-design/liquid-logo](https://github.com/paper-design/liquid-logo) | Header and `/about` |
 
 With reduced motion every effect holds still, and without WebGL each one falls back to plain
-CSS or SVG. The gradient, glass and 3D explorer also stay static on small or low-memory devices.
+CSS or SVG. The gradient, glass and 3D explorer also stay static on small or low-memory devices,
+and the layer orbit is drawn with CSS there. The orbit turns with its arrows, the layer names,
+the arrow keys, a drag or swipe, and a sideways trackpad scroll.
 The 3D code loads lazily and runs only while it is on screen, and nothing is fetched from
 another host.
 
