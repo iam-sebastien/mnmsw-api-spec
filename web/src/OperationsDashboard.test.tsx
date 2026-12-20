@@ -30,7 +30,7 @@ vi.mock("./components/ClusterTopology", () => ({
 
 const overview = {
   checked_at: "2026-12-19T12:00:00Z",
-  sources: { kubernetes: "healthy", argocd: "healthy", prometheus: "healthy" },
+  sources: { kubernetes: "healthy", argocd: "healthy", workloads: "healthy", prometheus: "healthy" },
   nodes: [{ name: "node-from-api", ready: true, version: "v1.34.13" }],
   applications: [{ name: "app-from-api", namespace: "app-dev", health: "Healthy", sync: "Synced", revision: "abc" }],
   workloads: [{ name: "web", namespace: "app-dev", desired: 1, ready: 1, available: 1, updated: 1 }],
@@ -62,6 +62,7 @@ describe("private operations dashboard", () => {
 
     expect(await screen.findByText("app-from-api")).toBeInTheDocument();
     expect(screen.getByTestId("live-topology")).toHaveTextContent("node-from-api");
+    expect(screen.getByText("web-pod")).toBeInTheDocument();
     expect(screen.getByText("0.5 cores")).toBeInTheDocument();
     expect(screen.getByTestId("live-topology")).toBeInTheDocument();
     expect(fetch).toHaveBeenCalledWith("/api/ops/overview", expect.objectContaining({ cache: "no-store" }));

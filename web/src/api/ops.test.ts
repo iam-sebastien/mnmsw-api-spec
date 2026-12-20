@@ -5,7 +5,7 @@ describe("private operations API boundary", () => {
   it("keeps only fields rendered by the private dashboard", () => {
     expect(parseOperationsOverview({
       checked_at: "2026-12-19T12:00:00Z",
-      sources: { kubernetes: "healthy", argocd: "degraded", prometheus: "healthy", extra: "secret" },
+      sources: { kubernetes: "healthy", argocd: "degraded", workloads: "healthy", prometheus: "healthy", extra: "secret" },
       nodes: [{ name: "cp-a", ready: true, version: "v1.34.13", internal_ip: "10.0.0.1" }],
       applications: [{ name: "portfolio", namespace: "app-dev", health: "Healthy", sync: "Synced", revision: "abc" }],
       workloads: [{ name: "web", namespace: "app-dev", desired: 1, ready: 1, available: 1, updated: 1 }],
@@ -15,7 +15,7 @@ describe("private operations API boundary", () => {
       secret: "must-not-be-rendered",
     })).toEqual({
       checked_at: "2026-12-19T12:00:00Z",
-      sources: { kubernetes: "healthy", argocd: "degraded", prometheus: "healthy" },
+      sources: { kubernetes: "healthy", argocd: "degraded", workloads: "healthy", prometheus: "healthy" },
       nodes: [{ name: "cp-a", ready: true, version: "v1.34.13" }],
       applications: [{ name: "portfolio", namespace: "app-dev", health: "Healthy", sync: "Synced", revision: "abc" }],
       workloads: [{ name: "web", namespace: "app-dev", desired: 1, ready: 1, available: 1, updated: 1 }],

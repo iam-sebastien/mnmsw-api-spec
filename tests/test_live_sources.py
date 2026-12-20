@@ -172,20 +172,18 @@ class LiveSourceParsingTest(unittest.TestCase):
                     live_sources._namespace_list()
 
     def test_workload_collection_uses_allowlisted_prometheus_series(self):
-        labels = {"namespace": "app-dev", "deployment": "web"}
-        desired = [{"metric": labels, "value": ["1", "2"]}]
-        available = [{"metric": labels, "value": ["1", "1"]}]
-        updated = [{"metric": labels, "value": ["1", "2"]}]
-        restarts = [
-            {"metric": {"namespace": "app-dev", "pod": "web-abc", "container": "app"}, "value": ["1", "2"]},
-            {"metric": {"namespace": "app-dev", "pod": "web-abc", "container": "sidecar"}, "value": ["1", "1"]},
+        deployments = [
+            {"metric": {"namespace": "app-dev", "deployment": "web", "dashboard_metric": "desired"}, "value": ["1", "2"]},
+            {"metric": {"namespace": "app-dev", "deployment": "web", "dashboard_metric": "ready"}, "value": ["1", "1"]},
+            {"metric": {"namespace": "app-dev", "deployment": "web", "dashboard_metric": "available"}, "value": ["1", "1"]},
+            {"metric": {"namespace": "app-dev", "deployment": "web", "dashboard_metric": "updated"}, "value": ["1", "2"]},
         ]
-        phases = [
-            {"metric": {"namespace": "app-dev", "pod": "web-abc", "phase": "Running"}, "value": ["1", "1"]},
-            {"metric": {"namespace": "app-dev", "pod": "web-abc", "phase": "Pending"}, "value": ["1", "0"]},
+        pods = [
+            {"metric": {"namespace": "app-dev", "pod": "web-abc", "dashboard_metric": "restarts"}, "value": ["1", "3"]},
+            {"metric": {"namespace": "app-dev", "pod": "web-abc", "dashboard_metric": "phase", "phase": "Running"}, "value": ["1", "1"]},
         ]
         with mock.patch.object(live_sources, "_namespace_list", return_value=["app-dev"]), \
-             mock.patch.object(live_sources, "_prometheus_query_vector", side_effect=[desired, available, updated, restarts, phases]):
+             mock.patch.object(live_sources, "_prometheus_query_vector", side_effect=[deployments, pods]):
             workloads, collected_pods, state = live_sources._collect_workloads("http://prometheus.monitoring.svc:9090")
 
         self.assertEqual(workloads, [{
