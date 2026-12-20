@@ -1,11 +1,13 @@
-"""mnmsw-api-spec: a small HTTP service whose job is to be built, scanned, signed and deployed.
+"""Platform Engineering Lab: a small portfolio service whose job is to be built, scanned, signed and deployed.
 
-It is a plain WSGI application (standard library only), served by gunicorn in the container. There is nothing
-clever here on purpose: the point of the repository is the pipeline around it (tests with coverage, static
-analysis, dependency and image scans, an SBOM, a signature, a staging deploy, a dynamic scan, promotion).
+It is a plain WSGI application (standard library only), served by gunicorn in the container. The public portfolio is
+static and deliberately dependency-light; the point is the platform around it: tests with coverage, dependency and
+image scans, an SBOM, a signature, and a handoff to a separate CD repository.
 
 Routes
-  GET /            service name and version (the version comes from APP_VERSION, set at image build time)
+  GET /            browser portfolio, or JSON service identity for machine clients
+  GET /portfolio   browser portfolio
+  GET /api/version machine-readable service identity
   GET /healthz     "ok", for liveness and readiness probes
   GET /api/greet   ?name=<text>  a greeting; the name is validated (1-40 of letters, digits, space . _ -)
   GET /metrics     request counters in the Prometheus text format
@@ -16,6 +18,7 @@ import json
 import os
 import re
 import threading
+from pathlib import Path
 from urllib.parse import parse_qs
 
 SERVICE = "mnmsw-api-spec"
@@ -28,7 +31,7 @@ SECURITY_HEADERS = [
     ("X-Content-Type-Options", "nosniff"),
     ("X-Frame-Options", "DENY"),
     ("Referrer-Policy", "no-referrer"),
-    ("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'"),
+    ("Content-Security-Policy", "default-src 'none'; style-src 'self'; img-src 'self'; frame-ancestors 'none'"),
     ("Cache-Control", "no-store"),
     # What the OWASP ZAP baseline scan of the delivery pipeline reports as a warning when it is missing, and a warning
     # stops the delivery before production. A JSON service needs no browser feature and shares nothing with other origins.
@@ -38,7 +41,13 @@ SECURITY_HEADERS = [
     ("Cross-Origin-Embedder-Policy", "require-corp"),
 ]
 
-_ROUTES = ("/", "/healthz", "/api/greet", "/metrics")
+_ROUTES = ("/", "/healthz", "/portfolio", "/api/greet", "/api/version", "/metrics")
+_STATIC_DIR = Path(__file__).with_name("static")
+_ASSET_TYPES = {
+    ".css": "text/css; charset=utf-8",
+    ".svg": "image/svg+xml",
+    ".png": "image/png",
+}
 
 # Request counts by (route, status code). Unknown paths all count as "other", so a scanner probing random URLs
 # cannot grow the label set without limit. One gunicorn worker with threads (see the Dockerfile) keeps this
@@ -96,6 +105,42 @@ def _json(start_response, status, payload, head=False, extra=()):
     return _send(start_response, status, json.dumps(payload) + "\n", "application/json", head, extra)
 
 
+def _portfolio(start_response, head=False):
+    """Serve the public portfolio without introducing a frontend runtime dependency."""
+    try:
+        body = (_STATIC_DIR / "index.html").read_text(encoding="utf-8")
+    except OSError:
+        return _json(start_response, "503 Service Unavailable", {"error": "portfolio unavailable"}, head)
+    return _send(start_response, "200 OK", body, "text/html; charset=utf-8", head)
+
+
+def _asset(start_response, path, head=False):
+    """Serve the small, source-controlled portfolio assets from the assets directory."""
+    relative = path.removeprefix("/assets/")
+    if not relative or "/" in relative or "\\" in relative or relative in (".", ".."):
+        _count(path, "404")
+        return _json(start_response, "404 Not Found", {"error": "not found"}, head)
+    file_path = _STATIC_DIR / "assets" / relative
+    if file_path.suffix not in _ASSET_TYPES or not file_path.is_file():
+        _count(path, "404")
+        return _json(start_response, "404 Not Found", {"error": "not found"}, head)
+    try:
+        body = file_path.read_bytes()
+    except OSError:
+        _count(path, "404")
+        return _json(start_response, "404 Not Found", {"error": "not found"}, head)
+    _count(path, "200")
+    headers = [("Content-Type", _ASSET_TYPES[file_path.suffix]), ("Content-Length", str(len(body)))]
+    headers += SECURITY_HEADERS
+    start_response("200 OK", headers)
+    return [] if head else [body]
+
+
+def _wants_html(environ):
+    """Keep the machine-readable root contract while browsers receive the portfolio."""
+    return "text/html" in environ.get("HTTP_ACCEPT", "").lower()
+
+
 def app(environ, start_response):
     """The WSGI entry point."""
     method = environ.get("REQUEST_METHOD", "GET")
@@ -107,6 +152,13 @@ def app(environ, start_response):
         return _json(start_response, "405 Method Not Allowed", {"error": "method not allowed"},
                      extra=[("Allow", "GET, HEAD")])
     head = method == "HEAD"
+
+    if path.startswith("/assets/"):
+        return _asset(start_response, path, head)
+
+    if path == "/portfolio" or (path == "/" and _wants_html(environ)):
+        _count(route, "200")
+        return _portfolio(start_response, head)
 
     if path == "/":
         _count(route, "200")
@@ -126,6 +178,10 @@ def app(environ, start_response):
                          {"error": "name must be 1-40 characters: letters, digits, space, '.', '_' or '-'"}, head)
         _count(route, "200")
         return _json(start_response, "200 OK", {"message": "Hello, %s!" % name}, head)
+
+    if path == "/api/version":
+        _count(route, "200")
+        return _json(start_response, "200 OK", {"service": SERVICE, "version": version()}, head)
 
     if path == "/metrics":
         _count(route, "200")
