@@ -13,15 +13,14 @@
 // Run it after the delivery job (mnmsw-api-spec-deliver, UP_TO=qa) succeeded for the image and QA is done, by hand ("Build
 // with Parameters") with the IMAGE_REF and IMAGE_TAG of that image. It changes nothing in git and nothing in the cluster.
 //
-// THE KEY: this job and the build job are the only ones that hold the PRIVATE key (Secret `cosign-key`, with its password), and
-// only in the last stage. The sign-off is signed with the platform key, the one the release job trusts; whoever can run this
-// job can therefore record a sign-off. A key of its own for QA (its own Secret, its own public key in the release job) would
-// separate the duties; that is a later step.
+// THE KEY: this job holds the separate QA PRIVATE key (Secret `qa-cosign-key`, with its password), and only in the last stage.
+// The build key cannot forge a QA sign-off, and the release job trusts only the QA public key for this attestation.
 //
 // NOT CHECKED YET: that the ZAP scan of the delivery run for this image passed. The person who signs off is asked to read its
 // report (a build artifact of that run) first.
 //
-// Secrets in the `ci` namespace: cosign-key and registry-push (to read the image and to store the attestation in Nexus).
+// Secrets in the `ci` namespace: cosign-key (public image verification), qa-cosign-key (private QA attestation key) and
+// registry-push (to read the image and to store the attestation in Nexus).
 // The CI tools image is pinned by its content-hash tag; every container runs as uid 1000 with no privileges.
 
 // The JNLP agent image is defined once so every pod template uses the same digest. A method keeps it visible
@@ -66,7 +65,7 @@ spec:
         allowPrivilegeEscalation: false
         capabilities: { drop: [ALL] }
     - name: tools
-      image: ghcr.io/iam-sebastien/mnmsw-api-spec-ci-tools:1.34.13-cd82c34ecada
+      image: ghcr.io/iam-sebastien/mnmsw-api-spec-ci-tools:1.34.13-8c42e59871b9
       command: ["sleep"]
       args: ["900"]
       resources:
@@ -80,7 +79,7 @@ spec:
 """
 }
 
-// The pod that signs: the WHOLE Secret `cosign-key` is projected, private key and password included, and no other stage has it.
+// The pod that signs: the WHOLE Secret `qa-cosign-key` is projected, private key and password included, and no other stage has it.
 def cosignPod() {
   return """
 apiVersion: v1
@@ -109,6 +108,13 @@ spec:
         secretName: cosign-key
         optional: true
         defaultMode: 0440
+        items:
+          - { key: cosign.pub, path: cosign.pub }
+    - name: qa-cosign-key
+      secret:
+        secretName: qa-cosign-key
+        optional: true
+        defaultMode: 0440
   containers:
     - name: jnlp
       image: ${jnlpImage()}
@@ -119,9 +125,8 @@ spec:
         allowPrivilegeEscalation: false
         capabilities: { drop: [ALL] }
     - name: cosign
-      # The -dev variant on purpose: Jenkins keeps this container alive with `sleep` and runs every `sh` step through a
-      # shell inside it. The plain image is distroless (no sleep, no sh), so its pod never starts: StartError, exit 128.
-      image: ghcr.io/sigstore/cosign/cosign:v3.1.6-dev@sha256:92c6e36fa840ec72f6c54a2c064a9de5c64fd6f489ce7eaa04641c8ee84cca58
+      # Stable Cosign is bundled in the pinned CI tools image, which provides the shell Jenkins needs for this container.
+      image: ghcr.io/iam-sebastien/mnmsw-api-spec-ci-tools:1.34.13-8c42e59871b9
       command: ["sleep"]
       args: ["3600"]
       env:
@@ -140,6 +145,7 @@ spec:
         - { name: lab-ca, mountPath: /etc/lab-ca/ca.crt, subPath: ca.crt, readOnly: true }
         - { name: registry-push, mountPath: /run/registry-push, readOnly: true }
         - { name: cosign-key, mountPath: /run/cosign-key, readOnly: true }
+        - { name: qa-cosign-key, mountPath: /run/qa-cosign-key, readOnly: true }
 """
 }
 
@@ -233,14 +239,14 @@ pipeline {
         container('cosign') {
           script {
             // Jenkins runs a script with `sh -xe`, and the shell's trace would print the key's password, so the script turns the
-            // trace off while it reads the password. No `#!` line: the cosign image has no /bin/sh, only the `sh` that is found
+            // trace off while it reads the password. The CI tools image provides the shell and stable Cosign binary.
             // through PATH.
-            if (sh(returnStatus: true, script: 'test -r /run/cosign-key/cosign.key && test -r /run/cosign-key/cosign.password && test -r /run/cosign-key/cosign.pub && test -r /run/registry-push/config.json') != 0) {
-              error('REFUSED: no complete Secret ci/cosign-key or no Secret ci/registry-push; the sign-off cannot be recorded. See scripts/seal-cosign-key.sh and scripts/seal-registry-push.sh in mnmsw-k8s.')
+            if (sh(returnStatus: true, script: 'test -r /run/cosign-key/cosign.pub && test -r /run/qa-cosign-key/cosign.key && test -r /run/qa-cosign-key/cosign.password && test -r /run/qa-cosign-key/cosign.pub && test -r /run/registry-push/config.json') != 0) {
+              error('REFUSED: no complete image public key, QA key or registry credential; the sign-off cannot be recorded. See scripts/seal-cosign-key.sh, scripts/seal-qa-cosign-key.sh and scripts/seal-registry-push.sh in mnmsw-k8s.')
             }
             sh '''
               set +x
-              IFS= read -r COSIGN_PASSWORD < /run/cosign-key/cosign.password || [ -n "$COSIGN_PASSWORD" ]
+              IFS= read -r COSIGN_PASSWORD < /run/qa-cosign-key/cosign.password || [ -n "$COSIGN_PASSWORD" ]
               export COSIGN_PASSWORD
               set -x
               # Key-based signing without any Sigstore service, as in the build job (see its header for the three flags).
@@ -248,9 +254,9 @@ pipeline {
               # Only an image this pipeline signed can be signed off.
               cosign verify --key /run/cosign-key/cosign.pub --insecure-ignore-tlog=true "$IMAGE_REF" > /dev/null
               cosign verify-attestation --key /run/cosign-key/cosign.pub --type cyclonedx --insecure-ignore-tlog=true "$IMAGE_REF" > /dev/null
-              cosign attest --yes --key /run/cosign-key/cosign.key --type "$QA_ATTESTATION" --predicate qa-passed.json $OFFLINE "$IMAGE_REF"
+              cosign attest --yes --key /run/qa-cosign-key/cosign.key --type "$QA_ATTESTATION" --predicate qa-passed.json $OFFLINE "$IMAGE_REF"
               # Prove what was just stored, with the PUBLIC key only: this is exactly the check the release job makes.
-              cosign verify-attestation --key /run/cosign-key/cosign.pub --type "$QA_ATTESTATION" --insecure-ignore-tlog=true "$IMAGE_REF" > /dev/null
+              cosign verify-attestation --key /run/qa-cosign-key/cosign.pub --type "$QA_ATTESTATION" --insecure-ignore-tlog=true "$IMAGE_REF" > /dev/null
               echo "QA SIGN-OFF recorded and verified for $IMAGE_REF"
             '''
           }

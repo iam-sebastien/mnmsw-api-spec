@@ -105,7 +105,7 @@ spec:
         allowPrivilegeEscalation: false
         capabilities: { drop: [ALL] }
     - name: tools
-      image: ghcr.io/iam-sebastien/mnmsw-api-spec-ci-tools:1.34.13-cd82c34ecada
+      image: ghcr.io/iam-sebastien/mnmsw-api-spec-ci-tools:1.34.13-8c42e59871b9
       command: ["sleep"]
       args: ["18000"]
       resources:
@@ -228,9 +228,8 @@ spec:
         allowPrivilegeEscalation: false
         capabilities: { drop: [ALL] }
     - name: cosign
-      # The -dev variant on purpose: Jenkins keeps this container alive with `sleep` and runs every `sh` step through a
-      # shell inside it. The plain image is distroless (no sleep, no sh), so its pod never starts: StartError, exit 128.
-      image: ghcr.io/sigstore/cosign/cosign:v3.1.6-dev@sha256:92c6e36fa840ec72f6c54a2c064a9de5c64fd6f489ce7eaa04641c8ee84cca58
+      # Stable Cosign is bundled in the pinned CI tools image, which provides the shell Jenkins needs for this container.
+      image: ghcr.io/iam-sebastien/mnmsw-api-spec-ci-tools:1.34.13-8c42e59871b9
       command: ["sleep"]
       args: ["3600"]
       env:
@@ -255,7 +254,7 @@ spec:
       steps {
         container('cosign') {
           // The build job may have skipped signing (no key yet): an image that is not signed does not get delivered.
-          // No `#!` line: the cosign image has no /bin/sh, only the `sh` that is found through PATH. Jenkins runs the
+          // Jenkins runs the verification script through the shell in the CI tools image; nothing here is secret (the public
           // script with `sh -xe`, and nothing here is secret (the public key, the registry login's file name).
           sh '''
             test -r /run/cosign-key/cosign.pub || { echo "REFUSED: no public key (Secret ci/cosign-key), so the signature cannot be checked. See scripts/seal-cosign-key.sh in mnmsw-k8s."; exit 1; }

@@ -20,8 +20,8 @@
 // Started by hand ("Build with Parameters") with the IMAGE_REF and IMAGE_TAG of a build that was signed off in the job mnmsw-api-spec-signoff.
 //
 // Secrets in the `ci` namespace, all REQUIRED here (a release that cannot verify or cannot open its pull request stops with a
-// message instead of skipping): cosign-key (only its PUBLIC key is mounted), registry-push (to read the image's signature and
-// attestations from Nexus) and github-app (the GitHub App that opens the pull request, see Jenkinsfile.deliver).
+// message instead of skipping): cosign-key (build PUBLIC key), qa-cosign-key (QA PUBLIC key), registry-push (to read the image's
+// signature and attestations from Nexus) and github-app (the GitHub App that opens the pull request, see Jenkinsfile.deliver).
 //
 // The scripts it runs (promote-image.sh, wait-for-promotion.sh) come from a fresh clone of mnmsw-k8s `main`, a public
 // repository only its owner merges to. The one script from THIS repository is scripts/github-app-token.sh.
@@ -70,7 +70,7 @@ spec:
         allowPrivilegeEscalation: false
         capabilities: { drop: [ALL] }
     - name: tools
-      image: ghcr.io/iam-sebastien/mnmsw-api-spec-ci-tools:1.34.13-cd82c34ecada
+      image: ghcr.io/iam-sebastien/mnmsw-api-spec-ci-tools:1.34.13-8c42e59871b9
       command: ["sleep"]
       args: ["18000"]
       resources:
@@ -115,6 +115,13 @@ spec:
         defaultMode: 0440
         items:
           - { key: cosign.pub, path: cosign.pub }
+    - name: qa-cosign-key
+      secret:
+        secretName: qa-cosign-key
+        optional: true
+        defaultMode: 0440
+        items:
+          - { key: cosign.pub, path: cosign.pub }
   containers:
     - name: jnlp
       image: ${jnlpImage()}
@@ -125,9 +132,8 @@ spec:
         allowPrivilegeEscalation: false
         capabilities: { drop: [ALL] }
     - name: cosign
-      # The -dev variant on purpose: Jenkins keeps this container alive with `sleep` and runs every `sh` step through a
-      # shell inside it. The plain image is distroless (no sleep, no sh), so its pod never starts: StartError, exit 128.
-      image: ghcr.io/sigstore/cosign/cosign:v3.1.6-dev@sha256:92c6e36fa840ec72f6c54a2c064a9de5c64fd6f489ce7eaa04641c8ee84cca58
+      # Stable Cosign is bundled in the pinned CI tools image, which provides the shell Jenkins needs for this container.
+      image: ghcr.io/iam-sebastien/mnmsw-api-spec-ci-tools:1.34.13-8c42e59871b9
       command: ["sleep"]
       args: ["3600"]
       env:
@@ -146,6 +152,7 @@ spec:
         - { name: lab-ca, mountPath: /etc/lab-ca/ca.crt, subPath: ca.crt, readOnly: true }
         - { name: registry-push, mountPath: /run/registry-push, readOnly: true }
         - { name: cosign-key, mountPath: /run/cosign-key, readOnly: true }
+        - { name: qa-cosign-key, mountPath: /run/qa-cosign-key, readOnly: true }
 """
 }
 
@@ -205,15 +212,16 @@ pipeline {
       agent { kubernetes { yaml cosignPod() } }
       steps {
         container('cosign') {
-          // No `#!` line: the cosign image has no /bin/sh, only the `sh` that is found through PATH. Jenkins runs the script
+          // Jenkins runs the verification script through the shell in the CI tools image.
           // with `sh -xe`, and nothing here is secret (the public key, the registry login's file name).
           sh '''
-            test -r /run/cosign-key/cosign.pub || { echo "REFUSED: no public key (Secret ci/cosign-key), so the signature cannot be checked. See scripts/seal-cosign-key.sh in mnmsw-k8s."; exit 1; }
+            test -r /run/cosign-key/cosign.pub || { echo "REFUSED: no build public key (Secret ci/cosign-key), so the signature cannot be checked. See scripts/seal-cosign-key.sh in mnmsw-k8s."; exit 1; }
+            test -r /run/qa-cosign-key/cosign.pub || { echo "REFUSED: no QA public key (Secret ci/qa-cosign-key), so the sign-off cannot be checked. See scripts/seal-qa-cosign-key.sh in mnmsw-k8s."; exit 1; }
             test -r /run/registry-push/config.json || { echo "REFUSED: no Secret ci/registry-push, so the image cannot be read from the registry. See scripts/seal-registry-push.sh in mnmsw-k8s."; exit 1; }
             cosign verify --key /run/cosign-key/cosign.pub --insecure-ignore-tlog=true "$IMAGE_REF" > /dev/null
             cosign verify-attestation --key /run/cosign-key/cosign.pub --type cyclonedx --insecure-ignore-tlog=true "$IMAGE_REF" > /dev/null
             # The evidence this job exists for: a person signed this very digest off in QA (the job mnmsw-api-spec-signoff).
-            cosign verify-attestation --key /run/cosign-key/cosign.pub --type "$QA_ATTESTATION" --insecure-ignore-tlog=true "$IMAGE_REF" > /dev/null || { echo "REFUSED: no signed QA sign-off for $IMAGE_REF. Run mnmsw-api-spec-signoff for this image first."; exit 1; }
+            cosign verify-attestation --key /run/qa-cosign-key/cosign.pub --type "$QA_ATTESTATION" --insecure-ignore-tlog=true "$IMAGE_REF" > /dev/null || { echo "REFUSED: no signed QA sign-off for $IMAGE_REF. Run mnmsw-api-spec-signoff for this image first."; exit 1; }
             echo "VERIFIED: signature, SBOM attestation and QA sign-off of $IMAGE_REF"
           '''
         }
