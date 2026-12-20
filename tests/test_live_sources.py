@@ -47,25 +47,28 @@ class LiveSourceParsingTest(unittest.TestCase):
         self.assertNotIn("10.0.0.12", repr(result))
         self.assertNotIn("private-zone", repr(result))
 
-    def test_argo_applications_exclude_repository_and_internal_destination_details(self):
-        result = live_sources.parse_applications({
-            "items": [{
-                "metadata": {"name": "portfolio", "namespace": "gitops-system"},
-                "spec": {"source": {"repoURL": "https://internal.example/repo"},
-                         "destination": {"namespace": "app-dev"}},
-                "status": {"health": {"status": "Healthy"},
-                           "sync": {"status": "Synced", "revision": "abc123"}},
-            }],
+    def test_argo_metric_parser_excludes_repository_and_internal_destination_details(self):
+        result = live_sources.parse_argocd_applications({
+            "status": "success",
+            "data": {"result": [{
+                "metric": {
+                    "name": "portfolio",
+                    "namespace": "gitops-system",
+                    "dest_namespace": "app-dev",
+                    "sync_status": "Synced",
+                    "health_status": "Healthy",
+                    "repo": "https://internal.example/repo",
+                    "dest_server": "https://kubernetes.default.svc",
+                },
+                "value": ["1", "1"],
+            }]},
         })
 
         self.assertEqual(result, [{
-            "name": "portfolio",
-            "namespace": "app-dev",
-            "health": "Healthy",
-            "sync": "Synced",
-            "revision": "abc123",
+            "name": "portfolio", "namespace": "app-dev", "health": "Healthy", "sync": "Synced", "revision": None,
         }])
         self.assertNotIn("internal.example", repr(result))
+        self.assertNotIn("kubernetes.default.svc", repr(result))
 
     def test_unconfigured_integrations_report_unavailable_without_sample_data(self):
         with mock.patch.dict(os.environ, {}, clear=True):
@@ -76,6 +79,7 @@ class LiveSourceParsingTest(unittest.TestCase):
         self.assertEqual(snapshot["metrics"], {})
         self.assertEqual(snapshot["sources"]["kubernetes"], "unavailable")
         self.assertEqual(snapshot["sources"]["argocd"], "unavailable")
+        self.assertEqual(snapshot["sources"]["workloads"], "unavailable")
         self.assertEqual(snapshot["sources"]["prometheus"], "unavailable")
         self.assertTrue(snapshot["checked_at"])
 
@@ -89,14 +93,11 @@ class LiveSourceParsingTest(unittest.TestCase):
         }]}), [{"name": "worker-b", "ready": False, "version": None}])
 
         with self.assertRaises(live_sources.DataUnavailable):
-            live_sources.parse_applications(None)
-        self.assertEqual(live_sources.parse_applications({"items": [{
-            "metadata": {"name": "bootstrap"},
-            "spec": {},
-            "status": {},
-        }]}), [{
-            "name": "bootstrap", "namespace": None, "health": None, "sync": None, "revision": None,
-        }])
+            live_sources.parse_argocd_applications({"status": "error", "data": {"result": []}})
+        self.assertEqual(live_sources.parse_argocd_applications({
+            "status": "success",
+            "data": {"result": [{"metric": {"name": "bootstrap"}, "value": ["1", "1"]}]},
+        }), [{"name": "bootstrap", "namespace": None, "health": None, "sync": None, "revision": None}])
 
     def test_json_reader_accepts_valid_data_and_rejects_bad_or_oversized_responses(self):
         request = Request("https://cluster.example/api/v1/nodes")
@@ -170,45 +171,55 @@ class LiveSourceParsingTest(unittest.TestCase):
                 with self.assertRaises(live_sources.DataUnavailable):
                     live_sources._namespace_list()
 
-    def test_workload_collection_reads_only_configured_namespaces(self):
-        deployments = {"items": [{
-            "metadata": {"name": "web"},
-            "spec": {"replicas": 2},
-            "status": {"readyReplicas": 1, "availableReplicas": 1, "updatedReplicas": 2},
-        }]}
-        pods = {"items": [{
-            "metadata": {"name": "web-abc"},
-            "status": {"phase": "Running", "containerStatuses": [{"restartCount": 3}]},
-        }]}
+    def test_workload_collection_uses_allowlisted_prometheus_series(self):
+        labels = {"namespace": "app-dev", "deployment": "web"}
+        desired = [{"metric": labels, "value": ["1", "2"]}]
+        available = [{"metric": labels, "value": ["1", "1"]}]
+        updated = [{"metric": labels, "value": ["1", "2"]}]
+        restarts = [
+            {"metric": {"namespace": "app-dev", "pod": "web-abc", "container": "app"}, "value": ["1", "2"]},
+            {"metric": {"namespace": "app-dev", "pod": "web-abc", "container": "sidecar"}, "value": ["1", "1"]},
+        ]
+        phases = [
+            {"metric": {"namespace": "app-dev", "pod": "web-abc", "phase": "Running"}, "value": ["1", "1"]},
+            {"metric": {"namespace": "app-dev", "pod": "web-abc", "phase": "Pending"}, "value": ["1", "0"]},
+        ]
         with mock.patch.object(live_sources, "_namespace_list", return_value=["app-dev"]), \
-             mock.patch.object(live_sources, "_kube_get", side_effect=[deployments, pods]) as kube_get:
-            workloads, collected_pods = live_sources._collect_workloads()
+             mock.patch.object(live_sources, "_prometheus_query_vector", side_effect=[desired, available, updated, restarts, phases]):
+            workloads, collected_pods, state = live_sources._collect_workloads("http://prometheus.monitoring.svc:9090")
 
-        self.assertEqual(workloads[0]["ready"], 1)
-        self.assertEqual(collected_pods[0]["restarts"], 3)
-        self.assertEqual(kube_get.call_count, 2)
+        self.assertEqual(workloads, [{
+            "name": "web", "namespace": "app-dev", "desired": 2, "ready": 1, "available": 1, "updated": 2,
+        }])
+        self.assertEqual(collected_pods, [{
+            "name": "web-abc", "namespace": "app-dev", "phase": "Running", "restarts": 3,
+        }])
+        self.assertEqual(state, "healthy")
 
     def test_source_collectors_summarize_actual_health(self):
         nodes = [{"name": "worker-a", "ready": True, "version": "v1.34.13"}]
-        apps_payload = {"items": [{
-            "metadata": {"name": "app"}, "spec": {"destination": {"namespace": "app-dev"}},
-            "status": {"health": {"status": "Healthy"}, "sync": {"status": "Synced"}},
-        }]}
         with mock.patch.object(live_sources, "_kube_get", return_value={"items": []}), \
-             mock.patch.object(live_sources, "parse_nodes", return_value=nodes), \
-             mock.patch.object(live_sources, "_collect_workloads", return_value=([], [],)):
-            self.assertEqual(live_sources._collect_kubernetes()[3], "healthy")
+             mock.patch.object(live_sources, "parse_nodes", return_value=nodes):
+            self.assertEqual(live_sources._collect_kubernetes()[1], "healthy")
 
-        with mock.patch.object(live_sources, "_kube_get", return_value=apps_payload):
+        argo_metrics = [{
+            "metric": {
+                "name": "app", "dest_namespace": "app-dev", "health_status": "Healthy", "sync_status": "Synced",
+            },
+            "value": ["1", "1"],
+        }]
+        with mock.patch.object(live_sources, "_prometheus_query_vector", return_value=argo_metrics):
             apps, state = live_sources._collect_argocd()
         self.assertEqual(apps[0]["name"], "app")
         self.assertEqual(state, "healthy")
 
-        bad_app = {"items": [{
-            "metadata": {"name": "app"}, "spec": {},
-            "status": {"health": {"status": "Degraded"}, "sync": {"status": "OutOfSync"}},
-        }]}
-        with mock.patch.object(live_sources, "_kube_get", return_value=bad_app):
+        bad_app = [{
+            "metric": {
+                "name": "app", "dest_namespace": "app-dev", "health_status": "Degraded", "sync_status": "OutOfSync",
+            },
+            "value": ["1", "1"],
+        }]
+        with mock.patch.object(live_sources, "_prometheus_query_vector", return_value=bad_app):
             self.assertEqual(live_sources._collect_argocd()[1], "degraded")
 
     def test_prometheus_query_and_snapshot_are_source_bound(self):
@@ -235,19 +246,23 @@ class LiveSourceParsingTest(unittest.TestCase):
              mock.patch.object(live_sources, "_prometheus_query", side_effect=[0.25, 4096]):
             self.assertEqual(live_sources._collect_prometheus(), {"cpu_cores": 0.25, "memory_bytes": 4096})
 
-        with mock.patch.object(live_sources, "_collect_kubernetes", return_value=(nodes, [], [], "healthy")), \
+        with mock.patch.object(live_sources, "_collect_kubernetes", return_value=(nodes, "healthy")), \
              mock.patch.object(live_sources, "_collect_argocd", return_value=(applications, "healthy")), \
+             mock.patch.object(live_sources, "_collect_workloads", return_value=([], [], "healthy")), \
              mock.patch.object(live_sources, "_collect_prometheus", return_value={"cpu_cores": 0.25}):
             snapshot = live_sources.collect_snapshot()
-        self.assertEqual(snapshot["sources"], {"kubernetes": "healthy", "argocd": "healthy", "prometheus": "healthy"})
+        self.assertEqual(snapshot["sources"], {
+            "kubernetes": "healthy", "argocd": "healthy", "workloads": "healthy", "prometheus": "healthy",
+        })
         self.assertEqual(snapshot["nodes"], nodes)
         self.assertEqual(snapshot["metrics"], {"cpu_cores": 0.25})
 
     def test_snapshot_cache_reuses_recent_reads_and_returns_independent_copies(self):
         nodes = [{"name": "worker-a", "ready": True, "version": "v1.34.13"}]
         with mock.patch.dict(os.environ, {"DASHBOARD_CACHE_SECONDS": "30"}, clear=True), \
-             mock.patch.object(live_sources, "_collect_kubernetes", return_value=(nodes, [], [], "healthy")) as kube, \
+             mock.patch.object(live_sources, "_collect_kubernetes", return_value=(nodes, "healthy")) as kube, \
              mock.patch.object(live_sources, "_collect_argocd", return_value=([], "degraded")), \
+             mock.patch.object(live_sources, "_collect_workloads", return_value=([], [], "healthy")), \
              mock.patch.object(live_sources, "_collect_prometheus", return_value={"cpu_cores": 0.2}):
             first = live_sources.collect_snapshot()
             first["nodes"][0]["name"] = "mutated"
@@ -260,8 +275,9 @@ class LiveSourceParsingTest(unittest.TestCase):
         nodes = [{"name": "worker-a", "ready": True, "version": None}]
         with mock.patch.dict(os.environ, {"DASHBOARD_CACHE_SECONDS": "30"}, clear=True), \
              mock.patch("app.live_sources.time.monotonic", side_effect=[10, 41]), \
-             mock.patch.object(live_sources, "_collect_kubernetes", return_value=(nodes, [], [], "healthy")) as kube, \
+             mock.patch.object(live_sources, "_collect_kubernetes", return_value=(nodes, "healthy")) as kube, \
              mock.patch.object(live_sources, "_collect_argocd", return_value=([], "degraded")), \
+             mock.patch.object(live_sources, "_collect_workloads", return_value=([], [], "healthy")), \
              mock.patch.object(live_sources, "_collect_prometheus", return_value={}):
             live_sources.collect_snapshot()
             live_sources.collect_snapshot()
