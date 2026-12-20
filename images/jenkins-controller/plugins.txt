@@ -21,6 +21,8 @@ echarts-api:6.1.0-1321.v86c4c5114494
 font-awesome-api:7.3.1-1013.v0835a_879ec6d
 git:5.11.1
 git-client:6.7.3
+github:1.48.0
+github-api:1.330-492.v3941a_032db_2a_
 gson-api:2.15.0-212.v085f60a_8093b_
 instance-identity:203.v15e81a_1b_7a_38
 ionicons-api:113.ve4e1b_0b_09616
