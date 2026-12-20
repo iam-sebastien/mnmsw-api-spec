@@ -1,7 +1,7 @@
 # Jenkins controller with its plugins baked in, so a pod start downloads nothing.
 #
 # Why: the chart's init container used to run jenkins-plugin-cli on EVERY start (the plugin directory is an
-# emptyDir). On this cluster that meant 87 downloads from the Jenkins mirrors (35 seconds on a good day,
+# emptyDir). On this cluster that meant 91 downloads from the Jenkins mirrors (35 seconds on a good day,
 # 25+ minutes when they failed, and one failed download killed the init container and restarted it) plus
 # the disk churn on a shared HDD. A build step runs jenkins-plugin-cli once, in CI, where network and disk
 # are not a problem; the cluster pulls one image that is immutable and already contains everything.

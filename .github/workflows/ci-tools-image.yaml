@@ -95,9 +95,10 @@ jobs:
             bash -euo pipefail -c '
               kubectl version --client
               helm version --short
-              kubeconform -v
-              gitleaks version
-              ruby -v
+               kubeconform -v
+               gitleaks version
+               cosign version
+               ruby -v
               git --version
               curl --version
             '

@@ -218,7 +218,7 @@ spec:
         allowPrivilegeEscalation: false
         capabilities: { drop: [ALL] }
     - name: tools
-      image: ghcr.io/iam-sebastien/mnmsw-api-spec-ci-tools:1.34.13-cd82c34ecada
+      image: ghcr.io/iam-sebastien/mnmsw-api-spec-ci-tools:1.34.13-8c42e59871b9
       command: ["sleep"]
       args: ["infinity"]
       resources:
@@ -711,9 +711,8 @@ spec:
         allowPrivilegeEscalation: false
         capabilities: { drop: [ALL] }
     - name: cosign
-      # The -dev variant on purpose: Jenkins keeps this container alive with `sleep` and runs every `sh` step through a
-      # shell inside it. The plain image is distroless (no sleep, no sh), so its pod never starts: StartError, exit 128.
-      image: ghcr.io/sigstore/cosign/cosign:v3.1.6-dev@sha256:92c6e36fa840ec72f6c54a2c064a9de5c64fd6f489ce7eaa04641c8ee84cca58
+      # Stable Cosign is bundled in the pinned CI tools image, which provides the shell Jenkins needs for this container.
+      image: ghcr.io/iam-sebastien/mnmsw-api-spec-ci-tools:1.34.13-8c42e59871b9
       command: ["sleep"]
       args: ["3600"]
       env:
@@ -741,8 +740,7 @@ spec:
           script {
             // The key is the Secret `cosign-key` (scripts/seal-cosign-key.sh in mnmsw-k8s). Jenkins runs a script with
             // `sh -xe`, and the shell's trace would print the key's password, so the script turns the trace off while it
-            // reads the password. It has no `#!` line on purpose: the cosign image has no /bin/sh (a `#!/bin/sh` script
-            // stopped with "script.sh.copy: not found"), only the `sh` that is found through PATH.
+            // reads the password. The CI tools image provides the shell and stable Cosign binary used by this container.
             if (!env.IMAGE_REF) {
               error('REFUSED: signing requested but this run has no pushed image digest.')
             } else if (params.IMAGE_REF?.trim() && params.UP_TO == 'deliver') {

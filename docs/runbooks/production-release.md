@@ -9,6 +9,7 @@ Confirm that the following Jenkins credentials exist and are healthy:
 
 - `registry-push`: registry login for pushing and reading image signatures.
 - `cosign-key`: signing key, password, and public key.
+- `qa-cosign-key`: separate QA attestation key, password, and public key.
 - `github-app`: App ID, installation ID, and private key for `mnmsw-k8s`.
 - `sonarqube-mnmsw-sample-app`: project analysis token.
 - `slack-ci-token`: notification credential.
@@ -21,10 +22,10 @@ Confirm that:
    `main` branch definitions.
 3. Argo CD is healthy and the `app-dev`, `app-staging`, and `app-prod` services answer
    their health endpoints.
-4. Kyverno reports `verify-mnmsw-api-spec-signature` as ready. Do not promote if the
-   signature admission policy is missing or not compiled, or if the Kyverno namespace
-   does not contain the sealed `registry-pull` secret used to read private image
-   signatures.
+4. Kyverno reports both `verify-mnmsw-api-spec-signature` and
+   `verify-mnmsw-api-spec-qa-attestation` as ready. Do not promote if either policy is
+   missing or not compiled, or if the Kyverno namespace does not contain the sealed
+   `registry-pull` secret used to read private image signatures.
 
 ## Normal release
 
@@ -47,7 +48,7 @@ Confirm that:
 7. Record the QA result: run `mnmsw-api-spec-signoff` with the image's `IMAGE_REF` and
    `IMAGE_TAG`. It refuses unless staging runs exactly that digest (in git and in the
    live service), asks a member of `jenkins-qa-approvers` to confirm in the job page, and stores a signed
-   `qa-passed` attestation on the image digest in the registry. It changes nothing in
+    `qa-passed` attestation on the image digest in the registry using the separate QA key. It changes nothing in
    git or in the cluster.
 8. Release: run `mnmsw-api-spec-release` with the same `IMAGE_REF` and `IMAGE_TAG`. This
    can be days after QA, even when staging already runs a newer build. It verifies the
@@ -90,10 +91,10 @@ Rollback is a normal GitOps change, not a direct cluster mutation:
 
 ## Security incidents and key rotation
 
-- If a signing key is exposed, stop promotions, rotate the sealed `cosign-key`, update
-  the Kyverno public key policy, and verify an old image is rejected before resuming.
-  QA sign-offs are signed with the same key, so after a rotation each image needs a new
-  sign-off before it can be released.
+- If the build signing key is exposed, stop promotions, rotate the sealed `cosign-key`,
+  update the Kyverno public key policy, and verify an old image is rejected before resuming.
+- If the QA signing key is exposed, stop releases, rotate `qa-cosign-key`, update the
+  release verifier, and require new QA attestations for affected images.
 - If the GitHub App key is exposed, revoke the installation credentials, reseal the
   replacement, and confirm old tokens cannot open or merge PRs.
 - If the registry credential is exposed, revoke it and verify both image pull and push
