@@ -5,6 +5,7 @@ const HeroGradientCanvas = lazy(() => import("./HeroGradientCanvas"));
 
 interface HeroGradientProps {
   reducedMotion: boolean;
+  className?: string;
 }
 
 /**
@@ -12,7 +13,7 @@ interface HeroGradientProps {
  * canvas replaces it only when WebGL is usable, motion is allowed, and the hero is on screen. Scrolling away unmounts
  * the canvas, so it costs nothing while the visitor reads the architecture explorer below it.
  */
-export function HeroGradient({ reducedMotion }: HeroGradientProps) {
+export function HeroGradient({ reducedMotion, className }: HeroGradientProps) {
   const host = useRef<HTMLDivElement>(null);
   const supportsWebgl = useMemo(() => webglAvailable(), []);
   const animate = supportsWebgl && !reducedMotion;
@@ -27,7 +28,7 @@ export function HeroGradient({ reducedMotion }: HeroGradientProps) {
   }, [animate]);
 
   return (
-    <div ref={host} className="hero-gradient" aria-hidden="true" data-mode={animate ? "shader" : "static"}>
+    <div ref={host} className={className ? `hero-gradient ${className}` : "hero-gradient"} aria-hidden="true" data-mode={animate ? "shader" : "static"}>
       {animate && visible && (
         <Suspense fallback={null}>
           <HeroGradientCanvas />

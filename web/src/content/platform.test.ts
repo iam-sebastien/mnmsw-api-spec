@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { PLATFORM_PAGES, VERIFIED_ON, platformPage } from "./platform";
 import { JOURNAL_ENTRIES } from "./journal";
+import { ACCESS, PILLARS, PIPELINE_STAGES, PROMOTION_STEPS } from "./home";
+import { LAYERS } from "./layers";
 
 // What must never appear on a public page: internal names and addresses, node names, tailnet hosts.
 const FORBIDDEN = [
@@ -17,7 +19,16 @@ function publicText(): string[] {
     ...page.sections.flatMap((section) => [section.title, section.body, section.scope ?? "", ...section.evidence.map((item) => item.href)]),
   ]);
   const journal = JOURNAL_ENTRIES.flatMap((entry) => [entry.title, entry.summary, entry.body]);
-  return [...pages, ...journal];
+  const layers = LAYERS.flatMap((layer) => [
+    layer.name, layer.title, layer.line, layer.page.label, layer.source.label, layer.source.href,
+    ...layer.facts.flatMap((fact) => [fact.label, fact.value]),
+  ]);
+  const home = [
+    ...PIPELINE_STAGES.flatMap((stage) => [stage.title, stage.body, stage.leaves, ...stage.tools]),
+    ...PROMOTION_STEPS.flatMap((step) => [step.title, step.body, step.gate, ...step.panel]),
+    ...Object.values(PILLARS), ...ACCESS.public, ...ACCESS.private,
+  ];
+  return [...pages, ...journal, ...layers, ...home];
 }
 
 describe("platform page content", () => {
@@ -44,6 +55,17 @@ describe("platform page content", () => {
     for (const text of publicText()) {
       for (const pattern of FORBIDDEN) expect(text).not.toMatch(pattern);
     }
+  });
+
+  it("gives every home-page layer three facts, a platform page and a source in the public repositories", () => {
+    expect(LAYERS.map((layer) => layer.id)).toEqual(["foundation", "traffic", "delivery", "security", "data", "signals"]);
+    const pages = PLATFORM_PAGES.map((page) => page.path);
+    for (const layer of LAYERS) {
+      expect(layer.facts, layer.id).toHaveLength(3);
+      expect(pages, layer.id).toContain(layer.page.href);
+      expect(layer.source.href, layer.id).toMatch(/^https:\/\/github\.com\/iam-sebastien\/(mnmsw-api-spec|mnmsw-k8s)\//);
+    }
+    expect(Object.keys(PILLARS)).toEqual(pages);
   });
 
   it("dates its verification", () => {

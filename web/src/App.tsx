@@ -58,7 +58,7 @@ function SiteHeader({ activePath, reducedMotion, privateView = false }: {
               {NAVIGATION.map(([href, label]) => (
                 <a key={href} href={href} aria-current={activePath === href ? "page" : undefined}>{label}</a>
               ))}
-              <a className="nav-private" href="/dashboard">Operations <span>Private</span></a>
+              <a className="nav-source" href="https://github.com/iam-sebastien/mnmsw-api-spec" rel="noreferrer">Source <span aria-hidden="true">↗</span></a>
             </>
           )}
         </div>
@@ -74,6 +74,7 @@ function SiteFooter({ note }: { note: string }) {
       <nav className="footer-links" aria-label="Secondary navigation">
         <a href="/projects">Projects</a>
         <a href="/docs">References</a>
+        <a href="/dashboard">Operations (private)</a>
         <a href="https://github.com/iam-sebastien/mnmsw-api-spec" rel="noreferrer">Source</a>
       </nav>
       <span>{note}</span>
