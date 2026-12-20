@@ -8,6 +8,8 @@ Notable changes to this project are documented here. This changelog follows
 
 ### Added
 
+- Start the CI job on a push to `main` through GitHub's webhook. Such a run has no person behind it, runs as the
+  `mnmsw-ci` account and delivers to dev only; staging stays a person's decision.
 - Bundle the GitHub plugin (and its `github-api` dependency) in the Jenkins controller image, so Jenkins can receive
   GitHub's push webhook at `/github-webhook/` and check its signature against a shared secret.
 - Publish a GitHub release and `v<version>` tag when a changed SemVer reaches `main`.

@@ -36,8 +36,19 @@ pipelineJob('smoke-test') {
 }
 
 pipelineJob('mnmsw-api-spec') {
-  description('CI of mnmsw-api-spec in one run: source checks, tests, build, image scan, SBOM, Cosign signature, then the hand-over to mnmsw-api-spec-deliver (UP_TO=deliver, the default). No SCM trigger yet; pull-request gates run in GitHub Actions.')
+  description('CI of mnmsw-api-spec in one run: source checks, tests, build, image scan, SBOM, Cosign signature, then the hand-over to mnmsw-api-spec-deliver (UP_TO=deliver, the default). A push to main starts it (GitHub webhook); such a run delivers to dev only, and staging stays a person's decision. Pull-request gates run in GitHub Actions.')
   logRotator { numToKeep(20) }
+  // GitHub's push webhook (mnmsw-k8s: the github plugin, the shared secret it checks, and the Funnel path that is the only
+  // part of Jenkins on the internet). On a push the plugin asks this job to poll its own branch, */main, so a push to any
+  // other branch starts nothing. Such a build has no person behind it and runs as mnmsw-ci (authorize-project in
+  // mnmsw-k8s), never as SYSTEM.
+  properties {
+    pipelineTriggers {
+      triggers {
+        githubPush()
+      }
+    }
+  }
   // The same parameters, in the same order, as the parameters block of Jenkinsfile (tests/test_jenkins_parameters.py).
   parameters {
     choiceParam('UP_TO', ['deliver', 'sign', 'scan', 'build', 'test'],

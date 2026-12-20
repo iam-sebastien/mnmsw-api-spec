@@ -17,7 +17,8 @@
 //               the pull requests for dev and staging and runs
 //               DAST against staging with OWASP ZAP (Jenkinsfile.deliver);
 //               DELIVER_UP_TO says how far it goes (default qa: all of
-//               it). Production is a promotion of its own, later: the QA
+//               it; a run started by a GitHub push goes to dev only).
+//               Production is a promotion of its own, later: the QA
 //               sign-off (job mnmsw-api-spec-signoff), then the job
 //               mnmsw-api-spec-release
 //
@@ -792,6 +793,14 @@ spec:
           // The delivery job's own default is dev, so without UP_TO here a delivery started by this run would stop after
           // dev and never reach staging or the ZAP scan.
           def deliverUpTo = params.DELIVER_UP_TO ?: 'qa'
+          // A run started by a GitHub push goes to dev only, whatever DELIVER_UP_TO says (a webhook cannot choose it): the dev
+          // promotion merges itself, and staging is a person's decision, made later for the image they pick (start
+          // mnmsw-api-spec-deliver with that image and UP_TO=qa). It also keeps a delivery from waiting hours on a staging
+          // pull request for every push.
+          if (currentBuild.getBuildCauses('com.cloudbees.jenkins.GitHubPushCause')) {
+            echo "Started by a GitHub push: delivering to dev only (DELIVER_UP_TO was ${deliverUpTo}). Staging is promoted by a person."
+            deliverUpTo = 'dev'
+          }
           // An old job definition may still offer `prod`, which this chain no longer has: production is promoted by the job
           // mnmsw-api-spec-release, after the QA sign-off. Go as far as this chain goes instead of failing after the build.
           if (deliverUpTo == 'prod') {
