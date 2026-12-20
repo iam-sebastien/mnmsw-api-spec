@@ -9,10 +9,13 @@ vi.mock("liquid-glass-react", () => ({
 }));
 
 const webglDescriptor = Object.getOwnPropertyDescriptor(window, "WebGLRenderingContext");
+const getContextDescriptor = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, "getContext");
 
 afterEach(() => {
   if (webglDescriptor) Object.defineProperty(window, "WebGLRenderingContext", webglDescriptor);
   else Reflect.deleteProperty(window, "WebGLRenderingContext");
+  if (getContextDescriptor) Object.defineProperty(HTMLCanvasElement.prototype, "getContext", getContextDescriptor);
+  else Reflect.deleteProperty(HTMLCanvasElement.prototype, "getContext");
 });
 
 describe("StatusPanel", () => {
@@ -39,6 +42,7 @@ describe("StatusPanel", () => {
 
   it("uses the liquid-glass package when the browser supports WebGL", () => {
     Object.defineProperty(window, "WebGLRenderingContext", { value: function WebGLRenderingContext() {}, configurable: true });
+    Object.defineProperty(HTMLCanvasElement.prototype, "getContext", { value: () => ({}), configurable: true });
     render(<GlassSurface>Live surface</GlassSurface>);
 
     expect(screen.getByTestId("liquid-glass")).toHaveTextContent("Live surface");

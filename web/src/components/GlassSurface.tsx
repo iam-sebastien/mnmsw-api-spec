@@ -1,5 +1,6 @@
 import type { CSSProperties, PropsWithChildren } from "react";
 import LiquidGlass from "liquid-glass-react";
+import { webglAvailable } from "../hooks/useMotion";
 
 interface GlassSurfaceProps extends PropsWithChildren {
   className?: string;
@@ -10,7 +11,7 @@ function supportsLiquidGlass(): boolean {
   if (typeof window === "undefined") return false;
   const browser = window.navigator.userAgent;
   const supportedBrowser = !/Firefox|Safari/i.test(browser) || /Chrome|Chromium|Edg/i.test(browser);
-  return supportedBrowser && typeof window.WebGLRenderingContext !== "undefined";
+  return supportedBrowser && webglAvailable();
 }
 
 export function GlassSurface({ children, className = "", style }: GlassSurfaceProps) {

@@ -1,13 +1,9 @@
 import { MeshGradient } from "@paper-design/shaders-react";
+import { webglAvailable } from "../hooks/useMotion";
 
 interface LiquidLogoProps {
   active?: boolean;
   reducedMotion?: boolean;
-}
-
-function webglAvailable(): boolean {
-  return typeof window !== "undefined"
-    && (typeof window.WebGLRenderingContext !== "undefined" || typeof window.WebGL2RenderingContext !== "undefined");
 }
 
 export function LiquidLogo({ active = false, reducedMotion = false }: LiquidLogoProps) {

@@ -18,6 +18,18 @@ export function useReducedMotion(): boolean {
 }
 
 export function webglAvailable(): boolean {
-  return typeof window !== "undefined"
-    && (typeof window.WebGLRenderingContext !== "undefined" || typeof window.WebGL2RenderingContext !== "undefined");
+  if (typeof window === "undefined" || typeof document === "undefined") return false;
+  if (typeof window.matchMedia === "function" && window.matchMedia("(max-width: 600px)").matches) return false;
+
+  const memory = (window.navigator as Navigator & { deviceMemory?: number }).deviceMemory;
+  if (typeof memory === "number" && memory <= 4) return false;
+
+  if (typeof window.WebGLRenderingContext === "undefined" && typeof window.WebGL2RenderingContext === "undefined") return false;
+  try {
+    const canvas = document.createElement("canvas");
+    const options: WebGLContextAttributes = { powerPreference: "low-power", antialias: false };
+    return Boolean(canvas.getContext("webgl2", options) || canvas.getContext("webgl", options));
+  } catch {
+    return false;
+  }
 }
