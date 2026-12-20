@@ -1,6 +1,19 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { ReactNode } from "react";
+import { GlassSurface } from "./GlassSurface";
 import { StatusPanel } from "./StatusPanel";
+
+vi.mock("liquid-glass-react", () => ({
+  default: ({ children }: { children: ReactNode }) => <div data-testid="liquid-glass">{children}</div>,
+}));
+
+const webglDescriptor = Object.getOwnPropertyDescriptor(window, "WebGLRenderingContext");
+
+afterEach(() => {
+  if (webglDescriptor) Object.defineProperty(window, "WebGLRenderingContext", webglDescriptor);
+  else Reflect.deleteProperty(window, "WebGLRenderingContext");
+});
 
 describe("StatusPanel", () => {
   it("labels a live healthy response and its checked time", () => {
@@ -22,5 +35,12 @@ describe("StatusPanel", () => {
 
     expect(screen.getByRole("status")).toHaveTextContent("Unavailable");
     expect(screen.getByText(/no live status/i)).toBeInTheDocument();
+  });
+
+  it("uses the liquid-glass package when the browser supports WebGL", () => {
+    Object.defineProperty(window, "WebGLRenderingContext", { value: function WebGLRenderingContext() {}, configurable: true });
+    render(<GlassSurface>Live surface</GlassSurface>);
+
+    expect(screen.getByTestId("liquid-glass")).toHaveTextContent("Live surface");
   });
 });
