@@ -63,10 +63,14 @@ class AppTest(unittest.TestCase):
         self.assertEqual(json.loads(body), {"service": "mnmsw-api-spec", "version": "1.2.3"})
 
     def test_portfolio_asset_is_available(self):
-        status, headers, body = call("/assets/site.css")
+        status, headers, body = call("/assets/ci-to-cd-boundary.svg")
         self.assertEqual(status, "200 OK")
-        self.assertIn("text/css", headers["Content-Type"])
-        self.assertIn("--blue", body)
+        self.assertIn("image/svg+xml", headers["Content-Type"])
+        self.assertIn("<svg", body)
+
+    def test_legacy_static_html_files_are_not_public_routes(self):
+        for path in ("/index.html", "/projects.html", "/architecture.html"):
+            self.assertEqual(call(path)[0], "404 Not Found", path)
 
     def test_public_and_private_routes_use_the_react_application_shell(self):
         for path in ("/portfolio", "/projects", "/journal", "/architecture", "/security",
