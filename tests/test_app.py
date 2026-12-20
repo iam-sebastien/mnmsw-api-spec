@@ -23,6 +23,21 @@ def call(path="/", query="", method="GET", accept=""):
     return captured["status"], captured["headers"], body
 
 
+class FakeResponse:
+    def __init__(self, payload, status=200):
+        self.payload = payload
+        self.status = status
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_args):
+        return False
+
+    def read(self, _limit=-1):
+        return self.payload
+
+
 class AppTest(unittest.TestCase):
     def setUp(self):
         main.reset_counters()
@@ -37,9 +52,8 @@ class AppTest(unittest.TestCase):
         status, headers, body = call("/", accept="text/html,application/xhtml+xml")
         self.assertEqual(status, "200 OK")
         self.assertIn("text/html", headers["Content-Type"])
+        self.assertIn("<div id=\"root\"></div>", body)
         self.assertIn("Platform Engineering Lab", body)
-        self.assertIn("ci-to-cd-boundary.svg", body)
-        self.assertIn("cluster-architecture.png", body)
 
     def test_version_api_keeps_the_machine_contract(self):
         with mock.patch.dict(os.environ, {"APP_VERSION": "1.2.3"}):
@@ -53,17 +67,32 @@ class AppTest(unittest.TestCase):
         self.assertIn("text/css", headers["Content-Type"])
         self.assertIn("--blue", body)
 
-    def test_public_content_pages_are_available(self):
-        for path, marker in (("/projects", "Build once, promote the digest"),
-                             ("/journal", "Why build-once matters"),
-                             ("/architecture", "Seven nodes. One platform."),
-                             ("/security", "Security is a path"),
-                             ("/observability", "Know what changed"),
-                             ("/docs", "The decisions are part of the product")):
+    def test_public_and_private_routes_use_the_react_application_shell(self):
+        for path in ("/portfolio", "/projects", "/journal", "/architecture", "/security",
+                     "/observability", "/docs", "/ops"):
             status, headers, body = call(path)
             self.assertEqual(status, "200 OK", path)
             self.assertIn("text/html", headers["Content-Type"], path)
-            self.assertIn(marker, body, path)
+            self.assertIn('<div id="root"></div>', body, path)
+
+    def test_public_live_status_is_sanitized_from_the_internal_read_only_api(self):
+        source_payload = json.dumps({
+            "status": "healthy",
+            "checked_at": "2026-12-19T12:00:00Z",
+            "nodes": [{"name": "internal-node"}],
+            "metrics": {"cpu_cores": 99},
+        }).encode()
+        with mock.patch.dict(os.environ, {
+            "DASHBOARD_API_PUBLIC_URL": "http://platform-lab-api.app-dev.svc:8081/api/public/status",
+        }), mock.patch("urllib.request.urlopen", return_value=FakeResponse(source_payload)) as open_url:
+            status, _, body = call("/api/public/status")
+
+        self.assertEqual(status, "200 OK")
+        self.assertEqual(json.loads(body), {
+            "status": "healthy",
+            "checked_at": "2026-12-19T12:00:00Z",
+        })
+        open_url.assert_called_once()
 
     def test_public_live_status_is_unavailable_without_an_integration(self):
         with mock.patch.dict(os.environ, {"DASHBOARD_API_PUBLIC_URL": ""}):
