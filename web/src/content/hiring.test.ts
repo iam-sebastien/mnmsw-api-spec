@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import { NAVIGATION } from "../App";
 import { SKILLS, SUMMARY, TOURS } from "./hiring";
 import { JOURNAL_ENTRIES } from "./journal";
+import { PLATFORM_PAGES } from "./platform";
 import { DECISIONS, RECORD_SOURCES } from "./record";
+import { RUN_PATH, RUN_SECTIONS, RUN_STEPS } from "./run";
 
 const PUBLIC_REPOSITORY = /^https:\/\/github\.com\/iam-sebastien\/(mnmsw-api-spec|mnmsw-k8s)\//;
-const PAGES = new Set<string>(["/", ...NAVIGATION.map(([href]) => href)]);
+const PAGES = new Set<string>(["/", ...NAVIGATION.map(([href]) => href), RUN_PATH]);
 const DECISIONS_SECTIONS = ["decisions", "smaller-calls", "limits", "next"];
 const ABOUT_SECTIONS = ["summary", "skills", "tours"];
 
@@ -20,6 +22,7 @@ function expectInternalLinkResolves(href: string) {
   if (!anchor) return;
   if (path === "/decisions") expect([...DECISIONS_SECTIONS, ...DECISIONS.map((decision) => decision.id)], href).toContain(anchor);
   else if (path === "/journal") expect(JOURNAL_ENTRIES.map((entry) => entry.slug), href).toContain(anchor);
+  else if (path === RUN_PATH) expect([...RUN_SECTIONS, ...RUN_STEPS.map((step) => step.id)], href).toContain(anchor);
   else throw new Error(`no anchors are known on ${path}`);
 }
 
@@ -62,6 +65,12 @@ describe("hiring content", () => {
       for (const item of decision.evidence) expect(item.href, decision.id).toMatch(PUBLIC_REPOSITORY);
     }
     for (const source of RECORD_SOURCES) expect(source.href).toMatch(PUBLIC_REPOSITORY);
+  });
+
+  it("leads from the platform pages to pages of this site that resolve", () => {
+    const follows = PLATFORM_PAGES.flatMap((page) => page.sections.flatMap((section) => section.follow ?? []));
+    expect(follows.map((item) => item.href)).toContain(RUN_PATH);
+    for (const item of follows) expectInternalLinkResolves(item.href);
   });
 
   it("publishes the incident write-ups as journal entries tagged Incident", () => {

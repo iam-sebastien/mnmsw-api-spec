@@ -37,7 +37,7 @@ export const SKILLS: Skill[] = [
   {
     skill: "CI/CD pipelines",
     shown: "Jenkins with short-lived agent pods for builds, GitHub Actions for pull-request checks, and promotion by pull request.",
-    page: { label: "CI/CD & GitOps", href: "/ci-cd" },
+    page: { label: "One real run", href: "/ci-cd/run" },
     source: { label: "Jenkinsfile", href: `${APP}/Jenkinsfile` },
   },
   {
@@ -105,7 +105,7 @@ export const TOURS: Tour[] = [
     reader: "For a hiring manager",
     stops: [
       { label: "The architecture map", href: "/architecture" },
-      { label: "How a commit reaches production", href: "/ci-cd" },
+      { label: "One commit, from merge to staging, with its timestamps", href: "/ci-cd/run" },
       { label: "One incident, end to end: a flapping control plane", href: "/journal#slow-disks-and-a-stop-line" },
       { label: "Eight decisions and what each one costs", href: "/decisions" },
     ],
@@ -116,7 +116,7 @@ export const TOURS: Tour[] = [
     stops: [
       { label: "The pipeline, stage by stage", href: `${APP}/Jenkinsfile` },
       { label: "What the cluster runs, one Application per file", href: `${GITOPS}/clusters/homelab` },
-      { label: "A real promotion pull request", href: "https://github.com/iam-sebastien/mnmsw-k8s/pull/136" },
+      { label: "A real promotion pull request", href: "https://github.com/iam-sebastien/mnmsw-k8s/pull/149" },
       { label: "The admission policy design", href: `${GITOPS_FILE}/docs/policy.md` },
       { label: "The full decision log and incident stories", href: `${GITOPS_FILE}/docs/interview-decisions.md` },
     ],

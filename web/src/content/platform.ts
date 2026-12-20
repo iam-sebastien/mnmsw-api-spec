@@ -31,6 +31,8 @@ export interface ContentSection {
   /** Says plainly that this part is limited or unfinished. */
   scope?: string;
   evidence: Evidence[];
+  /** A page of this site that shows the section in practice. */
+  follow?: Evidence;
 }
 
 export interface PlatformPage {
@@ -137,6 +139,7 @@ export const PLATFORM_PAGES: PlatformPage[] = [
           { label: "Jenkinsfile", href: `${APP}/Jenkinsfile` },
           { label: "Job definitions", href: `${APP}/jenkins/jobs.groovy` },
         ],
+        follow: { label: "Follow one real run, from merge to staging", href: "/ci-cd/run" },
       },
       {
         title: "Promotion is a pull request",

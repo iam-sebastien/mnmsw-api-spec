@@ -24,6 +24,10 @@ Notable changes to this project are documented here. This changelog follows
 - Add five incident write-ups to the journal, tagged Incident: etcd on slow disks and the stop line, Argo CD pruning
   its own defaults, load balancers without an address, a credential removed rather than guarded, and the first backup
   stalling the control plane.
+- Add `/ci-cd/run`: one real run, CI build #24, followed from its merge to a scanned staging environment with the
+  times and pull requests of each step, including the rollout Kyverno refused and its fix, the one-line promotions, how
+  long each part took, why production has no image yet, and what changed since. Linked from CI/CD & GitOps, the home
+  page's pipeline section and the About page.
 - Lint the frontend with oxlint in the image build.
 - Start the CI job on a push to `main` through GitHub's webhook. Such a run has no person behind it, runs as the
   `mnmsw-ci` account and delivers to dev only; staging stays a person's decision.

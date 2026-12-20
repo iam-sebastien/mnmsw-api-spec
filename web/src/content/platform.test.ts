@@ -5,6 +5,7 @@ import { ACCESS, PILLARS, PIPELINE_STAGES, PROMOTION_STEPS } from "./home";
 import { LAYERS } from "./layers";
 import { SKILLS, SUMMARY, TOURS } from "./hiring";
 import { DECISIONS, NEXT_STEPS, NOT_THIS, SMALL_DECISIONS } from "./record";
+import { DIGEST_CHANGES, PRODUCTION_PATH, RUN_CHANGES, RUN_FACTS, RUN_STEPS, RUN_TIMING } from "./run";
 
 // What must never appear on a public page: internal names and addresses, node names, tailnet hosts.
 const FORBIDDEN = [
@@ -18,7 +19,9 @@ const FORBIDDEN = [
 function publicText(): string[] {
   const pages = PLATFORM_PAGES.flatMap((page) => [
     page.title, page.lede, ...page.facts.flatMap((fact) => [fact.label, fact.value]),
-    ...page.sections.flatMap((section) => [section.title, section.body, section.scope ?? "", ...section.evidence.map((item) => item.href)]),
+    ...page.sections.flatMap((section) => [
+      section.title, section.body, section.scope ?? "", section.follow?.label ?? "", ...section.evidence.map((item) => item.href),
+    ]),
   ]);
   const journal = JOURNAL_ENTRIES.flatMap((entry) => [entry.title, entry.summary, entry.body]);
   const layers = LAYERS.flatMap((layer) => [
@@ -43,7 +46,15 @@ function publicText(): string[] {
     ...SMALL_DECISIONS.flatMap((item) => [item.decision, item.reason]),
     ...[...NOT_THIS, ...NEXT_STEPS].flatMap((item) => [item.title, item.body]),
   ];
-  return [...pages, ...journal, ...layers, ...home, ...hiring, ...record];
+  const run = [
+    ...RUN_FACTS.flatMap((fact) => [fact.label, fact.value]),
+    ...RUN_STEPS.flatMap((step) => [step.title, step.body, step.outcome ?? "", ...step.evidence.map((item) => item.label)]),
+    ...DIGEST_CHANGES.flatMap((change) => [change.before, change.after]),
+    ...RUN_TIMING.flatMap((item) => [item.span, item.took]),
+    PRODUCTION_PATH.body,
+    ...RUN_CHANGES.flatMap((change) => [change.title, change.body]),
+  ];
+  return [...pages, ...journal, ...layers, ...home, ...hiring, ...record, ...run];
 }
 
 describe("platform page content", () => {

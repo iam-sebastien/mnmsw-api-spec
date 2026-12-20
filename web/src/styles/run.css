@@ -1,0 +1,42 @@
+/* One pipeline run (/ci-cd/run): the run in brief, the timeline and the one-line diffs. Builds on record.css. */
+
+.run-facts { width: 100%; max-width: 340px; justify-self: end; margin: 0; border-top: 1px solid var(--line); }
+.run-facts > div { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 16px; align-items: baseline; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.run-facts dt { color: var(--muted); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; }
+.run-facts dd { margin: 0; color: var(--ink); font-family: var(--font-serif); font-size: 18px; line-height: 1.3; overflow-wrap: anywhere; }
+.run-facts a { color: var(--gold); transition: color .2s ease; }
+.run-facts a:hover { color: var(--ink); }
+
+.run-timeline { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.run-step { display: grid; grid-template-columns: 92px minmax(220px, .85fr) 1.15fr; gap: 28px; align-items: start; padding: 26px 0; border-bottom: 1px solid var(--line); }
+.run-step h2 { margin: 0; font-size: 25px; letter-spacing: -.025em; }
+.run-step p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
+.run-step .run-time { display: flex; flex-direction: column; gap: 6px; color: var(--gold); font-family: var(--font-serif); font-size: 24px; line-height: 1; letter-spacing: -.02em; }
+.run-step .run-day { color: var(--muted); font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; }
+.run-step .run-outcome { padding-left: 12px; border-left: 2px solid var(--gold); color: var(--ink); }
+.run-step.is-refused .run-outcome { border-left-color: #b9786a; }
+.run-step.is-refused .run-time { color: #c9907f; }
+
+.run-diff { margin: 0 0 22px; }
+.run-diff figcaption { margin-bottom: 8px; color: var(--muted); font-size: 13px; }
+.run-diff figcaption a { color: var(--gold); }
+.run-diff pre { margin: 0; padding: 14px 18px; overflow-x: auto; border: 1px solid var(--line); border-radius: 6px; background: rgba(255, 255, 255, .02); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; line-height: 1.75; }
+.run-diff del, .run-diff ins { display: block; text-decoration: none; white-space: pre; }
+.run-diff del { color: #b98a7e; }
+.run-diff ins { color: var(--gold); }
+
+.record-section .run-production { max-width: 760px; margin-bottom: 18px; }
+.run-changes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.run-changes p { margin-bottom: 10px; }
+
+@media (max-width: 900px) {
+  .run-facts { justify-self: start; }
+  /* Wrap the digest lines rather than hide their ends behind a sideways scroll. */
+  .run-diff del, .run-diff ins { padding-left: 2ch; text-indent: -2ch; white-space: pre-wrap; overflow-wrap: anywhere; }
+}
+
+@media (max-width: 700px) {
+  .run-step { grid-template-columns: 1fr; gap: 10px; }
+  .run-step .run-time { flex-direction: row; align-items: baseline; gap: 10px; }
+  .run-changes { grid-template-columns: 1fr; }
+}

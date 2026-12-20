@@ -47,6 +47,7 @@ describe("Platform Lab application routes", () => {
       ["/architecture", "A platform you can trace."],
       ["/kubernetes", "A cluster built from parts you can name."],
       ["/ci-cd", "Build once. Promote the digest."],
+      ["/ci-cd/run", "One commit, from merge to staging."],
       ["/devsecops", "Controls that travel with the artifact."],
       ["/security", "Controls that travel with the artifact."],
       ["/observability", "Observe what is actually running."],
@@ -86,6 +87,15 @@ describe("Platform Lab application routes", () => {
     render(<App />);
 
     expect(screen.getByRole("link", { name: "DevSecOps" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("marks the parent section on a page under it, without calling it the current page", () => {
+    window.history.replaceState({}, "", "/ci-cd/run");
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false }));
+    render(<App />);
+
+    expect(screen.getByRole("link", { name: "CI/CD & GitOps" })).toHaveAttribute("aria-current", "true");
+    expect(screen.getByRole("link", { name: "About" })).not.toHaveAttribute("aria-current");
   });
 
   it("serves the private dashboard at /dashboard and at its older /ops address", async () => {
