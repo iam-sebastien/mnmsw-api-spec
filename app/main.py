@@ -5,14 +5,17 @@ read-only cluster access; this public process has no Kubernetes token and proxie
 
 Routes
   GET /            browser portfolio, or JSON service identity for machine clients
-  GET /portfolio   browser portfolio
-  GET /projects    engineering projects and platform proof
-  GET /journal     engineering notes and lessons learned
+  GET /portfolio   browser portfolio (same page as /)
+  GET /about       what the lab is and how to check it
   GET /architecture infrastructure architecture explorer
-  GET /security    security and DevSecOps controls
+  GET /kubernetes  the cluster and its platform components
+  GET /ci-cd       CI/CD and GitOps delivery
+  GET /devsecops   security controls (/security is the older address of the same page)
   GET /observability monitoring, logs and traces
+  GET /journal     engineering journal
+  GET /projects    engineering projects and platform proof
   GET /docs        engineering documentation index
-  GET /ops         private dashboard shell (the API itself is a separate protected service)
+  GET /dashboard   private dashboard shell (/ops is the older address); the API itself is a separate protected service
   GET /api/public/status  sanitized aggregate status from the internal read-only API
   GET /api/config   public OIDC issuer/client configuration, never a secret
   GET /api/version machine-readable service identity
@@ -55,20 +58,15 @@ SECURITY_HEADERS = [
     ("Cross-Origin-Embedder-Policy", "require-corp"),
 ]
 
-_ROUTES = (
-    "/", "/portfolio", "/projects", "/journal", "/architecture", "/security", "/observability", "/docs", "/ops",
+# Browser routes all receive the React application shell; the client renders the page for the path.
+_SPA_ROUTES = (
+    "/portfolio", "/about", "/architecture", "/kubernetes", "/ci-cd", "/devsecops", "/security", "/observability",
+    "/journal", "/projects", "/docs", "/dashboard", "/ops",
+)
+_ROUTES = ("/",) + _SPA_ROUTES + (
     "/healthz", "/api/greet", "/api/version", "/api/public/status", "/api/config", "/metrics",
 )
-_PAGE_ROUTES = {
-    "/portfolio": "ui/index.html",
-    "/projects": "ui/index.html",
-    "/journal": "ui/index.html",
-    "/architecture": "ui/index.html",
-    "/security": "ui/index.html",
-    "/observability": "ui/index.html",
-    "/docs": "ui/index.html",
-    "/ops": "ui/index.html",
-}
+_PAGE_ROUTES = {route: "ui/index.html" for route in _SPA_ROUTES}
 _STATIC_DIR = Path(__file__).with_name("static")
 _UI_DIR = _STATIC_DIR / "ui"
 _ASSET_TYPES = {

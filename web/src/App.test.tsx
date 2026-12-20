@@ -1,6 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { App } from "./App";
+import { App, resolveRoute } from "./App";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -41,23 +41,67 @@ describe("Platform Lab application routes", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it("routes editorial pages through the same live React shell", () => {
+  it("routes every public page, and the older addresses, through the same live React shell", async () => {
     const cases = [
-      ["/projects", "Systems built to be operated."],
+      ["/about", "A homelab run like production."],
       ["/architecture", "A platform you can trace."],
+      ["/kubernetes", "A cluster built from parts you can name."],
+      ["/ci-cd", "Build once. Promote the digest."],
+      ["/devsecops", "Controls that travel with the artifact."],
       ["/security", "Controls that travel with the artifact."],
       ["/observability", "Observe what is actually running."],
       ["/journal", "Engineering is a record of choices."],
+      ["/projects", "Systems built to be operated."],
       ["/docs", "The decisions are part of the product."],
+      ["/portfolio", "Build the platform."],
+      ["/kubernetes/", "A cluster built from parts you can name."],
     ];
 
     for (const [path, title] of cases) {
       window.history.replaceState({}, "", path);
       vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false }));
       const { unmount } = render(<App />);
-      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(title);
+      expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(title);
       unmount();
     }
+  });
+
+  it("links every page the portfolio promises from the primary navigation, plus the private dashboard", () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false }));
+    render(<App />);
+
+    const navigation = screen.getByRole("navigation", { name: "Primary navigation" });
+    const links = within(navigation).getAllByRole("link").map((link) => link.getAttribute("href"));
+    expect(links).toEqual(expect.arrayContaining([
+      "/about", "/architecture", "/kubernetes", "/ci-cd", "/devsecops", "/observability", "/journal", "/dashboard",
+    ]));
+  });
+
+  it("marks the current page, also when it is reached through an older address", () => {
+    window.history.replaceState({}, "", "/security");
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false }));
+    render(<App />);
+
+    expect(screen.getByRole("link", { name: "DevSecOps" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("serves the private dashboard at /dashboard and at its older /ops address", async () => {
+    for (const path of ["/dashboard", "/ops"]) {
+      window.history.replaceState({}, "", path);
+      vi.stubGlobal("fetch", vi.fn());
+      const { unmount } = render(<App />);
+      expect(await screen.findByText(/tailscale-only operations host/i)).toBeInTheDocument();
+      expect(fetch).not.toHaveBeenCalled();
+      unmount();
+    }
+  });
+
+  it("resolves trailing slashes and aliases before routing", () => {
+    expect(resolveRoute("/")).toBe("/");
+    expect(resolveRoute("")).toBe("/");
+    expect(resolveRoute("/journal/")).toBe("/journal");
+    expect(resolveRoute("/ops")).toBe("/dashboard");
+    expect(resolveRoute("/security")).toBe("/devsecops");
   });
 
   it("shows a not-found page for an unknown route", () => {

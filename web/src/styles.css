@@ -1,3 +1,25 @@
+/* Tailwind v4 without its preflight: the site's own base styles below stay in charge, and the utilities (used by the
+   shadcn/ui components and the content pages) sit in a cascade layer, so an unlayered rule here always wins over them. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+/* shadcn/ui design tokens, mapped onto the existing palette. */
+@theme inline {
+  --color-background: var(--bg);
+  --color-foreground: var(--ink);
+  --color-card: var(--bg-raised);
+  --color-card-foreground: var(--ink);
+  --color-muted-foreground: var(--muted);
+  --color-primary: var(--gold);
+  --color-primary-foreground: #101216;
+  --color-primary-hover: #e0cba3;
+  --color-accent: var(--teal);
+  --color-border: var(--line);
+  --color-ring: var(--gold);
+  --font-serif: Georgia, "Times New Roman", serif;
+}
+
 :root {
   color-scheme: dark;
   --bg: #080b10;
@@ -29,8 +51,8 @@ button { font: inherit; }
 .brand-link { flex: 0 0 auto; }
 .brand-lockup { display: inline-flex; align-items: center; gap: 12px; color: var(--ink); }
 .brand-mark { width: 44px; height: 44px; display: grid; place-items: center; overflow: hidden; border: 1px solid rgba(203,181,141,.34); border-radius: 50%; color: var(--gold); background: linear-gradient(140deg, #17242c, #0d1117); }
-.brand-mark svg { width: 26px; height: 26px; }
-.brand-mark canvas { display: block; width: 44px !important; height: 44px !important; }
+.brand-mark svg { width: 38px; height: 38px; }
+.brand-mark canvas { display: block; }
 .brand-name { font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
 .nav-links { display: flex; align-items: center; gap: clamp(14px, 2.2vw, 30px); color: var(--muted); font-size: 12px; letter-spacing: .05em; }
 .nav-links a { white-space: nowrap; transition: color .25s ease; }
@@ -221,4 +243,26 @@ h1 em, h2 em { color: var(--gold); font-style: normal; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+.hero-gradient { position: absolute; z-index: -2; top: 0; bottom: 0; left: 50%; width: 100vw; transform: translateX(-50%); overflow: hidden; pointer-events: none; background: radial-gradient(ellipse 70% 60% at 78% 30%, rgba(47,76,84,.55), transparent 70%), radial-gradient(ellipse 50% 40% at 20% 90%, rgba(203,181,141,.10), transparent 70%), var(--bg); -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent); mask-image: linear-gradient(to bottom, #000 70%, transparent); }
+.hero-gradient__canvas { opacity: .72; }
+.glass-surface--liquid { position: relative; isolation: isolate; border-radius: 14px; background: linear-gradient(130deg, rgba(27,38,47,.42), rgba(11,16,22,.58)); }
+.glass-surface__layer { position: absolute; inset: 0; z-index: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.glass-surface__content { position: relative; z-index: 1; }
+.fact-surface { padding: 18px 20px; }
+.footer-links { display: flex; gap: 18px; }
+.footer-links a:hover { color: var(--ink); }
+.about-mark { width: min(100%, 320px); aspect-ratio: 1; justify-self: end; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 50%; background: radial-gradient(circle at 50% 42%, #1a2830, #0a0e13 70%); color: var(--ink); }
+.about-mark__inner { display: grid; place-items: center; }
+.about-mark__inner svg { width: 200px; height: 200px; }
+.journal-prose p, .journal-prose ul, .journal-prose ol { margin: 0 0 1.1em; color: #c0c6c6; }
+.journal-prose strong { color: var(--ink); font-weight: 600; }
+.journal-prose code { color: var(--gold); font-size: .9em; }
+.journal-prose li { margin-bottom: .35em; }
+@media (max-width: 900px) {
+  .about-mark { justify-self: start; width: min(100%, 240px); }
+  .about-mark__inner svg { width: 150px; height: 150px; }
+}
+@media (max-width: 600px) {
+  .footer-links { flex-wrap: wrap; }
 }

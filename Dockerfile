@@ -4,7 +4,8 @@ WORKDIR /web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci
 COPY web/ ./
-RUN npm test \
+RUN npm run lint \
+ && npm test \
  && npm run build
 
 # Runtime stays Python-only. The pinned base is built for amd64, the architecture of every cluster node.

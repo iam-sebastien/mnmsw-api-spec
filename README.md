@@ -10,7 +10,8 @@ when a source is absent or stale, the site says so instead of displaying sample 
 - Jenkins CI with Gitleaks, Trivy, SonarQube, tests, Kaniko, Nexus, CycloneDX and Cosign.
 - Build-once, promote-by-digest artifact delivery to a separate CD repository.
 - Kubernetes-native execution with ephemeral, bounded Jenkins agent pods.
-- Proxmox HA, Kubernetes v1.34, Tailscale, Longhorn, NGINX ingress and observability.
+- Kubernetes v1.34 on Proxmox virtual machines, Traefik ingress, Tailscale, Longhorn, and
+  Prometheus, Loki, Tempo and OpenTelemetry for observability.
 
 ## The application
 
@@ -21,9 +22,10 @@ read-only collection for the private operations dashboard.
 
 | Endpoint | Purpose |
 |---|---|
-| `/` | Public Platform Engineering Lab portfolio |
-| `/projects`, `/architecture`, `/security`, `/observability`, `/journal`, `/docs` | React-rendered engineering sections with live aggregate status |
-| `/ops` | Operations interface; detailed data is available only on the Tailscale host after Keycloak authorization |
+| `/` | Public Platform Engineering Lab portfolio with live aggregate status |
+| `/about`, `/architecture`, `/kubernetes`, `/ci-cd`, `/devsecops`, `/observability`, `/journal` | Public engineering pages; `/projects` and `/docs` remain as secondary pages |
+| `/dashboard` | Operations interface; detailed data is available only on the Tailscale host after Keycloak authorization |
+| `/portfolio`, `/security`, `/ops` | Aliases for `/`, `/devsecops` and `/dashboard` |
 | `/api/version` | Immutable build identity for delivery verification |
 | `/api/public/status` | Sanitized `healthy` / `degraded` / `unavailable` state and check time only |
 | `/api/config` | Non-secret OIDC issuer and public client ID for the browser |
@@ -73,16 +75,32 @@ environment promotion, Argo CD synchronization, admission and rollback.
 
 ## Infrastructure where it runs
 
-The platform runs Kubernetes on a high-availability Proxmox foundation with Tailscale
-access, Longhorn storage, NGINX ingress, and platform observability. The public site's
+The platform runs Kubernetes on Proxmox virtual machines (three control-plane and four
+worker nodes) with Tailscale access, Longhorn storage, Traefik ingress, and platform
+observability. The public site's
 interactive architecture map explains the source-verified delivery, runtime, and access
 boundaries without publishing node identities, internal addresses, or live resource details.
 
 ## Local development
 
+Run the site with hot reload on http://localhost:5173 (every route, served from `/`):
+
 ```bash
 cd web
 npm ci
+npm run dev
+```
+
+The dev server proxies `/api/*` to the Python app on port 8080. Without it the live panels
+say "unavailable"; they never show sample data. To run it, from the repository root:
+`gunicorn --bind 127.0.0.1:8080 app.main:app`.
+
+Check and build everything, then the image:
+
+```bash
+cd web
+npm run lint
+npm run typecheck
 npm test
 npm run build
 cd ..
@@ -91,7 +109,36 @@ docker build --build-arg APP_VERSION=local --build-arg APP_RELEASE_VERSION="$(ca
 docker run --rm -p 8080:8080 platform-engineering-lab
 ```
 
-The Dockerfile repeats the frontend test/build in a pinned Node build stage and copies only
+The Dockerfile repeats the frontend lint/test/build in a pinned Node build stage and copies only
 the bundle into the Python runtime image. The final image contains no Node runtime. No
 Kubernetes or Keycloak changes are performed by local builds; live integration resources are
 managed through reviewed `mnmsw-k8s` GitOps changes.
+
+## Frontend
+
+React 19 with Vite, Tailwind CSS v4 (utilities only, no preflight) and shadcn/ui components
+in `web/src/components/ui`. The visual effects are decorative and optional:
+
+| Effect | Library | Where |
+|---|---|---|
+| Hero gradient | `@shadergradient/react` | Home hero |
+| Architecture explorer | `@react-three/fiber` and `three` | Home and `/architecture` |
+| Glass panels | `liquid-glass-react` | Status and fact panels |
+| Liquid-metal logo | Shader ported from [paper-design/liquid-logo](https://github.com/paper-design/liquid-logo) | Header and `/about` |
+
+With reduced motion every effect holds still, and without WebGL each one falls back to plain
+CSS or SVG. The gradient, glass and 3D explorer also stay static on small or low-memory devices.
+The 3D code loads lazily and runs only while it is on screen, and nothing is fetched from
+another host.
+
+- **Liquid logo license:** the port is under the PolyForm Shield License 1.0.0, not this
+  repository's license. Its terms ship with the code in
+  `web/src/effects/liquid-logo/LICENSE`, and each ported file names its source commit.
+- **ShaderGradient and three.js:** ShaderGradient 2.4.20 includes shader chunks that the
+  pinned three.js no longer has, which left the gradient blank.
+  `web/src/effects/shaderChunkCompat.ts` fills them in before the first frame.
+- **Content:** the platform pages read `web/src/content/platform.ts`. Every statement there
+  links to a file in the public repositories or was checked read-only against the cluster on
+  the date in `VERIFIED_ON`. Journal entries are Markdown files in
+  `web/src/content/journal/`, each drafted from merged pull requests. Tests fail if public
+  content contains an internal hostname, an address or a node name.

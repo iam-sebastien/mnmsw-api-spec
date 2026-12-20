@@ -17,6 +17,17 @@ export function useReducedMotion(): boolean {
   return reduced;
 }
 
+/** The ported liquid-metal shader is GLSL ES 3.0, so it needs a WebGL2 context, not just WebGL. */
+export function webgl2Available(): boolean {
+  if (typeof window === "undefined" || typeof document === "undefined") return false;
+  if (typeof window.WebGL2RenderingContext === "undefined") return false;
+  try {
+    return Boolean(document.createElement("canvas").getContext("webgl2"));
+  } catch {
+    return false;
+  }
+}
+
 export function webglAvailable(): boolean {
   if (typeof window === "undefined" || typeof document === "undefined") return false;
   if (typeof window.matchMedia === "function" && window.matchMedia("(max-width: 600px)").matches) return false;

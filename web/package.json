@@ -6,22 +6,30 @@
   "packageManager": "npm@11.19.0",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
+    "lint": "oxlint --deny-warnings",
+    "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
-    "@paper-design/shaders-react": "0.0.84",
+    "@radix-ui/react-slot": "1.5.4",
     "@react-three/fiber": "9.8.2",
+    "@shadergradient/react": "2.4.20",
     "camera-controls": "3.1.2",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
     "keycloak-js": "26.2.5",
     "liquid-glass-react": "1.1.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "react-markdown": "10.1.0",
+    "tailwind-merge": "3.7.3",
     "three": "0.187.0",
     "three-stdlib": "2.36.1"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
     "@testing-library/jest-dom": "8.0.0",
     "@testing-library/react": "16.3.3",
     "@types/react": "19.3.4",
@@ -30,6 +38,8 @@
     "@vitejs/plugin-react": "6.3.1",
     "@vitest/coverage-v8": "5.1.2",
     "jsdom": "31.3.0",
+    "oxlint": "1.98.0",
+    "tailwindcss": "4.3.5",
     "typescript": "7.1.2",
     "vite": "8.4.4",
     "vitest": "5.1.2"

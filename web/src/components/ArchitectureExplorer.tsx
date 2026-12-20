@@ -46,7 +46,7 @@ function ArchitectureFallback({ message }: { message?: string }) {
 
 export function ArchitectureExplorer() {
   const [selectedId, setSelectedId] = useState<ArchitectureNodeId>("source");
-  const [canvasReady, setCanvasReady] = useState(false);
+  const [canvasReady, setCanvasReady] = useState(() => typeof IntersectionObserver === "undefined");
   const visual = useRef<HTMLDivElement>(null);
   const reducedMotion = useReducedMotion();
   const supportsWebgl = useMemo(() => webglAvailable(), []);
@@ -54,11 +54,7 @@ export function ArchitectureExplorer() {
   const useCanvas = supportsWebgl && !reducedMotion;
 
   useEffect(() => {
-    if (!useCanvas || canvasReady || !visual.current) return;
-    if (typeof IntersectionObserver === "undefined") {
-      setCanvasReady(true);
-      return;
-    }
+    if (!useCanvas || canvasReady || !visual.current || typeof IntersectionObserver === "undefined") return;
     const observer = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) {
         setCanvasReady(true);

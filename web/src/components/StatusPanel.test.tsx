@@ -12,6 +12,7 @@ const webglDescriptor = Object.getOwnPropertyDescriptor(window, "WebGLRenderingC
 const getContextDescriptor = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, "getContext");
 
 afterEach(() => {
+  vi.restoreAllMocks();
   if (webglDescriptor) Object.defineProperty(window, "WebGLRenderingContext", webglDescriptor);
   else Reflect.deleteProperty(window, "WebGLRenderingContext");
   if (getContextDescriptor) Object.defineProperty(HTMLCanvasElement.prototype, "getContext", getContextDescriptor);
@@ -43,8 +44,29 @@ describe("StatusPanel", () => {
   it("uses the liquid-glass package when the browser supports WebGL", () => {
     Object.defineProperty(window, "WebGLRenderingContext", { value: function WebGLRenderingContext() {}, configurable: true });
     Object.defineProperty(HTMLCanvasElement.prototype, "getContext", { value: () => ({}), configurable: true });
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ width: 320, height: 120 } as DOMRect);
     render(<GlassSurface>Live surface</GlassSurface>);
 
-    expect(screen.getByTestId("liquid-glass")).toHaveTextContent("Live surface");
+    // The refraction is a decorative layer behind the panel; the content stays in normal flow, once.
+    expect(screen.getByTestId("liquid-glass").closest("[aria-hidden='true']")).not.toBeNull();
+    expect(screen.getByTestId("liquid-glass")).not.toHaveTextContent("Live surface");
+    expect(screen.getAllByText("Live surface")).toHaveLength(1);
+  });
+
+  it("mounts the glass only once the panel has a measured size", () => {
+    Object.defineProperty(window, "WebGLRenderingContext", { value: function WebGLRenderingContext() {}, configurable: true });
+    Object.defineProperty(HTMLCanvasElement.prototype, "getContext", { value: () => ({}), configurable: true });
+    render(<GlassSurface>Unmeasured surface</GlassSurface>);
+
+    // liquid-glass-react measures itself once at mount; mounting it at 0x0 leaves its borders as a sliver.
+    expect(screen.queryByTestId("liquid-glass")).toBeNull();
+    expect(screen.getByText("Unmeasured surface")).toBeInTheDocument();
+  });
+
+  it("keeps the plain panel where the liquid-glass filter is unsupported", () => {
+    render(<GlassSurface className="metric">Plain surface</GlassSurface>);
+
+    expect(screen.queryByTestId("liquid-glass")).toBeNull();
+    expect(screen.getByText("Plain surface")).toHaveClass("glass-surface", "metric");
   });
 });
