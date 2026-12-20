@@ -14,7 +14,7 @@ describe("private operations API boundary", () => {
       integrations: { jenkins: "unavailable", token: "must-not-be-rendered" },
       reviewer_links: [
         { id: "argocd", label: "Argo CD", href: "https://argocd.lab.internal/applications", extra: "ignored" },
-        { id: "homepage", label: "Homepage", href: "https://reviewer-homepage.taila775f0.ts.net/" },
+        { id: "homepage", label: "Homepage", href: "https://homepage.lab.internal/" },
       ],
       secret: "must-not-be-rendered",
     })).toEqual({
@@ -28,7 +28,7 @@ describe("private operations API boundary", () => {
       integrations: { jenkins: "unavailable" },
       reviewer_links: [
         { id: "argocd", label: "Argo CD", href: "https://argocd.lab.internal/applications" },
-        { id: "homepage", label: "Homepage", href: "https://reviewer-homepage.taila775f0.ts.net/" },
+        { id: "homepage", label: "Homepage", href: "https://homepage.lab.internal/" },
       ],
     });
   });
@@ -60,7 +60,7 @@ describe("private operations API boundary", () => {
       integrations: { jenkins: "unavailable" },
       reviewer_links: [
         { id: "argocd", label: "Argo CD", href: "https://argocd.lab.internal/applications", token: "discard" },
-        { id: "homepage", label: "Homepage", href: "https://reviewer-homepage.taila775f0.ts.net/" },
+        { id: "homepage", label: "Homepage", href: "https://homepage.lab.internal/" },
         { id: "jenkins", label: "Jenkins", href: "http://jenkins.lab.internal/" },
         { id: "other", label: "Other", href: "https://outside.example/" },
         { id: "toString", label: "Untrusted", href: "https://argocd.lab.internal/" },
@@ -69,7 +69,7 @@ describe("private operations API boundary", () => {
 
     expect(parsed?.reviewer_links).toEqual([
       { id: "argocd", label: "Argo CD", href: "https://argocd.lab.internal/applications" },
-      { id: "homepage", label: "Homepage", href: "https://reviewer-homepage.taila775f0.ts.net/" },
+      { id: "homepage", label: "Homepage", href: "https://homepage.lab.internal/" },
     ]);
   });
 

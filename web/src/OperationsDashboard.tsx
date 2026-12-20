@@ -177,7 +177,7 @@ export function OperationsDashboard() {
           <p className="eyebrow">PRIVATE / VERIFIED VIEWER ACCESS</p>
           <h2 id="ops-service-links-title">Continue into a service.</h2>
           <p className="section-lede">
-            Application links appear only when this Keycloak account has that service's viewer-only role. The separate Homepage is a Tailscale-only directory; each linked application enforces its own role.
+            Application links appear only when this Keycloak account has that service's viewer-only role. The Homepage card opens the existing operator directory; each linked application enforces its own role.
           </p>
         </div>
         {overview.reviewer_links.length > 0 ? (
@@ -185,7 +185,7 @@ export function OperationsDashboard() {
             {overview.reviewer_links.map((link) => (
               <a key={link.id} href={link.href} target="_blank" rel="noopener noreferrer">
                 <span>Open {link.label}</span>
-                <small>{link.id === "homepage" ? "Curated reviewer directory · opens in a new tab" : "Viewer access · opens in a new tab"}</small>
+                <small>{link.id === "homepage" ? "Platform directory · opens in a new tab" : "Viewer access · opens in a new tab"}</small>
                 <span aria-hidden="true">↗</span>
               </a>
             ))}

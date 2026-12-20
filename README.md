@@ -40,12 +40,12 @@ token to 30 private API requests per minute.
 
 Inside the private reviewer view, Argo CD, Jenkins, and Grafana links are returned only when
 Keycloak user-info includes their documented viewer groups (`argocd-readonly`,
-`jenkins-readonly`, or `grafana-viewers`) and no elevated role for that service. The full
-operator Homepage catalog is intentionally not linked: it contains destinations without
-login or with write/admin actions. A separate Tailscale-only reviewer copy is configured
-with only these three links and no Kubernetes access. The account owner must invite
-reviewers to the tailnet and assign `platform-lab-ops-readonly` plus any required service
-viewer groups; each destination still enforces its own access policy.
+`jenkins-readonly`, or `grafana-viewers`) and no elevated role for that service. The
+Homepage card points to the operator Homepage ingress at `https://homepage.lab.internal/`
+for `platform-lab-ops-readonly` users; its catalog includes destinations without login or
+with write/admin actions. The account owner must invite reviewers to the tailnet and assign
+`platform-lab-ops-readonly` plus any required service viewer groups; each destination still
+enforces its own access policy.
 
 Before enabling private access, an account owner must configure the Keycloak `platform-lab`
 public OIDC client with Authorization Code + PKCE (`S256`), disable direct access grants,

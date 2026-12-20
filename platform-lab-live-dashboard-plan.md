@@ -1,7 +1,7 @@
 # Platform Lab live dashboard and React integration
 
 **Status:** Approved — implementation in progress
-**Revision:** 6
+**Revision:** 7
 **Prepared:** 2026-12-20
 
 ## Goal
@@ -20,8 +20,7 @@ Replace the static-only portfolio iteration in PR #75 with a React experience th
 - **Revision 4:** the `@shadergradient/react` canvas rendered blank and raised a Three.js shader-chunk error in the actual browser. Replace its canvas with standard React Three Fiber `Canvas` and the existing CSS radial background; keep the Paper shader treatment in the liquid logo. The interactive 3D scenes remain required.
 - Make current cluster/deployment information API-backed. Surface only a minimal, sanitized live summary publicly; put node/workload details behind Tailscale and Keycloak authorization.
 - Add a public, interactive 3D architecture explorer for recruiters and hiring managers. It describes source-verified system components and CI/CD flows; it is an architecture reference, not a live resource inventory.
-- Add a private reviewer service directory to the authenticated operations view. Return Argo CD, Jenkins, and Grafana links only when the signed-in user has the corresponding documented viewer group; do not link the operator Homepage catalog.
-- Add a separate Tailscale-only Homepage copy containing only Argo CD, Jenkins, and Grafana viewer links. It must not inherit the operator Homepage's Kubernetes access, widgets, credentials, or catalog.
+- Add a private reviewer service directory to the authenticated operations view. Return Argo CD, Jenkins, and Grafana links only when the signed-in user has the corresponding documented viewer group; add a group-gated Homepage card pointing to the existing operator Homepage ingress at `https://homepage.lab.internal/`. The account owner chose the operator Homepage link and removed the separate filtered Homepage copy; its catalog includes destinations without login or with admin-capable actions.
 - Keep the public web deployment without Kubernetes credentials. Run live-data access as a separate read-only API microservice with its own Deployment, Service, health checks, resource limits, HTTP contract, and narrowly scoped RBAC.
 - For this first slice, build both service processes into the existing signed image and release them at the same digest. Keep runtime/service boundaries independent; defer separate images and independent promotion to a follow-up learning milestone.
 - Grant the API read-only `get`/`list` access to Node objects and expose only node name/readiness/kubelet version from the collector. Read Argo CD, deployment, pod, and metrics state through Prometheus/kube-state-metrics; this avoids granting access to pod/deployment/Application specs. Jenkins data remains unavailable until a read-only credential/integration is configured; never invent it.
@@ -147,19 +146,19 @@ Replace the static-only portfolio iteration in PR #75 with a React experience th
 - **Scenario:** An invited reviewer reaches the private operations view with a valid Keycloak token.
 - **Action:** The dashboard API builds the response for that identity.
 - **Expected:** It includes only HTTPS links configured for Argo CD, Jenkins, or Grafana when the user has that app's documented viewer group.
-- **Must not:** Include the unfiltered operator Homepage catalog, expose links to admin/no-login services, show a link to a service when the user has an elevated role instead of viewer-only access, or return internal links on public endpoints.
+- **Must not:** Include the unfiltered operator Homepage catalog in the API response, return direct links to admin/no-login services, show a link to a service when the user has an elevated role instead of viewer-only access, or return internal links on public endpoints.
 - **Verification:** Python API tests for group-gated link projection and URL validation; frontend tests for allowlisted link parsing and private-only display; Kustomize render of the inert API component. No live Keycloak changes or sync.
 - **Environment/safety:** Link destinations are configured in the inert private API Deployment; user/group assignment and Tailscale ACLs remain human-managed.
 - **Priority:** Required.
 
-### AC-008: Filtered reviewer Homepage copy
+### AC-008: Operator Homepage link
 
 - **Scenario:** An authorized reviewer opens the private operations view.
 - **Action:** The dashboard API builds the response for that identity.
-- **Expected:** It includes a Homepage link to the separate reviewer copy only for the existing private operations group; the link opens in a new tab.
-- **Must not:** Point to the operator Homepage, return the link from public endpoints, or grant access to any destination. Each destination continues to enforce its own viewer role.
-- **Verification:** Python API tests for group-gated Homepage projection and exact HTTPS host; frontend tests for the allowlisted Homepage ID, label, and new-tab link; Kustomize render of the reviewer copy and parent Application list.
-- **Environment/safety:** Reviewer copy has a Tailscale-only Ingress, no Kubernetes token/RBAC, and no secret mounts. All checks are local renders/tests; no apply, Argo sync, Keycloak change, or Tailscale ACL change.
+- **Expected:** It includes a Homepage link to the existing operator Homepage ingress at `https://homepage.lab.internal/` only for the existing private operations group; the link opens in a new tab.
+- **Must not:** Return the link from public endpoints or treat the visible link as authorization. Each destination continues to enforce its own role.
+- **Verification:** Python API tests for group-gated Homepage projection and exact HTTPS host (`homepage.lab.internal`, rejecting the retired reviewer-copy host); frontend tests for the allowlisted Homepage ID, label, and new-tab link; Kustomize render of the inert API Deployment.
+- **Environment/safety:** The Homepage link uses the existing operator ingress; no separate reviewer copy is deployed. All checks are local renders/tests; no apply, Argo sync, Keycloak change, or Tailscale ACL change.
 - **Priority:** Required.
 
 ## Planned file changes
@@ -173,8 +172,8 @@ Replace the static-only portfolio iteration in PR #75 with a React experience th
 - `[MODIFY]` `.github/workflows/app-ci.yaml`, `Jenkinsfile`, and test dependencies — run frontend tests/build without weakening existing checks.
 - `[MODIFY]` `tests/test_app.py`, `openapi.yaml`, and `README.md`; `[NEW]` API authorization/data tests.
 - `[NEW]` Public architecture model/explorer and tests; `[MODIFY]` public home and `/architecture` route to expose it. Stop serving the detailed internal cluster diagram from the public asset path.
-- `[MODIFY]` `app/dashboard_api.py` and `web/src/OperationsDashboard.tsx` to expose a per-user viewer-link allowlist; `[MODIFY]` inert `mnmsw-k8s` API Deployment with private service URLs. Never route the full operator Homepage catalog into the public app.
-- `[NEW]` `mnmsw-k8s/apps/homepage-reviewers/` and `clusters/homelab/apps/reviewer-homepage.yaml` for the Tailscale-only, no-cluster-access copy; `[MODIFY]` the inert API Deployment with its configured URL.
+- `[MODIFY]` `app/dashboard_api.py` and `web/src/OperationsDashboard.tsx` to expose a per-user viewer-link allowlist, including the group-gated `https://homepage.lab.internal/` Homepage link; `[MODIFY]` inert `mnmsw-k8s` API Deployment with private service URLs. The API returns only the exact-host Homepage link, not its catalog.
+- `[MODIFY]` inert `mnmsw-k8s` API Deployment with `DASHBOARD_REVIEW_HOMEPAGE_URL=https://homepage.lab.internal/`; the API returns only the exact-host Homepage link after the group check, not its catalog.
 - `[MODIFY]` CSP/security headers only as required by a local-bundle and OIDC/WebGL source audit; no broad third-party origins.
 
 ### `mnmsw-k8s`

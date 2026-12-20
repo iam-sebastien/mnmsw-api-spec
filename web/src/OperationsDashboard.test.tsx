@@ -40,7 +40,7 @@ const overview = {
   reviewer_links: [
     { id: "argocd", label: "Argo CD", href: "https://argocd.lab.internal/applications" },
     { id: "jenkins", label: "Jenkins", href: "https://jenkins.lab.internal/" },
-    { id: "homepage", label: "Homepage", href: "https://reviewer-homepage.taila775f0.ts.net/" },
+    { id: "homepage", label: "Homepage", href: "https://homepage.lab.internal/" },
   ],
 };
 
@@ -79,9 +79,9 @@ describe("private operations dashboard", () => {
       "https://jenkins.lab.internal/",
     );
     const homepageLink = screen.getByRole("link", { name: /open homepage/i });
-    expect(homepageLink).toHaveAttribute("href", "https://reviewer-homepage.taila775f0.ts.net/");
+    expect(homepageLink).toHaveAttribute("href", "https://homepage.lab.internal/");
     expect(homepageLink).toHaveAttribute("target", "_blank");
-    expect(homepageLink).toHaveTextContent(/curated reviewer directory/i);
+    expect(homepageLink).toHaveTextContent(/platform directory/i);
     expect(fetch).toHaveBeenCalledWith("/api/ops/overview", expect.objectContaining({ cache: "no-store" }));
   });
 

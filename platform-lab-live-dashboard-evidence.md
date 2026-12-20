@@ -107,7 +107,7 @@ Date: 2026-12-20
 - The authenticated private API now returns only Argo CD, Jenkins, or Grafana links when the
   matching Keycloak viewer group is present and the user has no configured elevated group
   for that service. The API validates the exact HTTPS host for each ID; the client accepts
-  only known service IDs and HTTPS links. The operator Homepage catalog is not exposed.
+  only known service IDs and HTTPS links. The operator Homepage catalog is not included in the API response.
 - RED: the API test for a mismatched `.lab.internal` service host returned the configured
   wrong-host Argo CD link instead of `[]`. The frontend parser test also returned a mismatched
   same-domain link and inherited `toString` ID as a reviewer link.
@@ -139,40 +139,41 @@ The `mnmsw-k8s` manifest changes are reviewed through a separate pull request ag
 configuration, signed-image promotion, and the destination applications' live role
 enforcement remain account-owner/deployment prerequisites.
 
-## Follow-up: filtered reviewer Homepage copy
+## Follow-up: reviewer Homepage link
 
 Date: 2026-12-20
 
 ### TDD evidence
 
-- RED: the new Python API test expected a `homepage` reviewer link for
-  `platform-lab-ops-readonly`, but the response returned `reviewer_links: []`. The React
-  dashboard test could not find the `Open Homepage` link, and the parser test dropped the
-  new `homepage` service ID.
-- GREEN: the API now returns the Homepage link only for the required operations group and
-  only when `DASHBOARD_REVIEW_HOMEPAGE_URL` is an HTTPS origin on the exact
-  `reviewer-homepage.taila775f0.ts.net` host. The client recognizes the allowlisted
-  `homepage` ID and renders it as a new-tab card labeled as the curated reviewer directory.
+- RED: the API test expected the Homepage link at `https://homepage.lab.internal/` for
+  `platform-lab-ops-readonly`, but the response returned `reviewer_links: []` while the old
+  `reviewer-homepage.taila775f0.ts.net` host was still accepted. The React dashboard test
+  expected the `platform directory` label and failed on the old `Curated reviewer directory`
+  copy.
+- GREEN: the API now accepts only the exact `homepage.lab.internal` HTTPS host for
+  `DASHBOARD_REVIEW_HOMEPAGE_URL` and rejects the retired reviewer-copy host. The React
+  dashboard labels the card as the platform directory. The gitignored local mock preview was
+  updated to link to `https://homepage.lab.internal/`.
 
 ### Verification
 
 | Check | Result |
 |---|---|
-| `python3 -m coverage run --branch --source=app -m unittest discover -s tests -t .` | Passed on current `origin/main`: 80 tests. Total application coverage 88%; `dashboard_api.py` 88%, `live_sources.py` 87%, `main.py` 89%, `public_inventory.py` 100%. |
+| `python3 -m coverage run --branch --source=app -m unittest discover -s tests -t .` | Passed on current `origin/main`: 81 tests. Total application coverage 88%; `dashboard_api.py` 88%, `live_sources.py` 87%, `main.py` 89%, `public_inventory.py` 100%. |
 | `npm run test:coverage` | Passed: 46 files, 280 tests; statements 96.04%, branches 89.07%, functions 96.84%, lines 98.26%. |
 | `npm run build` / `npm run lint` | Passed, including `tsc --noEmit` and `oxlint --deny-warnings`; Vite retained the existing chunk-size advisory (~742 kB minified / 187 kB gzip Three.js chunk). |
-| `kubectl kustomize apps/homepage-reviewers/overlays/prod` | Passed. The rendered workload has no ServiceAccount, RBAC, secret reference, Kubernetes discovery config, or widgets; it sets `automountServiceAccountToken: false`, mounts only the three link config files, and is exposed only through the Tailscale Ingress. The image digest matches the operator Homepage's pinned digest. |
-| `kubectl kustomize clusters/homelab/apps` | Passed. Both the operator `homepage` Application and the manual-sync `reviewer-homepage` Application render; the operator component is unchanged. |
-| `kubectl kustomize apps/mnmsw-api-spec/overlays/dev/dashboard-api` | Passed. The inert API Deployment includes the reviewer Homepage URL alongside the three service URLs and retains its placeholder digest. |
+| `kubectl kustomize clusters/homelab/apps` | Passed. Only the operator `homepage` Application renders; the removed `reviewer-homepage` Application is absent. |
+| `kubectl kustomize apps/mnmsw-api-spec/overlays/dev/dashboard-api` | Passed. The inert API Deployment sets `DASHBOARD_REVIEW_HOMEPAGE_URL=https://homepage.lab.internal/` alongside the three service URLs and retains its placeholder digest. |
 | `git diff --check` | Passed in both worktrees. |
 
 ### Safety and remaining prerequisites
 
-The reviewer Homepage has only the three approved links and is reachable only over
-Tailscale; it is deliberately not behind Keycloak, so destination applications remain the
-authorization boundary for viewer access. No manifest was applied, no Argo Application was
-synced, and no Keycloak, Tailscale, or live role configuration was changed. Live sign-in
-and permission enforcement at each destination remain account-owner/deployment tasks, and
+The Homepage card points to the existing operator Homepage ingress at
+`https://homepage.lab.internal/`. That catalog includes destinations without login or with
+admin-capable actions, which is an explicit account-owner decision. No separate reviewer
+Homepage copy remains in the manifests. No manifest was applied, no Argo Application was
+synced, and no Keycloak, Tailscale, or live role configuration was changed. Live sign-in and
+permission enforcement at each destination remain account-owner/deployment tasks, and
 Jenkins/Grafana still lack Tailscale UI ingresses for access outside the LAN. The inert
 dashboard API and its RBAC/trust changes remain pending a signed image, Keycloak setup,
 review, and approved synchronization.

@@ -33,7 +33,7 @@ _REVIEWER_SERVICES = (
         "grafana-admins", "grafana-editors",
     }, "grafana.lab.internal"),
     ("homepage", "Homepage", "DASHBOARD_REVIEW_HOMEPAGE_URL", "platform-lab-ops-readonly", set(),
-     "reviewer-homepage.taila775f0.ts.net"),
+     "homepage.lab.internal"),
 )
 _SECURITY_HEADERS = [
     ("X-Content-Type-Options", "nosniff"),
