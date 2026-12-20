@@ -1,75 +1,107 @@
-import { ArchitectureExplorer } from "@/components/ArchitectureExplorer";
 import { StatusPanel } from "@/components/StatusPanel";
+import { LayerCarousel } from "@/components/home/LayerCarousel";
+import { PipelineWalk } from "@/components/home/PipelineWalk";
+import { PromotionFlow } from "@/components/home/PromotionFlow";
+import { ACCESS, PILLARS } from "@/content/home";
+import { JOURNAL_ENTRIES, formatEntryDate } from "@/content/journal";
+import { PLATFORM_PAGES } from "@/content/platform";
 import { HeroGradient } from "@/effects/HeroGradient";
 import type { usePublicStatus } from "@/hooks/usePublicStatus";
+import "@/styles/home.css";
 
 interface HomePageProps {
   status: ReturnType<typeof usePublicStatus>;
   reducedMotion: boolean;
 }
 
+const APP_REPO = "https://github.com/iam-sebastien/mnmsw-api-spec";
+const GITOPS_REPO = "https://github.com/iam-sebastien/mnmsw-k8s";
+
 export function HomePage({ status, reducedMotion }: HomePageProps) {
   return (
     <>
-      <section className="hero shell">
-        <HeroGradient reducedMotion={reducedMotion} />
-        <div className="hero-copy">
-          <p className="eyebrow">PLATFORM ENGINEERING / LIVE SIGNAL</p>
-          <h1>Build the platform.<br /><em>Show the signal.</em></h1>
-          <p className="hero-lede">
-            An engineering lab for Kubernetes, GitOps, secure delivery, and operations—grounded in what is running now.
+      <LayerCarousel reducedMotion={reducedMotion} />
+
+      <section className="home-signal shell" aria-labelledby="home-signal-title">
+        <div>
+          <h2 id="home-signal-title">Infrastructure is the portfolio.</h2>
+          <p>
+            Every page links to the files that make it true. The status here is fetched live, and it says so when the
+            source cannot be reached rather than showing a green light it has not earned.
           </p>
-          <div className="hero-actions">
-            <a className="button button-primary" href="/architecture">Explore the system <span>↗</span></a>
-            <a className="button button-quiet" href="/dashboard">Open private operations <span>↗</span></a>
-          </div>
         </div>
-        <aside className="hero-signal" aria-label="Live platform status">
-          <p className="eyebrow">A CURRENT READ, NOT A MOCKUP</p>
+        <div className="home-signal__status" aria-label="Live platform status">
           <StatusPanel status={status.status} checkedAt={status.checked_at} stale={status.stale} />
           {status.loading && <p className="subtle-note" role="status">Checking the live status source…</p>}
-        </aside>
-        <div className="hero-index" aria-hidden="true"><span>PL / 01</span><span>Systems in motion</span></div>
-      </section>
-
-      <section className="section shell architecture-public-section">
-        <ArchitectureExplorer />
-      </section>
-
-      <section className="section shell intro-section">
-        <div className="section-heading">
-          <p className="eyebrow">01 / THE LAB</p>
-          <h2>Infrastructure is the portfolio.</h2>
-        </div>
-        <p className="section-lede">
-          Every component has an operational story: how it is built, who can see it, where it runs, and what happens when a source goes quiet.
-        </p>
-      </section>
-
-      <section className="section section-rule shell">
-        <div className="editorial-grid">
-          <article><span className="entry-index">01</span><h3>Delivery with provenance</h3><p>Build once, scan the artifact, sign its digest, and promote through a separate GitOps boundary.</p></article>
-          <article><span className="entry-index">02</span><h3>Operations without write access</h3><p>The public app stays tokenless. A separate API reads only the resources required for the private dashboard.</p></article>
-          <article><span className="entry-index">03</span><h3>Evidence over assertion</h3><p>Current status comes from Kubernetes, Argo CD, and Prometheus—not a hard-coded green badge.</p></article>
         </div>
       </section>
 
-      <section className="section section-dark">
-        <div className="shell split-section">
-          <div>
-            <p className="eyebrow">02 / DELIVERY MODEL</p>
-            <h2>Build once.<br /><em>Promote the digest.</em></h2>
-            <p className="section-lede">CI produces the signed artifact contract. The platform repository owns deployment and promotion.</p>
-            <a className="text-link" href="/ci-cd">How delivery works ↗</a>
-            {" "}
-            <a className="text-link ml-6" href="/assets/ci-to-cd-boundary.svg">View the CI to CD boundary ↗</a>
+      <PipelineWalk reducedMotion={reducedMotion} />
+
+      <PromotionFlow />
+
+      <section className="home-pillars shell" aria-labelledby="home-pillars-title">
+        <h2 id="home-pillars-title">Four ways into the platform.</h2>
+        <ul>
+          {PLATFORM_PAGES.map((page) => (
+            <li key={page.path}>
+              <a href={page.path}>
+                <span className="home-pillars__label">{page.navLabel}</span>
+                <strong>{page.title}</strong>
+                <span className="home-pillars__line">{PILLARS[page.path]}</span>
+                <span className="home-pillars__go" aria-hidden="true">→</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="home-access" aria-labelledby="home-access-title">
+        <div className="shell">
+          <h2 id="home-access-title">Public and private, kept apart.</h2>
+          <div className="home-access__columns">
+            <div>
+              <h3>On this site</h3>
+              <ul>{ACCESS.public.map((line) => <li key={line}>{line}</li>)}</ul>
+            </div>
+            <div>
+              <h3>In the operations view</h3>
+              <ul>{ACCESS.private.map((line) => <li key={line}>{line}</li>)}</ul>
+              <a className="text-link" href="/dashboard">Open private operations →</a>
+              <p className="subtle-note">Needs the tailnet and a sign-in.</p>
+            </div>
           </div>
-          <ol className="delivery-list">
-            <li><span>01</span><div><strong>Validate</strong><small>Tests, source scan, dependency scan</small></div></li>
-            <li><span>02</span><div><strong>Package</strong><small>One immutable image digest</small></div></li>
-            <li><span>03</span><div><strong>Prove</strong><small>SBOM, signature, and scan evidence</small></div></li>
-            <li><span>04</span><div><strong>Promote</strong><small>Separate GitOps review and sync</small></div></li>
-          </ol>
+        </div>
+      </section>
+
+      <section className="home-journal shell" aria-labelledby="home-journal-title">
+        <div className="home-journal__head">
+          <h2 id="home-journal-title">From the engineering journal.</h2>
+          <a className="text-link" href="/journal">All entries →</a>
+        </div>
+        <ol>
+          {JOURNAL_ENTRIES.slice(0, 3).map((entry) => (
+            <li key={entry.slug}>
+              <a href={`/journal#${entry.slug}`}>
+                <time dateTime={entry.date}>{formatEntryDate(entry.date)}</time>
+                <strong>{entry.title}</strong>
+                <span>{entry.summary}</span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section className="home-cta" aria-labelledby="home-cta-title">
+        <HeroGradient reducedMotion={reducedMotion} className="home-cta__gradient" />
+        <div className="shell home-cta__inner">
+          <h2 id="home-cta-title">Every claim here links to its source.</h2>
+          <p>Two public repositories: the application with its pipeline, and the platform it runs on.</p>
+          <div className="hero-actions">
+            <a className="button button-primary" href={APP_REPO} rel="noreferrer">Application and pipeline <span aria-hidden="true">↗</span></a>
+            <a className="button button-quiet" href={GITOPS_REPO} rel="noreferrer">Platform, as GitOps <span aria-hidden="true">↗</span></a>
+            <a className="button button-quiet" href="/architecture">Architecture map <span aria-hidden="true">→</span></a>
+          </div>
         </div>
       </section>
     </>

@@ -55,3 +55,8 @@ const sources = import.meta.glob("./journal/*.md", { query: "?raw", import: "def
 export const JOURNAL_ENTRIES: JournalEntry[] = sortEntries(
   Object.entries(sources).map(([path, source]) => parseJournalEntry(slugFromPath(path), source)),
 );
+
+/** "2026-12-16" as "December 16, 2026", the same in every time zone. */
+export function formatEntryDate(date: string): string {
+  return new Date(`${date}T00:00:00Z`).toLocaleDateString("en", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
+}
