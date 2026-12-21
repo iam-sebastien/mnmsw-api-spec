@@ -45,8 +45,9 @@ Homepage card points to the operator Homepage ingress at `https://homepage.lab.i
 for `platform-lab-ops-readonly` users; its catalog includes destinations without login or
 with write/admin actions. The account owner must invite reviewers to the tailnet and assign
 `platform-lab-ops-readonly` plus any required service viewer groups; each destination still
-enforces its own access policy. The public `/hiring` view explains that click path and role
-assignment without publishing private hostnames or service links.
+enforces its own access policy. The public `/hiring` view explains that click path and role assignment, including the
+destination-to-Keycloak-group matrix, elevated roles that suppress service cards, and the
+Homepage and Jenkins boundaries, without publishing private hostnames or service links.
 
 Before enabling private access, an account owner must configure the Keycloak `platform-lab`
 public OIDC client with Authorization Code + PKCE (`S256`), disable direct access grants,
