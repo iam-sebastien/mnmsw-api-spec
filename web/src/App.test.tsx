@@ -54,6 +54,7 @@ describe("Platform Lab application routes", () => {
   it("routes every public page, and the older addresses, through the same live React shell", async () => {
     const cases = [
       ["/about", "A homelab run like production."],
+      ["/hiring", "The hiring view."],
       ["/explore", "Explore the homelab."],
       ["/architecture", "A platform you can trace."],
       ["/kubernetes", "A cluster built from parts you can name."],
@@ -94,9 +95,10 @@ describe("Platform Lab application routes", () => {
     openLabTopics();
     const links = within(navigation).getAllByRole("link").map((link) => link.getAttribute("href"));
     expect(links).toEqual(expect.arrayContaining([
-      "/work", "/explore", "/about", "/architecture", "/kubernetes", "/ci-cd", "/devsecops", "/observability", "/decisions", "/journal",
+      "/work", "/explore", "/about", "/hiring", "/architecture", "/kubernetes", "/ci-cd", "/devsecops", "/observability", "/decisions", "/journal",
     ]));
     const footer = screen.getByRole("navigation", { name: "Secondary navigation" });
+    expect(within(footer).getByRole("link", { name: "Hiring view" })).toHaveAttribute("href", "/hiring");
     expect(within(footer).getByRole("link", { name: "Operations (private)" })).toHaveAttribute("href", "/dashboard");
   });
 

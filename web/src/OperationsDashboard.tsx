@@ -115,7 +115,11 @@ export function OperationsDashboard() {
       <main className="private-gate shell">
         <p className="eyebrow">PRIVATE OPERATIONS</p>
         <h1>Inside the platform.</h1>
-        <p>This dashboard is available only on the Tailscale-only operations host.</p>
+        <p>
+          This dashboard is available only on the Tailscale-only operations host. Open the reviewer view from your
+          invited Tailnet address and sign in with Keycloak; no private operations data is shown on the public site.
+        </p>
+        <a className="text-link" href="/hiring">How reviewer access works <span aria-hidden="true">→</span></a>
         <a className="text-link" href="/">Return to the public portfolio ↗</a>
       </main>
     );

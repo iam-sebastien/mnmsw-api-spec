@@ -46,11 +46,16 @@
 .tour-grid article { padding-top: 18px; border-top: 1px solid var(--line); }
 .tour-grid h3 { display: flex; flex-direction: column; gap: 8px; margin: 0 0 18px; }
 .tour-minutes { font-size: 34px; letter-spacing: -.04em; line-height: 1; }
-.tour-reader { color: var(--gold); font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
+.tour-reader { color: var(--gold); font-family: var(--font-display); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
 .tour-grid ol { margin: 0; padding-left: 1.2em; color: var(--muted); font-size: 14px; }
 .tour-grid li { margin-bottom: 10px; padding-left: 4px; }
 .tour-grid a { color: #d8dcdb; text-decoration: underline; text-decoration-color: rgba(203, 181, 141, .45); text-underline-offset: 3px; transition: color .2s ease; }
 .tour-grid a:hover { color: var(--gold); }
+
+.about-hiring-callout { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--line); }
+.about-hiring-callout .eyebrow { margin-bottom: 8px; }
+.about-hiring-callout .section-lede { margin: 0; }
+.about-hiring-callout .button { flex: 0 0 auto; }
 
 @media (max-width: 900px) {
   .record-jump { justify-self: start; }
@@ -65,6 +70,7 @@
   .record-next li { grid-template-columns: 34px 1fr; gap: 12px; }
   .record-next li p { grid-column: 2; }
   .decision-fields > div { grid-template-columns: 1fr; gap: 4px; }
+  .about-hiring-callout { flex-direction: column; align-items: flex-start; gap: 14px; }
 
   /* The skills table becomes one block per skill. */
   .skills-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

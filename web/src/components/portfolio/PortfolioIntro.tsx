@@ -2,6 +2,7 @@ import { useState } from "react";
 import { LabIllustration } from "@/components/explore/LabIllustration";
 import { LayerCarousel } from "@/components/home/LayerCarousel";
 import { PORTFOLIO_PROFILE } from "@/content/profile";
+import { TextureButton } from "@/components/ui/texture-button";
 import "@/styles/portfolio-home.css";
 
 export function PortfolioIntro() {
@@ -15,7 +16,7 @@ export function PortfolioIntro() {
           Explore the decisions, results and source behind the lab.
         </p>
         <div className="portfolio-intro__actions">
-          <a className="button button-primary" href="#selected-work">View selected work <span aria-hidden="true">↓</span></a>
+          <TextureButton asChild><a href="#selected-work">View selected work <span aria-hidden="true">↓</span></a></TextureButton>
           <a className="button button-quiet" href="#contact">Discuss a role <span aria-hidden="true">→</span></a>
         </div>
         <dl className="portfolio-intro__facts">

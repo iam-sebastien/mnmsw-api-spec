@@ -1,5 +1,7 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode, type WheelEvent } from "react";
 import { GlassSurface } from "@/components/GlassSurface";
+import { AnimatedBackground } from "@/components/ui/animated-background";
+import { TextureButton } from "@/components/ui/texture-button";
 import { LAYERS } from "@/content/layers";
 import { PORTFOLIO_PROFILE } from "@/content/profile";
 import { webglAvailable } from "@/hooks/useMotion";
@@ -177,17 +179,18 @@ export function LayerCarousel({ reducedMotion, embedded = false }: { reducedMoti
       </div>
 
       <div className="orbit-hero__copy shell">
-        {!embedded && <div className="orbit-hero__intro">
-          <p className="eyebrow">Platform Engineering Lab</p>
-          <h1>{PORTFOLIO_PROFILE.name}<br /><em>{PORTFOLIO_PROFILE.role}.</em></h1>
+{!embedded && <div className="orbit-hero__intro">
+          <p className="hero-introduction">Built and operated in the open.</p>
+          <h1>{PORTFOLIO_PROFILE.name}<br /><span>{PORTFOLIO_PROFILE.role}.</span></h1>
           <p className="orbit-hero__lede">
-            I built and operate a seven-node Kubernetes homelab on Proxmox, with GitOps delivery and observability.
+            A seven-node Kubernetes homelab on Proxmox, with GitOps delivery and observability.
             Explore the decisions, results and source behind the platform.
           </p>
           <div className="orbit-hero__actions">
-            <a className="button button-primary" href="#selected-work">View selected work <span aria-hidden="true">↓</span></a>
-            <a className="button button-quiet" href="#contact">Discuss a role <span aria-hidden="true">→</span></a>
+            <TextureButton asChild><a href="#selected-work">View selected work <span aria-hidden="true">↓</span></a></TextureButton>
+            <a className="hero-overview-link" href="#contact">Discuss a role <span aria-hidden="true">→</span></a>
           </div>
+          <p className="orbit-hero__caption">Six connected layers. Turn the orbit to inspect them.</p>
         </div>}
 
         <div className="orbit-hero__detail">
@@ -202,7 +205,7 @@ export function LayerCarousel({ reducedMotion, embedded = false }: { reducedMoti
           </div>
 
           <GlassSurface className="orbit-preview">
-            <p className="orbit-preview__name">{layer.name}</p>
+            <p className="orbit-preview__name"><span className="orbit-preview__dot" aria-hidden="true" />{layer.name}</p>
             <dl>
               {layer.facts.map((fact) => (
                 <div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>
@@ -217,9 +220,11 @@ export function LayerCarousel({ reducedMotion, embedded = false }: { reducedMoti
           <span aria-hidden="true">←</span>
         </button>
         <div ref={index} className="orbit-nav__index" role="group" aria-label="Choose a layer">
+          <AnimatedBackground value={layer.id} reducedMotion={reducedMotion}>
           {LAYERS.map((item, index) => (
             <button
               key={item.id}
+              data-id={item.id}
               type="button"
               aria-current={index === selected ? "true" : undefined}
               onClick={() => choose(index)}
@@ -227,6 +232,7 @@ export function LayerCarousel({ reducedMotion, embedded = false }: { reducedMoti
               {item.name}
             </button>
           ))}
+          </AnimatedBackground>
         </div>
         <button type="button" className="orbit-nav__step" onClick={() => turn(1)} aria-label={`Next layer: ${next.name}`}>
           <span aria-hidden="true">→</span>

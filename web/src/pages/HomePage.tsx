@@ -5,6 +5,7 @@ import { PromotionFlow } from "@/components/home/PromotionFlow";
 import { ContactPanel, SelectedWork } from "@/components/portfolio/PortfolioSections";
 import { PlatformLayers, PortfolioIntro } from "@/components/portfolio/PortfolioIntro";
 import { ACCESS } from "@/content/home";
+import { TextureButton } from "@/components/ui/texture-button";
 import { JOURNAL_ENTRIES, formatEntryDate } from "@/content/journal";
 import { HeroGradient } from "@/effects/HeroGradient";
 import { useFlashlight } from "@/effects/useFlashlight";
@@ -96,7 +97,7 @@ export function HomePage({ status, reducedMotion }: HomePageProps) {
           <h2 id="home-cta-title">Every claim here links to its source.</h2>
           <p>Two public repositories: the application with its pipeline, and the platform it runs on.</p>
           <div className="hero-actions">
-            <a className="button button-primary" href={APP_REPO} rel="noreferrer">Application and pipeline <span aria-hidden="true">↗</span></a>
+            <TextureButton asChild><a href={APP_REPO} rel="noreferrer">Application and pipeline <span aria-hidden="true">↗</span></a></TextureButton>
             <a className="button button-quiet" href={GITOPS_REPO} rel="noreferrer">Platform, as GitOps <span aria-hidden="true">↗</span></a>
             <a className="button button-quiet" href="/architecture">Architecture map <span aria-hidden="true">→</span></a>
           </div>

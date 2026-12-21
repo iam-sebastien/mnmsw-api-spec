@@ -14,7 +14,7 @@
 .study-card :is(h2, h3) { margin: 0 0 12px; font-size: clamp(25px, 2.25vw, 34px); line-height: 1.12; letter-spacing: -.035em; }
 .study-card__summary { color: var(--muted); margin-bottom: 24px; }
 .study-card__metric { display: flex; flex-direction: column; gap: 2px; border-top: 1px solid var(--line); padding-top: 14px; margin-top: auto; width: 100%; }
-.study-card__metric strong { font-family: Georgia, "Times New Roman", serif; font-size: 27px; font-weight: 400; line-height: 1.15; color: var(--gold); }
+.study-card__metric strong { font-family: var(--font-display); font-size: 28px; font-weight: 520; font-variant-numeric: tabular-nums; line-height: 1.15; color: var(--gold); }
 .study-card__metric span { color: var(--muted); font-size: 12px; }
 .study-card__body > .text-link { margin-top: 18px; }
 .portfolio-explore { display: inline-block; margin-top: 26px; }

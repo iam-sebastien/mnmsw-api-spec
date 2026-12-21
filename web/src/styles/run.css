@@ -12,7 +12,7 @@
 .run-step h2 { margin: 0; font-size: 25px; letter-spacing: -.025em; }
 .run-step p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
 .run-step .run-time { display: flex; flex-direction: column; gap: 6px; color: var(--gold); font-family: var(--font-serif); font-size: 24px; line-height: 1; letter-spacing: -.02em; }
-.run-step .run-day { color: var(--muted); font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
+.run-step .run-day { color: var(--muted); font-family: var(--font-display); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
 .run-step .run-outcome { padding-left: 12px; border-left: 2px solid var(--gold); color: var(--ink); }
 .run-step.is-refused .run-outcome { border-left-color: #b9786a; }
 .run-step.is-refused .run-time { color: #c9907f; }

@@ -19,6 +19,11 @@ Notable changes to this project are documented here. This changelog follows
   The orbit is drawn with CSS on small or low-memory devices and without WebGL, and holds still with reduced motion.
 - Add a route through the lab for recruiters and hiring managers on `/about`: a thirty-second summary, a map from each
   skill to the page that explains it and the files that prove it, and tours for two, ten and thirty minutes.
+- Add `/hiring`, the manager and recruiter view: curated public resources, the two- and ten-minute tours, and the
+  invited reviewer path to the live operations view, role-scoped service cards and the Keycloak-gated Homepage card.
+  It also lists each destination's required Keycloak groups, the elevated roles that suppress a service card, and
+  the Homepage and Jenkins boundaries. It links only the same-origin reviewer route and publishes no internal
+  hostnames or service links.
 - Add the Decisions page (`/decisions`): eight decisions with what was chosen, what was turned down, why and what it
   costs, the smaller calls, where the lab stops, and what comes next, condensed from the GitOps repository's records.
 - Add five incident write-ups to the journal, tagged Incident: etcd on slow disks and the stop line, Argo CD pruning

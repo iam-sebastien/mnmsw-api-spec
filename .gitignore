@@ -9,3 +9,4 @@ web/dist/
 web/coverage/
 app/static/ui/
 /reviewer-portal-preview.mock.html
+/.taste-skill/
