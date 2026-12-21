@@ -8,6 +8,12 @@ Notable changes to this project are documented here. This changelog follows
 
 ### Added
 
+- Add a guided platform tour to `/architecture`: ten steps that build one isometric picture of the lab, from the
+  machine and the cluster through a request, a change built once and promoted by digest, the admission and secret
+  controls, who can sign in, the observability stack and the backups, to the whole platform and its limits. Each step
+  says in words what the picture shows, links the files that back it and the page that explains it. The step is kept
+  in the address (`?tour=`), the arrow keys move between steps, movement stays under five seconds and stops with
+  reduced motion, and phones get numbered markers with a written legend.
 - Add the About, Kubernetes, CI/CD & GitOps, DevSecOps, Observability and Engineering Journal pages to the site, with
   copy checked against the public repositories and the running cluster. Journal entries are Markdown files. The
   operations interface moves to `/dashboard`; `/ops`, `/security` and `/portfolio` remain as aliases.
