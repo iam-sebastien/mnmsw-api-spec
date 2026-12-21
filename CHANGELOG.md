@@ -70,6 +70,9 @@ Notable changes to this project are documented here. This changelog follows
   underlined now, not only lighter.
 - The liquid-metal logo, in the header and on `/about`, plays for under five seconds and then holds still until pointed
   at or focused, instead of moving for as long as the page is open.
+- On phones, running text is at least 16px. The base size there goes from 14px to 16px, and paragraphs, journal prose,
+  decision fields, tables and card descriptions that set 12–15px are raised to match. Labels, notes, captions and code
+  keep their sizes, and desktop is unchanged. Two 8px labels left over from the earlier pass are now 12px.
 - CI Test stage: npm now works in an in-memory `/tmp` (node_modules and its cache never reach a disk), and only
   the built bundle is copied back. On disk it pushed control-plane IO wait from about 18% to 46% (build #27).
   The node container's memory goes from 512Mi to 2Gi to hold it.
