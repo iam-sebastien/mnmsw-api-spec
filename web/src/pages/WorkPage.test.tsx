@@ -8,7 +8,8 @@ describe("portfolio case studies", () => {
     render(<WorkPage />);
     expect(screen.getByRole("heading", { level: 1, name: "Selected work." })).toBeInTheDocument();
     for (const study of CASE_STUDIES) {
-      expect(screen.getByRole("heading", { name: study.title })).toBeInTheDocument();
+      // One level below the page heading, so the outline has no gap.
+      expect(screen.getByRole("heading", { level: 2, name: study.title })).toBeInTheDocument();
     }
     expect(screen.getAllByRole("link", { name: /Read case study:/ }).map((link) => link.getAttribute("href")))
       .toEqual(CASE_STUDIES.map((study) => "/work/" + study.id));

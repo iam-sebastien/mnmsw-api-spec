@@ -23,7 +23,8 @@ export function JournalPage({ entries = JOURNAL_ENTRIES }: { entries?: JournalEn
         </div>
       </section>
 
-      <nav aria-label="Journal entries" className="mb-16 grid grid-cols-1 gap-3 md:grid-cols-3">
+      <h2 id="journal-entries" className="sr-only">Journal entries</h2>
+      <nav aria-labelledby="journal-entries" className="mb-16 grid grid-cols-1 gap-3 md:grid-cols-3">
         {entries.map((entry) => (
           <Card key={entry.slug} className="justify-between">
             <CardHeader>
@@ -41,7 +42,7 @@ export function JournalPage({ entries = JOURNAL_ENTRIES }: { entries?: JournalEn
       </nav>
 
       {entries.map((entry) => (
-        <article id={entry.slug} key={entry.slug} className="journal-entry scroll-mt-28 border-t border-border py-12">
+        <article id={entry.slug} key={entry.slug} className="journal-entry border-t border-border py-12">
           <header className="mb-6 max-w-3xl">
             <p className="eyebrow"><time dateTime={entry.date}>{formatEntryDate(entry.date)}</time></p>
             <h2 className="m-0 font-serif text-4xl leading-tight tracking-tight">{entry.title}</h2>

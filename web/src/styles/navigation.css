@@ -18,6 +18,8 @@
 }
 .nav-topics__panel a { display: block; padding: 9px 12px; color: var(--muted); }
 .nav-topics__panel a:hover, .nav-topics__panel a[aria-current] { background: var(--gold-soft); color: var(--ink); }
+/* 44px tall hit areas without a taller header: the negative margin gives the extra height back to the layout. */
+.site-header .nav-links > a:not(.nav-source), .nav-topics > summary { display: inline-flex; align-items: center; min-height: 44px; margin-block: -12px; }
 .site-header :is(a, summary):focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
 @media (max-width: 900px) {
   .site-header .nav-links { width: 100%; overflow: visible; flex-wrap: wrap; gap: 12px 20px; }

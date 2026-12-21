@@ -12,7 +12,7 @@ export function WorkPage() {
           <h1>Selected work.</h1>
           <p>Explore the platform, delivery and observability work I built in my homelab. Each case study includes the reasoning, results and links to the source.</p>
         </header>
-        <StudyCards />
+        <StudyCards headingLevel={2} />
       </div>
       <ContactPanel />
     </main>

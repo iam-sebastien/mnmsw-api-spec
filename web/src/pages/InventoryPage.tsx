@@ -109,7 +109,7 @@ export function InventoryPage({ status }: { status: Status }) {
         </dl>
       </section>
 
-      <section id="applications" className="scroll-mt-28" aria-label="Applications">
+      <section id="applications"  aria-label="Applications">
         {status.loading && !live && <p className="subtle-note" role="status">Reading the live list…</p>}
         {!status.loading && !live && (
           <div className="inventory-empty" role="status">
@@ -122,7 +122,7 @@ export function InventoryPage({ status }: { status: Status }) {
           </div>
         )}
         {live && groups(applications).map((group) => (
-          <div key={group.id} id={group.id} className="inventory-group scroll-mt-28">
+          <div key={group.id} id={group.id} className="inventory-group">
             <div className="inventory-group-head">
               <h2 id={`${group.id}-title`}>{group.title}</h2>
               <p>{group.applications.length} applications{group.body ? `. ${group.body}` : ""}</p>
@@ -132,7 +132,7 @@ export function InventoryPage({ status }: { status: Status }) {
         ))}
       </section>
 
-      <section id="reading" className="record-section scroll-mt-28" aria-labelledby="reading-title">
+      <section id="reading" className="record-section" aria-labelledby="reading-title">
         <h2 id="reading-title" className="record-heading">How to read it</h2>
         <dl className="record-pairs">
           {READING.map((item) => (
@@ -144,7 +144,7 @@ export function InventoryPage({ status }: { status: Status }) {
         </dl>
       </section>
 
-      <section id="limits" className="record-section scroll-mt-28" aria-labelledby="limits-title">
+      <section id="limits" className="record-section" aria-labelledby="limits-title">
         <h2 id="limits-title" className="record-heading">What it does not show</h2>
         <ul className="record-limits">
           {INVENTORY_LIMITS.map((limit) => (

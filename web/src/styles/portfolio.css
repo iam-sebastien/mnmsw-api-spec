@@ -1,6 +1,5 @@
 .portfolio-section, .portfolio-page { color: var(--ink); }
 .portfolio-section { padding-block: clamp(64px, 8vw, 110px); }
-#selected-work, #contact { scroll-margin-top: 76px; }
 .portfolio-heading { display: flex; justify-content: space-between; align-items: end; gap: 30px; margin-bottom: 34px; }
 .portfolio-heading h2, .portfolio-contact h2 { margin: 0; font-size: clamp(38px, 5vw, 66px); line-height: 1.03; letter-spacing: -.045em; }
 .portfolio-heading > p, .portfolio-contact__inner > div > p:not(.eyebrow) { max-width: 470px; margin: 0; color: var(--muted); }
@@ -8,11 +7,11 @@
 .study-card { display: flex; flex-direction: column; border: 1px solid var(--line); background: var(--bg-raised); transition: border-color .2s ease; }
 .study-card:hover, .study-card:focus-within { border-color: rgba(203,181,141,.55); }
 .study-card__art { position: relative; overflow: hidden; border-bottom: 1px solid var(--line); background: radial-gradient(ellipse at 55% 70%, #23343b, #10171e 75%); }
-.study-card__number { position: absolute; top: 13px; left: 16px; color: var(--gold); font-size: 10px; font-weight: 650; letter-spacing: .14em; }
+.study-card__number { position: absolute; top: 13px; left: 16px; color: var(--gold); font-size: 12px; font-weight: 650; letter-spacing: .14em; }
 .study-visual { display: block; width: 100%; height: auto; }
 .study-card__body { flex: 1; display: flex; flex-direction: column; align-items: flex-start; padding: clamp(20px, 2.2vw, 30px); }
 .study-card__body .eyebrow { margin-bottom: 10px; }
-.study-card h3 { margin: 0 0 12px; font-size: clamp(25px, 2.25vw, 34px); line-height: 1.12; letter-spacing: -.035em; }
+.study-card :is(h2, h3) { margin: 0 0 12px; font-size: clamp(25px, 2.25vw, 34px); line-height: 1.12; letter-spacing: -.035em; }
 .study-card__summary { color: var(--muted); margin-bottom: 24px; }
 .study-card__metric { display: flex; flex-direction: column; gap: 2px; border-top: 1px solid var(--line); padding-top: 14px; margin-top: auto; width: 100%; }
 .study-card__metric strong { font-family: Georgia, "Times New Roman", serif; font-size: 27px; font-weight: 400; line-height: 1.15; color: var(--gold); }

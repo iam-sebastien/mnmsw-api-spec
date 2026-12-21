@@ -12,7 +12,7 @@
 .admission-request .admission-verdict span { color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
 
 .admission-fields { display: grid; gap: 18px; margin: 0; }
-.admission-fields dt { margin-bottom: 8px; color: var(--muted); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; }
+.admission-fields dt { margin-bottom: 8px; color: var(--muted); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
 .admission-fields dd { display: flex; flex-direction: column; gap: 10px; margin: 0; }
 
 .admission-limits { grid-template-columns: repeat(2, minmax(0, 1fr)); }

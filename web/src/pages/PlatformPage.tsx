@@ -30,7 +30,7 @@ export function PlatformPage({ page, status }: PlatformPageProps) {
         {page.facts.map((fact) => (
           <li key={fact.label}>
             <GlassSurface className="fact-surface">
-              <span className="block text-[10px] uppercase tracking-[0.14em] text-muted-foreground">{fact.label}</span>
+              <span className="block text-xs uppercase tracking-[0.14em] text-muted-foreground">{fact.label}</span>
               <strong className="mt-3 block font-serif text-3xl font-normal tracking-tight">{fact.value}</strong>
             </GlassSurface>
           </li>

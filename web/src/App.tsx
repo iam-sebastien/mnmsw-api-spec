@@ -187,10 +187,13 @@ export function App() {
   if (privateView) {
     return (
       <div className="site-frame">
+        <a className="skip-link" href="#content">Skip to content</a>
         <SiteHeader activePath={path} reducedMotion={reducedMotion} privateView />
-        <Suspense fallback={<main className="private-gate shell" role="status">Loading private operations…</main>}>
-          <OperationsDashboard />
-        </Suspense>
+        <div id="content" className="site-content" tabIndex={-1}>
+          <Suspense fallback={<main className="private-gate shell" role="status">Loading private operations…</main>}>
+            <OperationsDashboard />
+          </Suspense>
+        </div>
         <SiteFooter note="Read-only operations view" />
       </div>
     );
@@ -198,8 +201,11 @@ export function App() {
 
   return (
     <div className="site-frame">
+      <a className="skip-link" href="#content">Skip to content</a>
       <SiteHeader activePath={path} reducedMotion={reducedMotion} />
-      <PublicPage path={path} status={status} reducedMotion={reducedMotion} />
+      <div id="content" className="site-content" tabIndex={-1}>
+        <PublicPage path={path} status={status} reducedMotion={reducedMotion} />
+      </div>
       <SiteFooter note="Built, secured, and observed in a homelab." />
     </div>
   );

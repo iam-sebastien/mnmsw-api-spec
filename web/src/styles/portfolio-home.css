@@ -40,7 +40,6 @@
 @media (max-width: 850px) {
   .portfolio-intro { grid-template-columns: 1fr; }
   .portfolio-intro__figure { max-width: 640px; }
-  #selected-work, #contact { scroll-margin-top: 120px; }
 }
 @media (max-width: 480px) {
   .portfolio-intro { gap: 24px; padding-top: 30px; }

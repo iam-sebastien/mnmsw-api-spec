@@ -3,15 +3,17 @@ import { PORTFOLIO_PROFILE } from "@/content/profile";
 import { StudyVisual } from "./StudyVisual";
 import "@/styles/portfolio.css";
 
-export function StudyCards() {
+/** Card titles sit one level below the section heading: h3 under the home page's h2, h2 on /work. */
+export function StudyCards({ headingLevel = 3 }: { headingLevel?: 2 | 3 }) {
   return (
     <div className="study-grid">
-      {CASE_STUDIES.map((study, index) => <StudyCard key={study.id} study={study} index={index} />)}
+      {CASE_STUDIES.map((study, index) => <StudyCard key={study.id} study={study} index={index} headingLevel={headingLevel} />)}
     </div>
   );
 }
 
-function StudyCard({ study, index }: { study: CaseStudy; index: number }) {
+function StudyCard({ study, index, headingLevel }: { study: CaseStudy; index: number; headingLevel: 2 | 3 }) {
+  const Title = headingLevel === 2 ? "h2" : "h3";
   return (
     <article className="study-card">
       <div className="study-card__art">
@@ -20,7 +22,7 @@ function StudyCard({ study, index }: { study: CaseStudy; index: number }) {
       </div>
       <div className="study-card__body">
         <p className="eyebrow">{study.category}</p>
-        <h3>{study.title}</h3>
+        <Title>{study.title}</Title>
         <p className="study-card__summary">{study.summary}</p>
         <div className="study-card__metric"><strong>{study.metric}</strong><span>{study.metricLabel}</span></div>
         <a className="text-link" href={"/work/" + study.id} aria-label={"Read case study: " + study.title}>Read case study <span aria-hidden="true">→</span></a>

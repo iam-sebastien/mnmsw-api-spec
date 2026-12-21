@@ -100,6 +100,22 @@ describe("Platform Lab application routes", () => {
     expect(within(footer).getByRole("link", { name: "Operations (private)" })).toHaveAttribute("href", "/dashboard");
   });
 
+  it("lets keyboard users skip the navigation, on public pages and on the private dashboard", () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false }));
+    for (const path of ["/", "/kubernetes", "/dashboard"]) {
+      window.history.replaceState({}, "", path);
+      const { container, unmount } = render(<App />);
+      const first = container.querySelector("a[href], button, summary");
+      expect(first, path).toHaveTextContent("Skip to content");
+      expect(first, path).toHaveAttribute("href", "#content");
+      const target = container.querySelector("#content");
+      expect(target, path).toHaveAttribute("tabindex", "-1");
+      expect(target?.compareDocumentPosition(container.querySelector(".site-header")!), path)
+        .toBe(Node.DOCUMENT_POSITION_PRECEDING);
+      unmount();
+    }
+  });
+
   it("marks the current page, also when it is reached through an older address", () => {
     window.history.replaceState({}, "", "/security");
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false }));
