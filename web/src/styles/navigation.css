@@ -51,3 +51,6 @@
 }
 .nav-topics__panel a:hover, .nav-topics__panel a[aria-current] { background: var(--gold-soft); color: var(--ink); }
 .nav-topics__panel a[aria-current="page"] { color: var(--gold); }
+/* The current page is marked by more than colour (WCAG 1.4.1). */
+.site-header .nav-links > a[aria-current], .nav-topics[data-active] > summary, .nav-topics__panel a[aria-current] { text-decoration: underline; text-decoration-color: var(--gold); text-decoration-thickness: 1px; text-underline-offset: 6px; }
+.site-header :is(a, summary):focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }

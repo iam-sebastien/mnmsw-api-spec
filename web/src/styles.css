@@ -314,6 +314,9 @@ h1 em, h2 em { color: var(--gold); font-style: normal; }
 .journal-prose p, .journal-prose ul, .journal-prose ol { margin: 0 0 1.1em; color: #c0c6c6; }
 .journal-prose strong { color: var(--ink); font-weight: 600; }
 .journal-prose code { color: var(--gold); font-size: .9em; }
+/* Links inside running text need a cue besides colour (WCAG 1.4.1): gold is about 1.2:1 against the text around it. */
+.journal-prose a, main p a:not([class]), main p > .text-link { text-decoration: underline; text-decoration-color: rgba(203,181,141,.55); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+:is(.journal-prose a, main p a:not([class]), main p > .text-link):hover { text-decoration-color: currentColor; }
 .journal-prose li { margin-bottom: .35em; }
 @media (max-width: 900px) {
   .about-mark { justify-self: start; width: min(100%, 240px); }

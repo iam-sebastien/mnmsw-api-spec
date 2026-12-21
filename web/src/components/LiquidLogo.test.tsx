@@ -38,6 +38,8 @@ describe("BrandMark", () => {
     expect(screen.getByTestId("liquid-canvas")).toBeInTheDocument();
     // Texture resolution follows the rendered size, within bounds.
     expect(state.props).toMatchObject({ size: 200, textureSize: 260, animate: true });
+    // It plays for under five seconds on its own (WCAG 2.2.2), then holds still until pointed at or focused.
+    expect(state.props.playForMs).toBeLessThan(5000);
   });
 
   it("draws a still frame with reduced motion", () => {
