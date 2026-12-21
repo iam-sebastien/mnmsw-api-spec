@@ -30,10 +30,10 @@ export function PipelineRunPage() {
         </dl>
       </section>
 
-      <section id="timeline" className="scroll-mt-28" aria-label="Timeline">
+      <section id="timeline"  aria-label="Timeline">
         <ol className="run-timeline">
           {RUN_STEPS.map((step) => (
-            <li id={step.id} key={step.id} className={`run-step scroll-mt-28${step.refused ? " is-refused" : ""}`}>
+            <li id={step.id} key={step.id} className={`run-step${step.refused ? " is-refused" : ""}`}>
               <p className="run-time">
                 {step.day && <span className="run-day">{step.day}</span>}
                 {step.at ? <time dateTime={step.at}>{step.time}</time> : <span>{step.time}</span>}
@@ -49,7 +49,7 @@ export function PipelineRunPage() {
         </ol>
       </section>
 
-      <section id="one-line" className="record-section scroll-mt-28" aria-labelledby="one-line-title">
+      <section id="one-line" className="record-section" aria-labelledby="one-line-title">
         <h2 id="one-line-title" className="record-heading">The whole deploy is one line</h2>
         <p className="section-lede">
           Each promotion changes one digest in one environment's overlay, and Argo CD does the rest. A rollback is the
@@ -69,7 +69,7 @@ export function PipelineRunPage() {
         ))}
       </section>
 
-      <section id="timing" className="record-section scroll-mt-28" aria-labelledby="timing-title">
+      <section id="timing" className="record-section" aria-labelledby="timing-title">
         <h2 id="timing-title" className="record-heading">How long each part took</h2>
         <dl className="record-pairs">
           {RUN_TIMING.map((item) => (
@@ -81,14 +81,14 @@ export function PipelineRunPage() {
         </dl>
       </section>
 
-      <section id="production" className="record-section scroll-mt-28" aria-labelledby="production-title">
+      <section id="production" className="record-section" aria-labelledby="production-title">
         <h2 id="production-title" className="record-heading">Not yet: production</h2>
         <p className="section-lede run-production">{PRODUCTION_PATH.body}</p>
         <EvidenceLinks items={PRODUCTION_PATH.evidence} />
         <a className="text-link mt-3 inline-block" href={PRODUCTION_PATH.follow.href}>{PRODUCTION_PATH.follow.label} →</a>
       </section>
 
-      <section id="since" className="record-section scroll-mt-28" aria-labelledby="since-title">
+      <section id="since" className="record-section" aria-labelledby="since-title">
         <h2 id="since-title" className="record-heading">What changed since</h2>
         <ul className="record-limits run-changes">
           {RUN_CHANGES.map((change) => (

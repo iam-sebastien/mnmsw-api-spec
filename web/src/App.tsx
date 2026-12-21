@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect, useRef } from "react";
 import { usePublicStatus } from "./hooks/usePublicStatus";
 import { useReducedMotion } from "./hooks/useMotion";
 import { useScrollToHash } from "./hooks/useScrollToHash";
@@ -14,9 +14,13 @@ import { RestoreDrillPage } from "./pages/RestoreDrillPage";
 import { AboutPage } from "./pages/AboutPage";
 import { DecisionsPage } from "./pages/DecisionsPage";
 import { EditorialPage } from "./pages/EditorialPage";
+import { ExplorePage } from "./pages/ExplorePage";
 import { HomePage } from "./pages/HomePage";
 import { PipelineRunPage } from "./pages/PipelineRunPage";
 import { PlatformPage } from "./pages/PlatformPage";
+import { CaseStudyPage, WorkPage } from "./pages/WorkPage";
+import { CASE_STUDIES } from "./content/caseStudies";
+import "./styles/navigation.css";
 
 const OperationsDashboard = lazy(() => import("./OperationsDashboard").then((module) => ({
   default: module.OperationsDashboard,
@@ -25,6 +29,8 @@ const OperationsDashboard = lazy(() => import("./OperationsDashboard").then((mod
 const JournalPage = lazy(() => import("./pages/JournalPage").then((module) => ({ default: module.JournalPage })));
 
 export const NAVIGATION = [
+  ["/work", "Work"],
+  ["/explore", "Explore"],
   ["/about", "About"],
   ["/architecture", "Architecture"],
   ["/kubernetes", "Kubernetes"],
@@ -56,6 +62,48 @@ function navCurrent(activePath: string, href: string): "page" | "true" | undefin
   return activePath.startsWith(`${href}/`) ? "true" : undefined;
 }
 
+function LabTopics({ activePath }: { activePath: string }) {
+  const menu = useRef<HTMLDetailsElement>(null);
+  const summary = useRef<HTMLElement>(null);
+  const topics = NAVIGATION.slice(3);
+
+  useEffect(() => {
+    const closeOutside = (event: PointerEvent) => {
+      if (menu.current && !menu.current.contains(event.target as Node)) menu.current.open = false;
+    };
+    const closeOnFocusOutside = (event: FocusEvent) => {
+      if (menu.current && !menu.current.contains(event.target as Node)) menu.current.open = false;
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && menu.current?.open && menu.current.contains(document.activeElement)) {
+        event.preventDefault();
+        menu.current.open = false;
+        summary.current?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("focusin", closeOnFocusOutside);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("focusin", closeOnFocusOutside);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, []);
+
+  return (
+    <details ref={menu} className="nav-topics"
+      data-active={topics.some(([href]) => Boolean(navCurrent(activePath, href))) || undefined}>
+      <summary ref={summary}>Lab topics</summary>
+      <div className="nav-topics__panel">
+        {topics.map(([href, label]) => (
+          <a key={href} href={href} aria-current={navCurrent(activePath, href)}>{label}</a>
+        ))}
+      </div>
+    </details>
+  );
+}
+
 function SiteHeader({ activePath, reducedMotion, privateView = false }: {
   activePath: string;
   reducedMotion: boolean;
@@ -72,9 +120,11 @@ function SiteHeader({ activePath, reducedMotion, privateView = false }: {
             <a href="/">Public portfolio</a>
           ) : (
             <>
-              {NAVIGATION.map(([href, label]) => (
+              {NAVIGATION.slice(0, 3).map(([href, label]) => (
                 <a key={href} href={href} aria-current={navCurrent(activePath, href)}>{label}</a>
               ))}
+              <LabTopics activePath={activePath} />
+              <a href={activePath === "/" ? "#contact" : "/#contact"}>Contact</a>
               <a className="nav-source" href="https://github.com/iam-sebastien/mnmsw-api-spec" rel="noreferrer">Source <span aria-hidden="true">↗</span></a>
             </>
           )}
@@ -105,6 +155,10 @@ function PublicPage({ path, status, reducedMotion }: {
   reducedMotion: boolean;
 }) {
   if (path === "/") return <HomePage status={status} reducedMotion={reducedMotion} />;
+  if (path === "/work") return <WorkPage />;
+  const study = CASE_STUDIES.find((item) => path === "/work/" + item.id);
+  if (study) return <CaseStudyPage study={study} />;
+  if (path === "/explore") return <ExplorePage />;
   if (path === "/about") return <AboutPage reducedMotion={reducedMotion} />;
   if (path === "/decisions") return <DecisionsPage />;
   if (path === RUN_PATH) return <PipelineRunPage />;
@@ -133,10 +187,13 @@ export function App() {
   if (privateView) {
     return (
       <div className="site-frame">
+        <a className="skip-link" href="#content">Skip to content</a>
         <SiteHeader activePath={path} reducedMotion={reducedMotion} privateView />
-        <Suspense fallback={<main className="private-gate shell" role="status">Loading private operations…</main>}>
-          <OperationsDashboard />
-        </Suspense>
+        <div id="content" className="site-content" tabIndex={-1}>
+          <Suspense fallback={<main className="private-gate shell" role="status">Loading private operations…</main>}>
+            <OperationsDashboard />
+          </Suspense>
+        </div>
         <SiteFooter note="Read-only operations view" />
       </div>
     );
@@ -144,8 +201,11 @@ export function App() {
 
   return (
     <div className="site-frame">
+      <a className="skip-link" href="#content">Skip to content</a>
       <SiteHeader activePath={path} reducedMotion={reducedMotion} />
-      <PublicPage path={path} status={status} reducedMotion={reducedMotion} />
+      <div id="content" className="site-content" tabIndex={-1}>
+        <PublicPage path={path} status={status} reducedMotion={reducedMotion} />
+      </div>
       <SiteFooter note="Built, secured, and observed in a homelab." />
     </div>
   );

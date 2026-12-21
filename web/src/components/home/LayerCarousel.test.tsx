@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/hooks/useMotion", () => ({ useReducedMotion: () => false, webglAvailable: () => false }));
 
 import { LAYERS } from "@/content/layers";
+import { PORTFOLIO_PROFILE } from "@/content/profile";
 import { LayerCarousel } from "./LayerCarousel";
 
 const index = () => document.querySelector(".orbit-layer__index")?.textContent;
@@ -17,7 +18,7 @@ describe("layer carousel", () => {
   it("starts on the foundation layer with its links, facts and the index", () => {
     setup();
 
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Build the platform.Show the signal.");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(`${PORTFOLIO_PROFILE.name}${PORTFOLIO_PROFILE.role}.`);
     expect(index()).toBe("Layer 01 / 06");
     expect(screen.getByRole("heading", { level: 2, name: LAYERS[0].title })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Inside the cluster/ })).toHaveAttribute("href", "/kubernetes");

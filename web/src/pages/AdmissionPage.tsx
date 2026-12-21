@@ -40,13 +40,13 @@ export function AdmissionPage() {
         </dl>
       </section>
 
-      <section id="requests" className="scroll-mt-28" aria-label="Requests">
+      <section id="requests"  aria-label="Requests">
         <ol className="admission-list">
           {ADMISSION_REQUESTS.map((request) => (
             <li
               id={request.id}
               key={request.id}
-              className={`admission-request scroll-mt-28${request.verdict === "Refused" ? " is-refused" : ""}`}
+              className={`admission-request${request.verdict === "Refused" ? " is-refused" : ""}`}
             >
               <p className="admission-verdict">
                 <strong>{request.verdict}</strong>
@@ -78,7 +78,7 @@ export function AdmissionPage() {
         </ol>
       </section>
 
-      <section id="layers" className="record-section scroll-mt-28" aria-labelledby="layers-title">
+      <section id="layers" className="record-section" aria-labelledby="layers-title">
         <h2 id="layers-title" className="record-heading">Who checks what</h2>
         <p className="section-lede">
           Every check on the application namespaces. Only three refuse; the rest warn and leave a record, on purpose.
@@ -100,7 +100,7 @@ export function AdmissionPage() {
         </table>
       </section>
 
-      <section id="limits" className="record-section scroll-mt-28" aria-labelledby="limits-title">
+      <section id="limits" className="record-section" aria-labelledby="limits-title">
         <h2 id="limits-title" className="record-heading">What this does not prove</h2>
         <ul className="record-limits admission-limits">
           {ADMISSION_LIMITS.map((limit) => (

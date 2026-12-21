@@ -2,7 +2,7 @@
 
 .run-facts { width: 100%; max-width: 340px; justify-self: end; margin: 0; border-top: 1px solid var(--line); }
 .run-facts > div { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 16px; align-items: baseline; padding: 12px 0; border-bottom: 1px solid var(--line); }
-.run-facts dt { color: var(--muted); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; }
+.run-facts dt { color: var(--muted); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
 .run-facts dd { margin: 0; color: var(--ink); font-family: var(--font-serif); font-size: 18px; line-height: 1.3; overflow-wrap: anywhere; }
 .run-facts a { color: var(--gold); transition: color .2s ease; }
 .run-facts a:hover { color: var(--ink); }
@@ -12,7 +12,7 @@
 .run-step h2 { margin: 0; font-size: 25px; letter-spacing: -.025em; }
 .run-step p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
 .run-step .run-time { display: flex; flex-direction: column; gap: 6px; color: var(--gold); font-family: var(--font-serif); font-size: 24px; line-height: 1; letter-spacing: -.02em; }
-.run-step .run-day { color: var(--muted); font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; }
+.run-step .run-day { color: var(--muted); font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
 .run-step .run-outcome { padding-left: 12px; border-left: 2px solid var(--gold); color: var(--ink); }
 .run-step.is-refused .run-outcome { border-left-color: #b9786a; }
 .run-step.is-refused .run-time { color: #c9907f; }

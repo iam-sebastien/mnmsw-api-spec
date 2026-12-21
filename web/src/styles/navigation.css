@@ -1,0 +1,31 @@
+.site-header .nav-links { gap: clamp(14px, 2vw, 28px); }
+.site-header .brand-name { display: inline; }
+.nav-topics { position: relative; }
+.nav-topics > summary { display: flex; align-items: center; gap: 7px; cursor: pointer; list-style: none; white-space: nowrap; }
+.nav-topics > summary::-webkit-details-marker { display: none; }
+.nav-topics > summary::after { content: ""; width: 6px; height: 6px; border-right: 1px solid currentColor; border-bottom: 1px solid currentColor; transform: translateY(-2px) rotate(45deg); }
+.nav-topics[open] > summary::after { transform: translateY(2px) rotate(225deg); }
+.nav-topics[data-active] > summary, .nav-topics > summary:hover { color: var(--ink); }
+.nav-topics__panel {
+  position: absolute;
+  top: calc(100% + 15px);
+  right: 0;
+  min-width: 190px;
+  padding: 6px;
+  border: 1px solid #39454c;
+  background: #11191f;
+  box-shadow: 0 12px 32px rgba(0,0,0,.28);
+}
+.nav-topics__panel a { display: block; padding: 9px 12px; color: var(--muted); }
+.nav-topics__panel a:hover, .nav-topics__panel a[aria-current] { background: var(--gold-soft); color: var(--ink); }
+/* 44px tall hit areas without a taller header: the negative margin gives the extra height back to the layout. */
+.site-header .nav-links > a:not(.nav-source), .nav-topics > summary { display: inline-flex; align-items: center; min-height: 44px; margin-block: -12px; }
+.site-header :is(a, summary):focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+@media (max-width: 900px) {
+  .site-header .nav-links { width: 100%; overflow: visible; flex-wrap: wrap; gap: 12px 20px; }
+  .site-header .nav { gap: 10px; }
+}
+@media (max-width: 480px) {
+  .site-header .nav-links { gap: 10px 14px; font-size: 12px; }
+  .site-header .nav-source { display: none; }
+}

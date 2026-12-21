@@ -13,7 +13,7 @@
 .drill-manifests { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
 .drill-manifests figure { margin: 0; }
 .drill-manifests .record-code { white-space: pre; overflow-x: auto; overflow-wrap: normal; }
-.drill-manifests figcaption { margin-bottom: 8px; color: var(--muted); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; }
+.drill-manifests figcaption { margin-bottom: 8px; color: var(--muted); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
 
 @media (max-width: 900px) {
   .drill-steps li { grid-template-columns: 120px minmax(0, 1fr); }

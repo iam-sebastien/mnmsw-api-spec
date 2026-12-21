@@ -1,6 +1,7 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode, type WheelEvent } from "react";
 import { GlassSurface } from "@/components/GlassSurface";
 import { LAYERS } from "@/content/layers";
+import { PORTFOLIO_PROFILE } from "@/content/profile";
 import { webglAvailable } from "@/hooks/useMotion";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { LAYER_LOOKS } from "./layerLooks";
@@ -44,7 +45,7 @@ const pad = (value: number) => String(value).padStart(2, "0");
  * swipe, and a sideways trackpad scroll all turn it. The bodies are a WebGL scene where the device can afford one and
  * CSS everywhere else; with reduced motion the orbit changes without travelling.
  */
-export function LayerCarousel({ reducedMotion }: { reducedMotion: boolean }) {
+export function LayerCarousel({ reducedMotion, embedded = false }: { reducedMotion: boolean; embedded?: boolean }) {
   const [position, setPosition] = useState(0);
   const [drag, setDrag] = useState(0);
   const [sceneReady, setSceneReady] = useState(false);
@@ -176,13 +177,18 @@ export function LayerCarousel({ reducedMotion }: { reducedMotion: boolean }) {
       </div>
 
       <div className="orbit-hero__copy shell">
-        <div className="orbit-hero__intro">
-          <h1>Build the platform.<br /><em>Show the signal.</em></h1>
+        {!embedded && <div className="orbit-hero__intro">
+          <p className="eyebrow">Platform Engineering Lab</p>
+          <h1>{PORTFOLIO_PROFILE.name}<br /><em>{PORTFOLIO_PROFILE.role}.</em></h1>
           <p className="orbit-hero__lede">
-            A Kubernetes platform and the delivery pipeline around it, run in a homelab and built to be inspected. Turn
-            the orbit to look at each layer.
+            I built and operate a seven-node Kubernetes homelab on Proxmox, with GitOps delivery and observability.
+            Explore the decisions, results and source behind the platform.
           </p>
-        </div>
+          <div className="orbit-hero__actions">
+            <a className="button button-primary" href="#selected-work">View selected work <span aria-hidden="true">↓</span></a>
+            <a className="button button-quiet" href="#contact">Discuss a role <span aria-hidden="true">→</span></a>
+          </div>
+        </div>}
 
         <div className="orbit-hero__detail">
           <div key={layer.id} className="orbit-layer" aria-roledescription="slide" aria-label={`${selected + 1} of ${COUNT}`}>

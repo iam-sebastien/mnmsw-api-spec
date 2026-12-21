@@ -54,7 +54,7 @@ class AppTest(unittest.TestCase):
         self.assertEqual(status, "200 OK")
         self.assertIn("text/html", headers["Content-Type"])
         self.assertIn("<div id=\"root\"></div>", body)
-        self.assertIn("Platform Engineering Lab", body)
+        self.assertIn("<title>Sebastien | Platform Engineer</title>", body)
 
     def test_version_api_keeps_the_machine_contract(self):
         with mock.patch.dict(os.environ, {"APP_VERSION": "1.2.3"}):
@@ -96,7 +96,7 @@ class AppTest(unittest.TestCase):
             self.assertEqual(call(path)[0], "404 Not Found", path)
 
     def test_public_and_private_routes_use_the_react_application_shell(self):
-        for path in ("/portfolio", "/about", "/architecture", "/kubernetes", "/ci-cd", "/ci-cd/run", "/devsecops",
+        for path in ("/portfolio", "/work", "/work/platform", "/work/delivery", "/work/observability", "/explore", "/about", "/architecture", "/kubernetes", "/ci-cd", "/ci-cd/run", "/devsecops",
                      "/devsecops/admission", "/kubernetes/inventory", "/kubernetes/restore-drill", "/security",
                      "/observability", "/decisions", "/journal", "/projects", "/docs", "/dashboard", "/ops"):
             status, headers, body = call(path)
