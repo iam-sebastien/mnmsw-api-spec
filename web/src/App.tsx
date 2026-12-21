@@ -16,6 +16,7 @@ import { DecisionsPage } from "./pages/DecisionsPage";
 import { EditorialPage } from "./pages/EditorialPage";
 import { ExplorePage } from "./pages/ExplorePage";
 import { HomePage } from "./pages/HomePage";
+import { HiringPage } from "./pages/HiringPage";
 import { PipelineRunPage } from "./pages/PipelineRunPage";
 import { PlatformPage } from "./pages/PlatformPage";
 import { CaseStudyPage, WorkPage } from "./pages/WorkPage";
@@ -49,6 +50,7 @@ function SiteFooter({ note }: { note: string }) {
       <nav className="footer-links" aria-label="Secondary navigation">
         <a href="/projects">Projects</a>
         <a href="/docs">References</a>
+        <a href="/hiring">Hiring view</a>
         <a href="/dashboard">Operations (private)</a>
         <a href="https://github.com/iam-sebastien/mnmsw-api-spec" rel="noreferrer">Source</a>
       </nav>
@@ -68,6 +70,7 @@ function PublicPage({ path, status, reducedMotion }: {
   if (study) return <CaseStudyPage study={study} />;
   if (path === "/explore") return <ExplorePage />;
   if (path === "/about") return <AboutPage reducedMotion={reducedMotion} />;
+  if (path === "/hiring") return <HiringPage />;
   if (path === "/decisions") return <DecisionsPage />;
   if (path === RUN_PATH) return <PipelineRunPage />;
   if (path === ADMISSION_PATH) return <AdmissionPage />;

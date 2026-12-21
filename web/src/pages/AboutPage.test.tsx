@@ -47,6 +47,7 @@ describe("AboutPage", () => {
     render(<AboutPage reducedMotion />);
 
     expect(screen.getByRole("link", { name: "Decisions, and where the lab stops" })).toHaveAttribute("href", "/decisions");
+    expect(screen.getByRole("link", { name: /open the hiring view/i })).toHaveAttribute("href", "/hiring");
     expect(screen.getByText("Built and operated by the GitHub user iam-sebastien.")).toBeInTheDocument();
   });
 });

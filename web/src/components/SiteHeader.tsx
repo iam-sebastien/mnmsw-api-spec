@@ -7,6 +7,7 @@ export const NAVIGATION = [
   ["/work", "Work"],
   ["/explore", "Explore"],
   ["/about", "About"],
+  ["/hiring", "Hiring view"],
   ["/architecture", "Architecture"],
   ["/kubernetes", "Kubernetes"],
   ["/ci-cd", "CI/CD & GitOps"],
@@ -16,7 +17,8 @@ export const NAVIGATION = [
   ["/journal", "Journal"],
 ] as const;
 
-const STATIC_LOGO_ROUTES = new Set(["/", "/architecture", "/about", "/dashboard"]);
+const PRIMARY_NAVIGATION_LENGTH = 4;
+const STATIC_LOGO_ROUTES = new Set(["/", "/architecture", "/about", "/hiring", "/dashboard"]);
 
 /** The page itself is "page"; a page under it, such as /ci-cd/run under /ci-cd, marks its parent as "true". */
 function navCurrent(path: string, href: string): "page" | "true" | undefined {
@@ -26,7 +28,7 @@ function navCurrent(path: string, href: string): "page" | "true" | undefined {
 function LabTopics({ activePath }: { activePath: string }) {
   const menu = useRef<HTMLDetailsElement>(null);
   const summary = useRef<HTMLElement>(null);
-  const topics = NAVIGATION.slice(3);
+  const topics = NAVIGATION.slice(PRIMARY_NAVIGATION_LENGTH);
 
   useEffect(() => {
     const closeOutside = (event: PointerEvent) => {
@@ -129,7 +131,7 @@ export function SiteHeader({ activePath, reducedMotion, privateView = false }: {
           ) : (
             <>
               <AnimatedBackground enableHover reducedMotion={reducedMotion} value={selected}>
-                {NAVIGATION.slice(0, 3).map(([href, label]) => (
+                {NAVIGATION.slice(0, PRIMARY_NAVIGATION_LENGTH).map(([href, label]) => (
                   <a key={href} data-id={href} href={href} aria-current={navCurrent(activePath, href)}>{label}</a>
                 ))}
               </AnimatedBackground>

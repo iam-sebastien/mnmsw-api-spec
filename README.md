@@ -23,7 +23,7 @@ read-only collection for the private operations dashboard.
 | Endpoint | Purpose |
 |---|---|
 | `/` | Public Platform Engineering Lab portfolio with live aggregate status |
-| `/about`, `/architecture`, `/kubernetes`, `/kubernetes/inventory`, `/kubernetes/restore-drill`, `/ci-cd`, `/ci-cd/run`, `/devsecops`, `/devsecops/admission`, `/observability`, `/decisions`, `/journal` | Public engineering pages; `/about` is the route for recruiters and hiring managers, `/ci-cd/run` follows one real pipeline run from merge to staging, `/devsecops/admission` shows what the cluster's admission checks refused or warned about, `/kubernetes/inventory` lists every Argo CD application with its live sync and health, `/kubernetes/restore-drill` records Velero's first backup and restore, `/decisions` holds the decisions and the lab's limits; `/projects` and `/docs` remain as secondary pages |
+| `/about`, `/hiring`, `/architecture`, `/kubernetes`, `/kubernetes/inventory`, `/kubernetes/restore-drill`, `/ci-cd`, `/ci-cd/run`, `/devsecops`, `/devsecops/admission`, `/observability`, `/decisions`, `/journal` | Public engineering pages; `/about` is the evidence route for recruiters and hiring managers, `/hiring` is the manager/recruiter view with curated public resources, short tours and the invite-only reviewer and Keycloak-gated Homepage path (no internal hosts or service links in the public bundle), `/ci-cd/run` follows one real pipeline run from merge to staging, `/devsecops/admission` shows what the cluster's admission checks refused or warned about, `/kubernetes/inventory` lists every Argo CD application with its live sync and health, `/kubernetes/restore-drill` records Velero's first backup and restore, `/decisions` holds the decisions and the lab's limits; `/projects` and `/docs` remain as secondary pages |
 | `/dashboard` | Operations interface; detailed data is available only on the Tailscale host after Keycloak authorization |
 | `/portfolio`, `/security`, `/ops` | Aliases for `/`, `/devsecops` and `/dashboard` |
 | `/api/version` | Immutable build identity for delivery verification |
@@ -45,7 +45,8 @@ Homepage card points to the operator Homepage ingress at `https://homepage.lab.i
 for `platform-lab-ops-readonly` users; its catalog includes destinations without login or
 with write/admin actions. The account owner must invite reviewers to the tailnet and assign
 `platform-lab-ops-readonly` plus any required service viewer groups; each destination still
-enforces its own access policy.
+enforces its own access policy. The public `/hiring` view explains that click path and role
+assignment without publishing private hostnames or service links.
 
 Before enabling private access, an account owner must configure the Keycloak `platform-lab`
 public OIDC client with Authorization Code + PKCE (`S256`), disable direct access grants,

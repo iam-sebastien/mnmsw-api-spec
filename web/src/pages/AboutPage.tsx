@@ -1,18 +1,15 @@
 import { BrandMark } from "@/components/LiquidLogo";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { SKILLS, SUMMARY, TOURS } from "@/content/hiring";
+import { SKILLS, SUMMARY } from "@/content/hiring";
 import { VERIFIED_ON } from "@/content/platform";
+import { TourGrid } from "@/components/TourGrid";
 import "@/styles/record.css";
 
 const REPOSITORIES = [
   { label: "Application, pipeline and this site", href: "https://github.com/iam-sebastien/mnmsw-api-spec" },
   { label: "Platform and environments (GitOps)", href: "https://github.com/iam-sebastien/mnmsw-k8s" },
 ];
-
-function isExternal(href: string): boolean {
-  return href.startsWith("http");
-}
 
 export function AboutPage({ reducedMotion }: { reducedMotion: boolean }) {
   return (
@@ -70,25 +67,13 @@ export function AboutPage({ reducedMotion }: { reducedMotion: boolean }) {
 
       <section id="tours" className="record-section" aria-labelledby="tours-title">
         <h2 id="tours-title" className="record-heading">A tour for the time you have</h2>
-        <div className="tour-grid">
-          {TOURS.map((tour) => (
-            <article key={tour.minutes} aria-labelledby={`tour-${tour.minutes}`}>
-              <h3 id={`tour-${tour.minutes}`}>
-                <span className="tour-minutes">{tour.minutes} minutes</span>
-                <span className="tour-reader">{tour.reader}</span>
-              </h3>
-              <ol>
-                {tour.stops.map((stop) => (
-                  <li key={stop.href}>
-                    <a href={stop.href} rel={isExternal(stop.href) ? "noreferrer" : undefined}>
-                      {stop.label}
-                      {isExternal(stop.href) && <span aria-hidden="true"> ↗</span>}
-                    </a>
-                  </li>
-                ))}
-              </ol>
-            </article>
-          ))}
+        <TourGrid />
+        <div className="about-hiring-callout">
+          <div>
+            <p className="eyebrow">One view for hiring</p>
+            <p className="section-lede">The public resources in one place, plus how invited reviewers open the private operations view and the Keycloak-gated Homepage.</p>
+          </div>
+          <a className="button button-quiet" href="/hiring">Open the hiring view <span aria-hidden="true">→</span></a>
         </div>
       </section>
 
