@@ -211,7 +211,7 @@ h1 em, h2 em { color: var(--gold); font-style: normal; }
 .architecture-explorer__components button { min-height: 54px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px; padding: 9px 12px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); text-align: left; cursor: pointer; }
 .architecture-explorer__components button:hover, .architecture-explorer__components button[aria-pressed="true"] { border-color: rgba(203, 181, 141, .7); background: rgba(203, 181, 141, .08); }
 .architecture-explorer__components button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-.architecture-explorer__component-layer { color: var(--muted); font-size: 8px; letter-spacing: .1em; text-transform: uppercase; }
+.architecture-explorer__component-layer { color: var(--muted); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
 /* Between the stacked phone/tablet header and a wide screen, the full wordmark and eight links do not fit on one row:
    keep the round mark (the link keeps its accessible name) and tighten the gaps. */
 @media (min-width: 901px) and (max-width: 1260px) {
@@ -234,16 +234,16 @@ h1 em, h2 em { color: var(--gold); font-style: normal; }
   .architecture-explorer__components { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 600px) {
-  body { font-size: 14px; }
+  body { font-size: 16px; }
   .shell { width: calc(100% - 36px); }
   .brand-name { font-size: 12px; }
   .nav-links { font-size: 12px; }
   .hero { padding-block: 64px 80px; }
   .hero h1 { font-size: clamp(48px, 15vw, 74px); }
-  .hero-lede { font-size: 15px; }
+  .hero-lede { font-size: 16px; }
   .hero-actions { align-items: stretch; flex-direction: column; }
   .button { justify-content: space-between; }
-  .hero-index { font-size: 8px; }
+  .hero-index { font-size: 12px; }
   .editorial-grid { grid-template-columns: 1fr; }
   .page-hero h1, .private-gate h1, .ops-hero-copy h1 { font-size: clamp(44px, 13vw, 62px); }
   .editorial-row { grid-template-columns: 34px 1fr; gap: 12px; }
@@ -290,4 +290,15 @@ h1 em, h2 em { color: var(--gold); font-style: normal; }
 }
 @media (max-width: 600px) {
   .footer-links { flex-wrap: wrap; }
+  /* Running text is at least 16px on phones (ui-ux-pro-max: readable font size); labels, notes, captions and code
+     keep their smaller sizes. These rules live in stylesheets that load later, hence :root to outrank them. */
+  :root :is(
+    .journal-prose, .journal-prose :is(p, li), main .text-sm,
+    .editorial-grid p, .editorial-row p, .admission-request p, .drill-steps p, .run-step p,
+    .orbit-layer__line, .home-pillars__line, .home-journal a span,
+    .inventory-group-head p, .inventory-table tr.inventory-note td, .inventory-empty p,
+    .decision-fields dd, .record-pairs dt, .record-pairs dd, .record-limits p, .record-next p,
+    .skills-table, .record-table, .tour-grid ol,
+    .architecture-explorer__header .section-lede, .architecture-explorer__detail p, .architecture-fallback p
+  ) { font-size: 16px; }
 }
