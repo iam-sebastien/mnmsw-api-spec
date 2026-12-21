@@ -28,3 +28,15 @@ The reviewer Homepage card opens the existing operator Homepage ingress at
 Homepage catalog includes admin-capable and unauthenticated destinations, so that link is
 visible only after the private operations Keycloak group check and each destination still
 enforces its own viewer role.
+
+## Frontend design system
+
+`DESIGN.md` owns the visual direction. The frontend self-hosts Instrument Sans and
+uses the pinned `motion` package for shared selection/hover feedback; its layout
+features load asynchronously. The adapted 21st.dev-discovered components and their
+licenses are recorded in `docs/ui-component-attribution.md`.
+
+`SiteHeader` provides one responsive navigation: readable desktop links and a mobile
+disclosure with Escape/focus return. Public pages retain the original route and data
+boundaries. The existing six-layer 3D explorer keeps its keyboard, touch and fallback
+behavior; redesign work changes its composition and controls, not its source facts.

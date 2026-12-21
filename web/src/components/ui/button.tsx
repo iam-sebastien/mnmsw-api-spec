@@ -1,11 +1,11 @@
-// shadcn/ui Button (https://ui.shadcn.com, MIT), restyled with this site's tokens: square corners, small caps.
+// shadcn/ui Button (https://ui.shadcn.com, MIT), restyled with this site's readable, tactile control tokens.
 import type { ComponentProps } from "react";
 import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex min-h-11 items-center justify-between gap-3 rounded-[2px] border px-4 py-2 text-xs tracking-[0.04em] transition-[background-color,border-color,transform] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-safe:hover:-translate-y-0.5 disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex min-h-11 items-center justify-between gap-3 rounded-lg border px-4 py-2 text-sm tracking-tight transition-[background-color,border-color] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       variant: {

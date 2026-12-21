@@ -4,6 +4,7 @@ import { PillarGrid } from "@/components/home/PillarGrid";
 import { PipelineWalk } from "@/components/home/PipelineWalk";
 import { PromotionFlow } from "@/components/home/PromotionFlow";
 import { ACCESS } from "@/content/home";
+import { TextureButton } from "@/components/ui/texture-button";
 import { JOURNAL_ENTRIES, formatEntryDate } from "@/content/journal";
 import { HeroGradient } from "@/effects/HeroGradient";
 import { useFlashlight } from "@/effects/useFlashlight";
@@ -23,16 +24,15 @@ export function HomePage({ status, reducedMotion }: HomePageProps) {
   useFlashlight();
 
   return (
-    <>
+    <main className="home-page">
       <LayerCarousel reducedMotion={reducedMotion} />
 
       <section className="home-signal shell" aria-labelledby="home-signal-title">
         <div>
-          <h2 id="home-signal-title">Infrastructure is the portfolio.</h2>
-          <p>
-            Every page links to the files that make it true. The status here is fetched live, and it says so when the
-            source cannot be reached rather than showing a green light it has not earned.
-          </p>
+          <h2 id="home-signal-title">Real infrastructure.<br /><span className="muted-heading">An open record.</span></h2>
+          <p>One connected platform, with a delivery pipeline, operating decisions,
+            and the incident notes to show how it holds together. Every page links back to the work.</p>
+          <a className="text-link" href="/decisions">Read the engineering decisions <span aria-hidden="true">↗</span></a>
         </div>
         <div className="home-signal__status" aria-label="Live platform status">
           <StatusPanel status={status.status} checkedAt={status.checked_at} stale={status.stale} />
@@ -51,7 +51,7 @@ export function HomePage({ status, reducedMotion }: HomePageProps) {
 
       <section className="home-access" aria-labelledby="home-access-title">
         <div className="shell">
-          <h2 id="home-access-title">Public and private, kept apart.</h2>
+          <h2 id="home-access-title">Open about the work.<br /><span className="muted-heading">Deliberate about access.</span></h2>
           <div className="home-access__columns">
             <div className="flashlight" data-flashlight>
               <span className="flashlight__glow" aria-hidden="true" />
@@ -90,15 +90,15 @@ export function HomePage({ status, reducedMotion }: HomePageProps) {
       <section className="home-cta" aria-labelledby="home-cta-title">
         <HeroGradient reducedMotion={reducedMotion} className="home-cta__gradient" />
         <div className="shell home-cta__inner">
-          <h2 id="home-cta-title">Every claim here links to its source.</h2>
-          <p>Two public repositories: the application with its pipeline, and the platform it runs on.</p>
+          <h2 id="home-cta-title">The work is the evidence.</h2>
+          <p>Explore the architecture. Read a decision. Follow a commit all the way through.</p>
           <div className="hero-actions">
-            <a className="button button-primary" href={APP_REPO} rel="noreferrer">Application and pipeline <span aria-hidden="true">↗</span></a>
+            <TextureButton asChild><a href={APP_REPO} rel="noreferrer">Application and pipeline <span aria-hidden="true">↗</span></a></TextureButton>
             <a className="button button-quiet" href={GITOPS_REPO} rel="noreferrer">Platform, as GitOps <span aria-hidden="true">↗</span></a>
             <a className="button button-quiet" href="/architecture">Architecture map <span aria-hidden="true">→</span></a>
           </div>
         </div>
       </section>
-    </>
+    </main>
   );
 }

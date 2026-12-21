@@ -1,6 +1,12 @@
 import { render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App, resolveRoute } from "./App";
+
+// Route/current-page checks use desktop navigation; the compact disclosure has its own suite.
+beforeEach(() => vi.stubGlobal("matchMedia", (query: string) => ({
+  matches: query === "(prefers-reduced-motion: reduce)", media: query,
+  addEventListener: vi.fn(), removeEventListener: vi.fn(),
+})));
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -63,7 +69,7 @@ describe("Platform Lab application routes", () => {
       ["/journal", "Engineering is a record of choices."],
       ["/projects", "Systems built to be operated."],
       ["/docs", "The decisions are part of the product."],
-      ["/portfolio", "Build the platform."],
+      ["/portfolio", "Platform engineering."],
       ["/kubernetes/", "A cluster built from parts you can name."],
     ];
 

@@ -10,7 +10,7 @@ beforeEach(() => {
 describe("frontend entry point", () => {
   it("mounts the React application into the configured root", async () => {
     await import("./main");
-    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("Build the platform.");
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("Platform engineering.");
   });
 
   it("fails visibly if the document has no application root", async () => {
