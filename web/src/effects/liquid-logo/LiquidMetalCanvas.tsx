@@ -39,6 +39,11 @@ interface LiquidMetalCanvasProps {
   /** Poisson iterations: more gives a rounder bevel. */
   iterations?: number;
   animate: boolean;
+  /**
+   * How long the shader may play on its own, in ms. After that it holds its last frame, and pointing at or focusing
+   * the link around it (or the canvas itself) plays it for that long again. Unlimited when left out.
+   */
+  playForMs?: number;
   onUnavailable?: () => void;
   className?: string;
 }
@@ -58,6 +63,7 @@ export function LiquidMetalCanvas({
   textureSize = 160,
   iterations = 48,
   animate,
+  playForMs = Number.POSITIVE_INFINITY,
   onUnavailable,
   className,
 }: LiquidMetalCanvasProps) {
@@ -129,18 +135,26 @@ export function LiquidMetalCanvas({
     let last = performance.now();
     let frame = 0;
     let onScreen = true;
+    let budget = playForMs;
     const draw = () => {
       gl.uniform1f(timeUniform, elapsed);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     };
     const tick = (now: number) => {
-      elapsed += (now - last) * LIQUID_DEFAULTS.speed;
+      const step = now - last;
+      elapsed += step * LIQUID_DEFAULTS.speed;
       last = now;
       draw();
+      budget -= step;
+      if (budget <= 0) {
+        // Out of play time: hold this frame until the next replay.
+        frame = 0;
+        return;
+      }
       frame = requestAnimationFrame(tick);
     };
     const start = () => {
-      if (!animate || frame || !onScreen || document.hidden) return;
+      if (!animate || frame || !onScreen || document.hidden || budget <= 0) return;
       last = performance.now();
       frame = requestAnimationFrame(tick);
     };
@@ -162,10 +176,19 @@ export function LiquidMetalCanvas({
       else stop();
     });
     observer?.observe(canvas);
+    const replayHost: HTMLElement = canvas.closest("a") ?? canvas;
+    const replay = () => {
+      budget = playForMs;
+      start();
+    };
+    replayHost.addEventListener("pointerenter", replay);
+    replayHost.addEventListener("focusin", replay);
 
     return () => {
       stop();
       observer?.disconnect();
+      replayHost.removeEventListener("pointerenter", replay);
+      replayHost.removeEventListener("focusin", replay);
       document.removeEventListener("visibilitychange", onVisibility);
       gl.deleteTexture(texture);
       gl.deleteBuffer(vertexBuffer);
@@ -173,7 +196,7 @@ export function LiquidMetalCanvas({
       gl.deleteShader(vertexShader);
       gl.deleteShader(fragmentShader);
     };
-  }, [animate, iterations, size, textureSize]);
+  }, [animate, iterations, playForMs, size, textureSize]);
 
   return <canvas ref={canvasRef} className={className} style={{ width: size, height: size }} aria-hidden="true" />;
 }

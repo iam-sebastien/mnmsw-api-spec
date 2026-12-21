@@ -1,4 +1,4 @@
-import { act, render } from "@testing-library/react";
+import { act, fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi, type Mock } from "vitest";
 import { LiquidMetalCanvas } from "./LiquidMetalCanvas";
 
@@ -76,6 +76,37 @@ describe("LiquidMetalCanvas", () => {
     expect(raf).not.toHaveBeenCalled();
     // Backing store follows the device pixel ratio, capped at 2.
     expect(container.querySelector("canvas")).toHaveProperty("width", 68);
+  });
+
+  it("stops after its play time and plays again while the link around it is pointed at or focused", () => {
+    const { gl, spies } = fakeGl();
+    stubContexts(gl);
+    let frameCallback: FrameRequestCallback = () => undefined;
+    const raf = vi.fn((callback: FrameRequestCallback) => {
+      frameCallback = callback;
+      return 9;
+    });
+    vi.stubGlobal("requestAnimationFrame", raf);
+    const t0 = performance.now();
+    const { container } = render(
+      <a href="/"><LiquidMetalCanvas size={34} textureSize={TEXTURE} iterations={2} animate playForMs={1000} /></a>,
+    );
+    expect(raf).toHaveBeenCalledTimes(1);
+
+    act(() => frameCallback(t0 + 600));
+    expect(raf).toHaveBeenCalledTimes(2);
+    // Past its play time it draws the frame and asks for no more.
+    act(() => frameCallback(t0 + 1300));
+    expect(spies.drawArrays).toHaveBeenCalledTimes(3);
+    expect(raf).toHaveBeenCalledTimes(2);
+
+    const link = container.querySelector("a")!;
+    fireEvent.pointerEnter(link);
+    expect(raf).toHaveBeenCalledTimes(3);
+    act(() => frameCallback(t0 + 2400));
+    expect(raf).toHaveBeenCalledTimes(3);
+    fireEvent.focusIn(link);
+    expect(raf).toHaveBeenCalledTimes(4);
   });
 
   it("animates only while on screen and in a visible tab, and releases GL objects on unmount", () => {
