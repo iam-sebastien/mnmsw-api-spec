@@ -32,14 +32,14 @@ export function AboutPage({ reducedMotion }: { reducedMotion: boolean }) {
         </div>
       </section>
 
-      <section id="summary" className="record-section about-summary scroll-mt-28" aria-labelledby="summary-title">
+      <section id="summary" className="record-section about-summary" aria-labelledby="summary-title">
         <h2 id="summary-title" className="record-heading">In thirty seconds</h2>
         <ul>
           {SUMMARY.map((line) => <li key={line}>{line}</li>)}
         </ul>
       </section>
 
-      <section id="skills" className="record-section scroll-mt-28" aria-labelledby="skills-title">
+      <section id="skills" className="record-section" aria-labelledby="skills-title">
         <h2 id="skills-title" className="record-heading">Skills, and where to check them</h2>
         <p className="section-lede">Each row names the work, a page here that explains it, and the files that prove it.</p>
         <table className="skills-table">
@@ -68,7 +68,7 @@ export function AboutPage({ reducedMotion }: { reducedMotion: boolean }) {
         </table>
       </section>
 
-      <section id="tours" className="record-section scroll-mt-28" aria-labelledby="tours-title">
+      <section id="tours" className="record-section" aria-labelledby="tours-title">
         <h2 id="tours-title" className="record-heading">A tour for the time you have</h2>
         <div className="tour-grid">
           {TOURS.map((tour) => (

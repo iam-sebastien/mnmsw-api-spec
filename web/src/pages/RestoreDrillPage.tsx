@@ -27,10 +27,10 @@ export function RestoreDrillPage() {
         </dl>
       </section>
 
-      <section id="steps" className="scroll-mt-28" aria-label="Steps">
+      <section id="steps"  aria-label="Steps">
         <ol className="drill-steps">
           {DRILL_STEPS.map((step) => (
-            <li key={step.id} id={step.id} className="scroll-mt-28">
+            <li key={step.id} id={step.id} >
               <p className="drill-time"><time dateTime={`${DRILL_DATE}T${step.time}Z`}>{step.time}</time> UTC</p>
               <h2>{step.title}</h2>
               <p>{step.body}</p>
@@ -39,7 +39,7 @@ export function RestoreDrillPage() {
         </ol>
       </section>
 
-      <section id="compared" className="record-section scroll-mt-28" aria-labelledby="compared-title">
+      <section id="compared" className="record-section" aria-labelledby="compared-title">
         <h2 id="compared-title" className="record-heading">What came back</h2>
         <p className="section-lede">Each restored object, compared with the live one in app-dev.</p>
         <table className="record-table">
@@ -58,7 +58,7 @@ export function RestoreDrillPage() {
         </table>
       </section>
 
-      <section id="left-out" className="record-section scroll-mt-28" aria-labelledby="left-out-title">
+      <section id="left-out" className="record-section" aria-labelledby="left-out-title">
         <h2 id="left-out-title" className="record-heading">Left out on purpose</h2>
         <dl className="record-pairs">
           {LEFT_OUT.map((item) => (
@@ -70,7 +70,7 @@ export function RestoreDrillPage() {
         </dl>
       </section>
 
-      <section id="learned" className="record-section scroll-mt-28" aria-labelledby="learned-title">
+      <section id="learned" className="record-section" aria-labelledby="learned-title">
         <h2 id="learned-title" className="record-heading">What it taught</h2>
         <ul className="record-limits drill-two">
           {LESSONS.map((lesson) => (
@@ -82,7 +82,7 @@ export function RestoreDrillPage() {
         </ul>
       </section>
 
-      <section id="manifests" className="record-section scroll-mt-28" aria-labelledby="manifests-title">
+      <section id="manifests" className="record-section" aria-labelledby="manifests-title">
         <h2 id="manifests-title" className="record-heading">The two requests</h2>
         <p className="section-lede">As applied, apart from the labels that marked them as part of the drill.</p>
         <div className="drill-manifests">
@@ -97,7 +97,7 @@ export function RestoreDrillPage() {
         </div>
       </section>
 
-      <section id="limits" className="record-section scroll-mt-28" aria-labelledby="limits-title">
+      <section id="limits" className="record-section" aria-labelledby="limits-title">
         <h2 id="limits-title" className="record-heading">What this does not prove</h2>
         <ul className="record-limits drill-two">
           {DRILL_LIMITS.map((limit) => (

@@ -34,9 +34,9 @@ export function DecisionsPage() {
         </nav>
       </section>
 
-      <section id="decisions" className="editorial-list scroll-mt-28" aria-label="Decisions">
+      <section id="decisions" className="editorial-list" aria-label="Decisions">
         {DECISIONS.map((decision, index) => (
-          <article id={decision.id} className="editorial-row scroll-mt-28" key={decision.id}>
+          <article id={decision.id} className="editorial-row" key={decision.id}>
             <span className="entry-index">{String(index + 1).padStart(2, "0")}</span>
             <h2>{decision.title}</h2>
             <div className="flex flex-col gap-4">
@@ -60,7 +60,7 @@ export function DecisionsPage() {
         ))}
       </section>
 
-      <section id="smaller-calls" className="record-section scroll-mt-28" aria-labelledby="smaller-calls-title">
+      <section id="smaller-calls" className="record-section" aria-labelledby="smaller-calls-title">
         <h2 id="smaller-calls-title" className="record-heading">Smaller calls</h2>
         <dl className="record-pairs">
           {SMALL_DECISIONS.map((item) => (
@@ -72,7 +72,7 @@ export function DecisionsPage() {
         </dl>
       </section>
 
-      <section id="limits" className="record-section scroll-mt-28" aria-labelledby="limits-title">
+      <section id="limits" className="record-section" aria-labelledby="limits-title">
         <h2 id="limits-title" className="record-heading">Where the lab stops</h2>
         <p className="section-lede">
           This is a learning platform on one machine, run with production habits. These are the things it is not, as
@@ -88,7 +88,7 @@ export function DecisionsPage() {
         </ul>
       </section>
 
-      <section id="next" className="record-section scroll-mt-28" aria-labelledby="next-title">
+      <section id="next" className="record-section" aria-labelledby="next-title">
         <h2 id="next-title" className="record-heading">What comes next, in order</h2>
         <ol className="record-next">
           {NEXT_STEPS.map((step) => (

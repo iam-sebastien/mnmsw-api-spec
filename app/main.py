@@ -68,7 +68,8 @@ SECURITY_HEADERS = [
 
 # Browser routes all receive the React application shell; the client renders the page for the path.
 _SPA_ROUTES = (
-    "/portfolio", "/about", "/architecture", "/kubernetes", "/ci-cd", "/devsecops", "/security", "/observability",
+    "/work", "/work/platform", "/work/delivery", "/work/observability",
+    "/portfolio", "/explore", "/about", "/architecture", "/kubernetes", "/ci-cd", "/devsecops", "/security", "/observability",
     "/ci-cd/run", "/devsecops/admission", "/kubernetes/inventory", "/kubernetes/restore-drill", "/decisions",
     "/journal", "/projects", "/docs", "/dashboard", "/ops",
 )

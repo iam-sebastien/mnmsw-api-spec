@@ -1,0 +1,53 @@
+/** Public, editorial descriptions for the illustrated tour. The scene is a conceptual guide. */
+export const EXPLORE_STOPS = [
+  {
+    id: "foundation",
+    name: "Cluster",
+    category: "Compute",
+    title: "Seven virtual machines, one cluster.",
+    description: "Three control-plane nodes and four workers run Kubernetes on Proxmox. After bootstrap, Argo CD manages the platform from Git.",
+    tools: ["Proxmox", "Kubernetes", "Argo CD"],
+    page: "/kubernetes",
+    action: "Explore Kubernetes",
+    source: "https://github.com/iam-sebastien/mnmsw-k8s/tree/main/clusters/homelab",
+    sourceLabel: "View the cluster configuration",
+  },
+  {
+    id: "delivery",
+    name: "Delivery",
+    category: "Pipelines",
+    title: "Follow one change to staging.",
+    description: "A real pipeline run built one image and promoted the same digest through GitOps pull requests. Explore the timeline and the decisions along the way.",
+    tools: ["Jenkins", "GitHub Actions", "Argo CD"],
+    page: "/ci-cd/run",
+    action: "Follow the delivery run",
+    source: "https://github.com/iam-sebastien/mnmsw-api-spec/blob/main/Jenkinsfile",
+    sourceLabel: "View the pipeline source",
+  },
+  {
+    id: "signals",
+    name: "Observability",
+    category: "Telemetry",
+    title: "See how the platform is observed.",
+    description: "Prometheus collects metrics, Loki receives logs, and Tempo stores traces. An OpenTelemetry Collector brings application telemetry into the stack.",
+    tools: ["Prometheus", "Loki", "Tempo"],
+    page: "/observability",
+    action: "Explore observability",
+    source: "https://github.com/iam-sebastien/mnmsw-k8s/tree/main/platform/opentelemetry",
+    sourceLabel: "View the collector configuration",
+  },
+  {
+    id: "recovery",
+    name: "Recovery",
+    category: "Backups",
+    title: "Compare a restore with the original.",
+    description: "The first Velero drill restored Kubernetes objects into a separate namespace. The published record shows what matched, what differed, and what the drill covered.",
+    tools: ["Velero", "Kubernetes", "Restore drill"],
+    page: "/kubernetes/restore-drill",
+    action: "Read the restore drill",
+    source: "https://github.com/iam-sebastien/mnmsw-k8s/blob/main/platform/velero/values.yaml",
+    sourceLabel: "View the backup configuration",
+  },
+] as const;
+
+export type ExploreStopId = (typeof EXPLORE_STOPS)[number]["id"];

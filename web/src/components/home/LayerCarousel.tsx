@@ -3,6 +3,7 @@ import { GlassSurface } from "@/components/GlassSurface";
 import { AnimatedBackground } from "@/components/ui/animated-background";
 import { TextureButton } from "@/components/ui/texture-button";
 import { LAYERS } from "@/content/layers";
+import { PORTFOLIO_PROFILE } from "@/content/profile";
 import { webglAvailable } from "@/hooks/useMotion";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { LAYER_LOOKS } from "./layerLooks";
@@ -46,7 +47,7 @@ const pad = (value: number) => String(value).padStart(2, "0");
  * swipe, and a sideways trackpad scroll all turn it. The bodies are a WebGL scene where the device can afford one and
  * CSS everywhere else; with reduced motion the orbit changes without travelling.
  */
-export function LayerCarousel({ reducedMotion }: { reducedMotion: boolean }) {
+export function LayerCarousel({ reducedMotion, embedded = false }: { reducedMotion: boolean; embedded?: boolean }) {
   const [position, setPosition] = useState(0);
   const [drag, setDrag] = useState(0);
   const [sceneReady, setSceneReady] = useState(false);
@@ -178,19 +179,19 @@ export function LayerCarousel({ reducedMotion }: { reducedMotion: boolean }) {
       </div>
 
       <div className="orbit-hero__copy shell">
-        <div className="orbit-hero__intro">
-          <p className="hero-introduction">An engineering portfolio, built in public.</p>
-          <h1>Platform engineering.<br /><span>With the proof.</span></h1>
+{!embedded && <div className="orbit-hero__intro">
+          <p className="hero-introduction">Built and operated in the open.</p>
+          <h1>{PORTFOLIO_PROFILE.name}<br /><span>{PORTFOLIO_PROFILE.role}.</span></h1>
           <p className="orbit-hero__lede">
-            A working Kubernetes platform, from the first commit to recovery. Explore the architecture,
-            the decisions, and the evidence behind it.
+            A seven-node Kubernetes homelab on Proxmox, with GitOps delivery and observability.
+            Explore the decisions, results and source behind the platform.
           </p>
           <div className="orbit-hero__actions">
-            <TextureButton asChild><a href="/architecture">Explore the platform <span aria-hidden="true">↗</span></a></TextureButton>
-            <a className="hero-overview-link" href="/about">The two-minute overview <span aria-hidden="true">→</span></a>
+            <TextureButton asChild><a href="#selected-work">View selected work <span aria-hidden="true">↓</span></a></TextureButton>
+            <a className="hero-overview-link" href="#contact">Discuss a role <span aria-hidden="true">→</span></a>
           </div>
           <p className="orbit-hero__caption">Six connected layers. Turn the orbit to inspect them.</p>
-        </div>
+        </div>}
 
         <div className="orbit-hero__detail">
           <div key={layer.id} className="orbit-layer" aria-roledescription="slide" aria-label={`${selected + 1} of ${COUNT}`}>

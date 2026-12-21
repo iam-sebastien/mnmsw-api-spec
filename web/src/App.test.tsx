@@ -1,17 +1,15 @@
-import { render, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { App, resolveRoute } from "./App";
-
-// Route/current-page checks use desktop navigation; the compact disclosure has its own suite.
-beforeEach(() => vi.stubGlobal("matchMedia", (query: string) => ({
-  matches: query === "(prefers-reduced-motion: reduce)", media: query,
-  addEventListener: vi.fn(), removeEventListener: vi.fn(),
-})));
 
 afterEach(() => {
   vi.unstubAllGlobals();
   window.history.replaceState({}, "", "/");
 });
+
+function openLabTopics() {
+  fireEvent.click(screen.getByText("Lab topics"));
+}
 
 describe("Platform Lab application routes", () => {
   it("shows explicit live unavailability rather than a fabricated healthy state", async () => {
@@ -19,7 +17,8 @@ describe("Platform Lab application routes", () => {
 
     render(<App />);
 
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/platform/i);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/Sebastien/i);
+    expect(screen.getByText("Platform engineer")).toBeInTheDocument();
     expect(await screen.findByText(/no live status source is currently reachable/i)).toBeInTheDocument();
   });
 
@@ -55,6 +54,7 @@ describe("Platform Lab application routes", () => {
   it("routes every public page, and the older addresses, through the same live React shell", async () => {
     const cases = [
       ["/about", "A homelab run like production."],
+      ["/explore", "Explore the homelab."],
       ["/architecture", "A platform you can trace."],
       ["/kubernetes", "A cluster built from parts you can name."],
       ["/ci-cd", "Build once. Promote the digest."],
@@ -69,7 +69,11 @@ describe("Platform Lab application routes", () => {
       ["/journal", "Engineering is a record of choices."],
       ["/projects", "Systems built to be operated."],
       ["/docs", "The decisions are part of the product."],
-      ["/portfolio", "Platform engineering."],
+      ["/portfolio", "Sebastien"],
+      ["/work", "Selected work."],
+      ["/work/platform", "A Kubernetes platform on Proxmox."],
+      ["/work/delivery", "One image from merge to staging."],
+      ["/work/observability", "A shared view of platform health."],
       ["/kubernetes/", "A cluster built from parts you can name."],
     ];
 
@@ -87,18 +91,36 @@ describe("Platform Lab application routes", () => {
     render(<App />);
 
     const navigation = screen.getByRole("navigation", { name: "Primary navigation" });
+    openLabTopics();
     const links = within(navigation).getAllByRole("link").map((link) => link.getAttribute("href"));
     expect(links).toEqual(expect.arrayContaining([
-      "/about", "/architecture", "/kubernetes", "/ci-cd", "/devsecops", "/observability", "/decisions", "/journal",
+      "/work", "/explore", "/about", "/architecture", "/kubernetes", "/ci-cd", "/devsecops", "/observability", "/decisions", "/journal",
     ]));
     const footer = screen.getByRole("navigation", { name: "Secondary navigation" });
     expect(within(footer).getByRole("link", { name: "Operations (private)" })).toHaveAttribute("href", "/dashboard");
+  });
+
+  it("lets keyboard users skip the navigation, on public pages and on the private dashboard", () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false }));
+    for (const path of ["/", "/kubernetes", "/dashboard"]) {
+      window.history.replaceState({}, "", path);
+      const { container, unmount } = render(<App />);
+      const first = container.querySelector("a[href], button, summary");
+      expect(first, path).toHaveTextContent("Skip to content");
+      expect(first, path).toHaveAttribute("href", "#content");
+      const target = container.querySelector("#content");
+      expect(target, path).toHaveAttribute("tabindex", "-1");
+      expect(target?.compareDocumentPosition(container.querySelector(".site-header")!), path)
+        .toBe(Node.DOCUMENT_POSITION_PRECEDING);
+      unmount();
+    }
   });
 
   it("marks the current page, also when it is reached through an older address", () => {
     window.history.replaceState({}, "", "/security");
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false }));
     render(<App />);
+    openLabTopics();
 
     expect(screen.getByRole("link", { name: "DevSecOps" })).toHaveAttribute("aria-current", "page");
   });
@@ -107,6 +129,7 @@ describe("Platform Lab application routes", () => {
     window.history.replaceState({}, "", "/ci-cd/run");
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false }));
     render(<App />);
+    openLabTopics();
 
     expect(screen.getByRole("link", { name: "CI/CD & GitOps" })).toHaveAttribute("aria-current", "true");
     expect(screen.getByRole("link", { name: "About" })).not.toHaveAttribute("aria-current");
@@ -116,6 +139,7 @@ describe("Platform Lab application routes", () => {
     window.history.replaceState({}, "", "/devsecops/admission");
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false }));
     render(<App />);
+    openLabTopics();
 
     expect(screen.getByRole("link", { name: "DevSecOps" })).toHaveAttribute("aria-current", "true");
   });

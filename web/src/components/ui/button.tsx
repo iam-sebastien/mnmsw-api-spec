@@ -11,7 +11,7 @@ const buttonVariants = cva(
       variant: {
         default: "border-primary bg-primary font-bold text-primary-foreground hover:bg-primary-hover",
         outline: "border-border bg-background/30 text-foreground hover:border-primary/60",
-        link: "min-h-0 border-transparent px-0 py-0 text-primary hover:text-foreground motion-safe:hover:translate-y-0",
+        link: "min-h-6 border-transparent px-0 py-0 text-primary hover:text-foreground motion-safe:hover:translate-y-0",
       },
     },
     defaultVariants: { variant: "default" },

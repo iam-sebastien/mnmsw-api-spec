@@ -11,7 +11,7 @@
 
 .decision-fields { display: grid; gap: 14px; margin: 0; }
 .decision-fields > div { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 16px; }
-.decision-fields dt { padding-top: 3px; color: var(--gold); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; }
+.decision-fields dt { padding-top: 3px; color: var(--gold); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
 .decision-fields dd { margin: 0; color: #c0c6c6; font-size: 14px; line-height: 1.6; }
 
 .record-pairs { margin: 0; border-top: 1px solid var(--line); }
@@ -26,7 +26,7 @@
 
 .record-next { margin: 0; padding: 0; list-style: none; counter-reset: next; border-top: 1px solid var(--line); }
 .record-next li { display: grid; grid-template-columns: 60px minmax(220px, .85fr) 1.15fr; gap: 28px; padding: 22px 0; border-bottom: 1px solid var(--line); counter-increment: next; }
-.record-next li::before { padding-top: 8px; color: var(--gold); content: counter(next, decimal-leading-zero); font-size: 10px; letter-spacing: .15em; }
+.record-next li::before { padding-top: 8px; color: var(--gold); content: counter(next, decimal-leading-zero); font-size: 12px; letter-spacing: .15em; }
 .record-next h3 { margin: 0; }
 
 .record-sources { display: flex; flex-direction: column; gap: 8px; margin-top: clamp(52px, 6vw, 84px); padding-top: 24px; border-top: 1px solid var(--line); }
@@ -37,7 +37,7 @@
 
 .skills-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .skills-table th, .skills-table td { padding: 16px 24px 16px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
-.skills-table thead th { padding-top: 0; color: var(--muted); font-size: 10px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
+.skills-table thead th { padding-top: 0; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
 .skills-table tbody th { width: 22%; color: var(--ink); font-family: var(--font-serif); font-size: 18px; font-weight: 400; line-height: 1.3; }
 .skills-table td { color: var(--muted); }
 .skills-table td:nth-child(n + 3) { white-space: nowrap; }
@@ -46,7 +46,7 @@
 .tour-grid article { padding-top: 18px; border-top: 1px solid var(--line); }
 .tour-grid h3 { display: flex; flex-direction: column; gap: 8px; margin: 0 0 18px; }
 .tour-minutes { font-size: 34px; letter-spacing: -.04em; line-height: 1; }
-.tour-reader { color: var(--gold); font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; }
+.tour-reader { color: var(--gold); font-family: var(--font-display); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
 .tour-grid ol { margin: 0; padding-left: 1.2em; color: var(--muted); font-size: 14px; }
 .tour-grid li { margin-bottom: 10px; padding-left: 4px; }
 .tour-grid a { color: #d8dcdb; text-decoration: underline; text-decoration-color: rgba(203, 181, 141, .45); text-underline-offset: 3px; transition: color .2s ease; }
@@ -77,14 +77,14 @@
 /* Shared by the pages that quote the cluster: a facts box, quoted output and a table of checks or states. */
 .record-facts { width: 100%; max-width: 340px; justify-self: end; margin: 0; border-top: 1px solid var(--line); }
 .record-facts > div { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 16px; align-items: baseline; padding: 12px 0; border-bottom: 1px solid var(--line); }
-.record-facts dt { color: var(--muted); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; }
+.record-facts dt { color: var(--muted); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
 .record-facts dd { margin: 0; color: var(--ink); font-family: var(--font-serif); font-size: 18px; line-height: 1.3; }
 .record-code { margin: 0; padding: 12px 16px; border: 1px solid var(--line); border-radius: 6px; background: rgba(255, 255, 255, .02); color: #c0c6c6; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
 .record-code span { display: block; padding-left: 2ch; text-indent: -2ch; }
 .record-code span + span { margin-top: 4px; }
 .record-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .record-table th, .record-table td { padding: 14px 24px 14px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
-.record-table thead th { padding-top: 0; color: var(--muted); font-size: 10px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
+.record-table thead th { padding-top: 0; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
 .record-table tbody th { width: 34%; color: var(--ink); font-weight: 400; }
 .record-table td { color: var(--muted); }
 .record-table .is-alert { color: #c9907f; }

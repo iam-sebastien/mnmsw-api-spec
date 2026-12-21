@@ -14,9 +14,13 @@ import { RestoreDrillPage } from "./pages/RestoreDrillPage";
 import { AboutPage } from "./pages/AboutPage";
 import { DecisionsPage } from "./pages/DecisionsPage";
 import { EditorialPage } from "./pages/EditorialPage";
+import { ExplorePage } from "./pages/ExplorePage";
 import { HomePage } from "./pages/HomePage";
 import { PipelineRunPage } from "./pages/PipelineRunPage";
 import { PlatformPage } from "./pages/PlatformPage";
+import { CaseStudyPage, WorkPage } from "./pages/WorkPage";
+import { CASE_STUDIES } from "./content/caseStudies";
+import "./styles/navigation.css";
 
 const OperationsDashboard = lazy(() => import("./OperationsDashboard").then((module) => ({
   default: module.OperationsDashboard,
@@ -59,6 +63,10 @@ function PublicPage({ path, status, reducedMotion }: {
   reducedMotion: boolean;
 }) {
   if (path === "/") return <HomePage status={status} reducedMotion={reducedMotion} />;
+  if (path === "/work") return <WorkPage />;
+  const study = CASE_STUDIES.find((item) => path === "/work/" + item.id);
+  if (study) return <CaseStudyPage study={study} />;
+  if (path === "/explore") return <ExplorePage />;
   if (path === "/about") return <AboutPage reducedMotion={reducedMotion} />;
   if (path === "/decisions") return <DecisionsPage />;
   if (path === RUN_PATH) return <PipelineRunPage />;
@@ -87,8 +95,9 @@ export function App() {
   if (privateView) {
     return (
       <div className="site-frame">
+        <a className="skip-link" href="#content">Skip to content</a>
         <SiteHeader activePath={path} reducedMotion={reducedMotion} privateView />
-        <div id="main-content" tabIndex={-1}>
+        <div id="content" className="site-content" tabIndex={-1}>
           <Suspense fallback={<main className="private-gate shell" role="status">Loading private operations…</main>}>
             <OperationsDashboard />
           </Suspense>
@@ -100,8 +109,11 @@ export function App() {
 
   return (
     <div className="site-frame">
+      <a className="skip-link" href="#content">Skip to content</a>
       <SiteHeader activePath={path} reducedMotion={reducedMotion} />
-      <div id="main-content" tabIndex={-1}><PublicPage path={path} status={status} reducedMotion={reducedMotion} /></div>
+      <div id="content" className="site-content" tabIndex={-1}>
+        <PublicPage path={path} status={status} reducedMotion={reducedMotion} />
+      </div>
       <SiteFooter note="Built, secured, and observed in a homelab." />
     </div>
   );

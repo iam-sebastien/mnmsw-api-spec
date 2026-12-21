@@ -52,9 +52,19 @@ Notable changes to this project are documented here. This changelog follows
 - Add a canonical SemVer version in `VERSION` and expose it in the OCI image metadata.
 - Test changes, build the runtime image, and smoke-test it on pull requests and pushes to `main`.
 - Escape Prometheus label values in the application version metric.
+- Add a portfolio front door: the home page opens with the lab's figures, selected work and a contact panel; `/work`
+  lists three case studies (platform, delivery, observability), each on its own page under `/work/`; `/explore` walks
+  the lab's four stops. Work, Explore and About lead the header, and the topic pages move into a Lab topics menu.
+- Add a Skip to content link on every page, public and private, that moves keyboard focus past the header.
 
 ### Fixed
 
+- Keep anchors and keyboard focus clear of the sticky header: one scroll offset on the page replaces the per-section
+  offsets, so a jump to a section or Shift+Tab never stops under the header.
+- Raise all text under 12px (labels, table headers, card numbers, notes) to 12px, and give header links a 44px hit area
+  and evidence links a 24px one, without making the header taller.
+- Fix the heading order on `/work` (case study titles are now h2 under the page's h1) and on `/journal` (a hidden
+  heading names the entry list, so its titles no longer follow the h1 directly).
 - CI Test stage: npm now works in an in-memory `/tmp` (node_modules and its cache never reach a disk), and only
   the built bundle is copied back. On disk it pushed control-plane IO wait from about 18% to 46% (build #27).
   The node container's memory goes from 512Mi to 2Gi to hold it.
