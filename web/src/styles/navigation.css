@@ -20,6 +20,8 @@
 .nav-topics__panel a:hover, .nav-topics__panel a[aria-current] { background: var(--gold-soft); color: var(--ink); }
 /* 44px tall hit areas without a taller header: the negative margin gives the extra height back to the layout. */
 .site-header .nav-links > a:not(.nav-source), .nav-topics > summary { display: inline-flex; align-items: center; min-height: 44px; margin-block: -12px; }
+/* The current page is marked by more than colour (WCAG 1.4.1). */
+.site-header .nav-links > a[aria-current], .nav-topics[data-active] > summary, .nav-topics__panel a[aria-current] { text-decoration: underline; text-decoration-color: var(--gold); text-decoration-thickness: 1px; text-underline-offset: 6px; }
 .site-header :is(a, summary):focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
 @media (max-width: 900px) {
   .site-header .nav-links { width: 100%; overflow: visible; flex-wrap: wrap; gap: 12px 20px; }

@@ -65,6 +65,11 @@ Notable changes to this project are documented here. This changelog follows
   and evidence links a 24px one, without making the header taller.
 - Fix the heading order on `/work` (case study titles are now h2 under the page's h1) and on `/journal` (a hidden
   heading names the entry list, so its titles no longer follow the h1 directly).
+- Underline links inside running text (journal entries, the home page's pipeline section). Their gold was about 1.2:1
+  against the surrounding text, so colour alone did not mark them as links. The current page in the header is also
+  underlined now, not only lighter.
+- The liquid-metal logo, in the header and on `/about`, plays for under five seconds and then holds still until pointed
+  at or focused, instead of moving for as long as the page is open.
 - CI Test stage: npm now works in an in-memory `/tmp` (node_modules and its cache never reach a disk), and only
   the built bundle is copied back. On disk it pushed control-plane IO wait from about 18% to 46% (build #27).
   The node container's memory goes from 512Mi to 2Gi to hold it.

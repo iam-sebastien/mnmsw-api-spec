@@ -3,6 +3,12 @@ import { webgl2Available } from "../hooks/useMotion";
 import { LiquidMetalCanvas } from "../effects/liquid-logo/LiquidMetalCanvas";
 import { BRAND_MARK_PATH } from "../effects/liquid-logo/heightMap";
 
+/**
+ * Motion that starts on its own and lasts more than five seconds needs a way to stop it (WCAG 2.2.2), so the mark
+ * plays for under five seconds, then holds still until pointed at or focused.
+ */
+const PLAY_FOR_MS = 4800;
+
 interface BrandMarkProps {
   /** Render the liquid-metal effect. Callers turn it off where another WebGL scene is already on screen. */
   live?: boolean;
@@ -12,8 +18,8 @@ interface BrandMarkProps {
 }
 
 /**
- * The brand "M" in liquid metal (the shader ported from paper-design/liquid-logo). With reduced motion it is a
- * still frame; without WebGL2, or when the shader fails, it is the plain SVG mark.
+ * The brand "M" in liquid metal (the shader ported from paper-design/liquid-logo). It plays briefly, then holds
+ * still until pointed at or focused. With reduced motion it is a still frame; without WebGL2, or when the shader fails, it is the plain SVG mark.
  */
 export function BrandMark({ live = false, reducedMotion = false, size = 44, className = "brand-mark" }: BrandMarkProps) {
   const supported = useMemo(() => live && webgl2Available(), [live]);
@@ -30,6 +36,7 @@ export function BrandMark({ live = false, reducedMotion = false, size = 44, clas
           textureSize={textureSize}
           iterations={iterations}
           animate={!reducedMotion}
+          playForMs={PLAY_FOR_MS}
           onUnavailable={() => setFailed(true)}
         />
       ) : (
