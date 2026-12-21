@@ -9,6 +9,9 @@ import { DIGEST_CHANGES, PRODUCTION_PATH, RUN_CHANGES, RUN_FACTS, RUN_STEPS, RUN
 import { ADMISSION_LAYERS, ADMISSION_LIMITS, ADMISSION_REQUESTS } from "./admission";
 import { BACKUP_MANIFEST, COMPARISONS, DRILL_LIMITS, DRILL_STEPS, LEFT_OUT, LESSONS, RESTORE_MANIFEST } from "./drill";
 import { INVENTORY_LIMITS, INVENTORY_NOTES, PROJECTS, READING } from "./inventory";
+import { CASE_STUDIES } from "./caseStudies";
+import { EXPLORE_STOPS } from "./explore";
+import { PORTFOLIO_PROFILE } from "./profile";
 
 // What must never appear on a public page: internal names and addresses, node names, tailnet hosts.
 const FORBIDDEN = [
@@ -75,7 +78,12 @@ function publicText(): string[] {
     ...[...LESSONS, ...DRILL_LIMITS].flatMap((item) => [item.title, item.body]),
     BACKUP_MANIFEST, RESTORE_MANIFEST,
   ];
-  return [...pages, ...journal, ...layers, ...home, ...hiring, ...record, ...run, ...admission, ...inventory, ...drill];
+  const portfolio = [
+    ...Object.values(PORTFOLIO_PROFILE),
+    ...CASE_STUDIES.flatMap((study) => Object.values(study).flat()),
+    ...EXPLORE_STOPS.flatMap((stop) => Object.values(stop).flat()),
+  ];
+  return [...pages, ...journal, ...layers, ...home, ...hiring, ...record, ...run, ...admission, ...inventory, ...drill, ...portfolio];
 }
 
 describe("platform page content", () => {

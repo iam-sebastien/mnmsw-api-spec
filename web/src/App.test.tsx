@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App, resolveRoute } from "./App";
 
@@ -7,13 +7,18 @@ afterEach(() => {
   window.history.replaceState({}, "", "/");
 });
 
+function openLabTopics() {
+  fireEvent.click(screen.getByText("Lab topics"));
+}
+
 describe("Platform Lab application routes", () => {
   it("shows explicit live unavailability rather than a fabricated healthy state", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false }));
 
     render(<App />);
 
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/platform/i);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/Sebastien/i);
+    expect(screen.getByText("Platform engineer")).toBeInTheDocument();
     expect(await screen.findByText(/no live status source is currently reachable/i)).toBeInTheDocument();
   });
 
@@ -49,6 +54,7 @@ describe("Platform Lab application routes", () => {
   it("routes every public page, and the older addresses, through the same live React shell", async () => {
     const cases = [
       ["/about", "A homelab run like production."],
+      ["/explore", "Explore the homelab."],
       ["/architecture", "A platform you can trace."],
       ["/kubernetes", "A cluster built from parts you can name."],
       ["/ci-cd", "Build once. Promote the digest."],
@@ -63,7 +69,11 @@ describe("Platform Lab application routes", () => {
       ["/journal", "Engineering is a record of choices."],
       ["/projects", "Systems built to be operated."],
       ["/docs", "The decisions are part of the product."],
-      ["/portfolio", "Build the platform."],
+      ["/portfolio", "Sebastien"],
+      ["/work", "Selected work."],
+      ["/work/platform", "A Kubernetes platform on Proxmox."],
+      ["/work/delivery", "One image from merge to staging."],
+      ["/work/observability", "A shared view of platform health."],
       ["/kubernetes/", "A cluster built from parts you can name."],
     ];
 
@@ -81,9 +91,10 @@ describe("Platform Lab application routes", () => {
     render(<App />);
 
     const navigation = screen.getByRole("navigation", { name: "Primary navigation" });
+    openLabTopics();
     const links = within(navigation).getAllByRole("link").map((link) => link.getAttribute("href"));
     expect(links).toEqual(expect.arrayContaining([
-      "/about", "/architecture", "/kubernetes", "/ci-cd", "/devsecops", "/observability", "/decisions", "/journal",
+      "/work", "/explore", "/about", "/architecture", "/kubernetes", "/ci-cd", "/devsecops", "/observability", "/decisions", "/journal",
     ]));
     const footer = screen.getByRole("navigation", { name: "Secondary navigation" });
     expect(within(footer).getByRole("link", { name: "Operations (private)" })).toHaveAttribute("href", "/dashboard");
@@ -93,6 +104,7 @@ describe("Platform Lab application routes", () => {
     window.history.replaceState({}, "", "/security");
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false }));
     render(<App />);
+    openLabTopics();
 
     expect(screen.getByRole("link", { name: "DevSecOps" })).toHaveAttribute("aria-current", "page");
   });
@@ -101,6 +113,7 @@ describe("Platform Lab application routes", () => {
     window.history.replaceState({}, "", "/ci-cd/run");
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false }));
     render(<App />);
+    openLabTopics();
 
     expect(screen.getByRole("link", { name: "CI/CD & GitOps" })).toHaveAttribute("aria-current", "true");
     expect(screen.getByRole("link", { name: "About" })).not.toHaveAttribute("aria-current");
@@ -110,6 +123,7 @@ describe("Platform Lab application routes", () => {
     window.history.replaceState({}, "", "/devsecops/admission");
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false }));
     render(<App />);
+    openLabTopics();
 
     expect(screen.getByRole("link", { name: "DevSecOps" })).toHaveAttribute("aria-current", "true");
   });

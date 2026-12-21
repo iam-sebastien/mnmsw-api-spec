@@ -1,8 +1,9 @@
 import { StatusPanel } from "@/components/StatusPanel";
-import { LayerCarousel } from "@/components/home/LayerCarousel";
 import { PillarGrid } from "@/components/home/PillarGrid";
 import { PipelineWalk } from "@/components/home/PipelineWalk";
 import { PromotionFlow } from "@/components/home/PromotionFlow";
+import { ContactPanel, SelectedWork } from "@/components/portfolio/PortfolioSections";
+import { PlatformLayers, PortfolioIntro } from "@/components/portfolio/PortfolioIntro";
 import { ACCESS } from "@/content/home";
 import { JOURNAL_ENTRIES, formatEntryDate } from "@/content/journal";
 import { HeroGradient } from "@/effects/HeroGradient";
@@ -23,8 +24,10 @@ export function HomePage({ status, reducedMotion }: HomePageProps) {
   useFlashlight();
 
   return (
-    <>
-      <LayerCarousel reducedMotion={reducedMotion} />
+    <main>
+      <PortfolioIntro />
+      <SelectedWork />
+      <PlatformLayers reducedMotion={reducedMotion} />
 
       <section className="home-signal shell" aria-labelledby="home-signal-title">
         <div>
@@ -99,6 +102,7 @@ export function HomePage({ status, reducedMotion }: HomePageProps) {
           </div>
         </div>
       </section>
-    </>
+      <ContactPanel />
+    </main>
   );
 }

@@ -88,8 +88,9 @@
   padding-block: clamp(44px, 8vh, 92px) 8px;
 }
 .orbit-hero__intro { max-width: 560px; }
-.orbit-hero__intro h1 { margin: 0 0 20px; font-size: clamp(44px, 5.4vw, 82px); line-height: .98; letter-spacing: -.055em; }
+.orbit-hero__intro h1 { margin: 0 0 20px; font-size: clamp(38px, 4.8vw, 72px); line-height: .98; letter-spacing: -.055em; }
 .orbit-hero__lede { max-width: 470px; margin: 0; color: #b4bab9; font-size: clamp(15px, 1.2vw, 17px); }
+.orbit-hero__actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
 
 .orbit-hero__detail { align-self: end; display: flex; justify-content: space-between; align-items: flex-end; gap: 40px; }
 .orbit-layer { max-width: 470px; animation: orbit-text-in .8s cubic-bezier(.2, .7, .2, 1) both; }
