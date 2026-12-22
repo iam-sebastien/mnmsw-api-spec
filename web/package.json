@@ -14,6 +14,8 @@
   },
   "dependencies": {
     "@fontsource-variable/instrument-sans": "5.3.1",
+    "@fontsource/instrument-serif": "5.3.1",
+    "@fontsource/marko-one": "5.3.1",
     "@radix-ui/react-slot": "1.5.4",
     "@react-three/fiber": "9.8.2",
     "@shadergradient/react": "2.4.20",
@@ -25,7 +27,6 @@
     "motion": "15.0.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "react-markdown": "10.1.0",
     "tailwind-merge": "3.7.3",
     "three": "0.187.0",
     "three-stdlib": "2.36.1"

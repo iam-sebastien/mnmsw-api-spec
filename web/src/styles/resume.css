@@ -1,0 +1,25 @@
+/* The resume page: the same frame as every inner page, with the owner's text laid out as a calm ledger. */
+.resume-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0 22px; margin: 4px 0 clamp(28px, 4vw, 44px); color: var(--muted); font-size: 15px; }
+.resume-meta a { display: inline-flex; align-items: center; min-height: 44px; color: var(--gold); }
+.resume-meta a:hover { color: var(--ink); }
+.resume-focus { margin: 0 0 14px; color: var(--muted); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+.resume-summary { max-width: 62ch; margin: 0 0 clamp(44px, 6vw, 84px); font-size: clamp(19px, 1.7vw, 23px); line-height: 1.55; letter-spacing: -.01em; }
+.resume-label { margin: clamp(36px, 5vw, 64px) 0 16px; color: var(--muted); font-family: var(--font-display); font-size: 12px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; }
+.resume-roles { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.resume-role { display: grid; grid-template-columns: minmax(190px, .36fr) minmax(0, 1fr); gap: 12px clamp(24px, 5vw, 72px); padding-block: clamp(26px, 3.4vw, 44px); border-bottom: 1px solid var(--line); }
+.resume-role__when { color: var(--muted); font-size: 14px; }
+.resume-role__when strong { display: block; margin-bottom: 6px; color: var(--ink); font-size: clamp(20px, 2vw, 26px); font-weight: 520; line-height: 1.2; letter-spacing: -.02em; }
+.resume-role h3 { margin: 0 0 14px; font-size: 18px; font-weight: 520; letter-spacing: -.01em; }
+.resume-role ul { display: grid; gap: 10px; max-width: 72ch; margin: 0; padding-left: 1.1em; font-size: 15.5px; line-height: 1.6; }
+.resume-role li::marker { color: var(--gold); }
+.resume-role__tech { max-width: 72ch; margin: 16px 0 0; color: var(--muted); font-size: 14px; }
+.resume-role__tech b { margin-right: 8px; color: var(--ink); font-weight: 600; }
+.resume-role .text-link { margin-top: 10px; }
+.resume-skills { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 clamp(24px, 5vw, 72px); margin: 0; border-top: 1px solid var(--line); }
+.resume-skill { padding-block: 16px; border-bottom: 1px solid var(--line); }
+.resume-skill dt { margin-bottom: 4px; color: var(--ink); font-size: 15px; font-weight: 520; }
+.resume-skill dd { margin: 0; color: var(--muted); font-size: 14.5px; line-height: 1.55; }
+.resume-education { margin: 0; padding-block: 16px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font-size: 16px; }
+.resume-education span { margin-left: 8px; color: var(--muted); }
+@media (max-width: 900px) { .resume-skills { grid-template-columns: 1fr; } }
+@media (max-width: 700px) { .resume-role { grid-template-columns: 1fr; } }

@@ -1,0 +1,64 @@
+/*
+  The Explore environment hero (see pages/environment/SolisHero.tsx). From 900px it is a fixed 1440 x 810 artboard, every element at the
+  coordinate it was designed at, scaled to the width of the window with --u. The picture covers; the interface is width-locked.
+  Below 900px it stacks: the picture as a band, the words under it.
+*/
+.site-frame[data-page="/environment"]::before { display: none; }
+.site-frame[data-page="/environment"] .site-header { position: absolute; inset: 0 0 auto 0; border-bottom-color: transparent; background: transparent; backdrop-filter: none; }
+
+.solis {
+  --u: calc(100vw / 1440);
+  --champagne: #e8c08a; --copper: #b9773a; --paper: #f6efe6;
+  position: relative; overflow: hidden; background: #0a0806; color: var(--paper);
+  height: max(calc(var(--u) * 810), 100svh);
+}
+.solis__scene { position: absolute; inset: 0; z-index: 1; }
+.solis__fill { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.solis__vignette { position: absolute; inset: 0; background: radial-gradient(ellipse 78% 74% at 50% 46%, transparent 38%, rgba(6, 4, 3, .34) 78%, rgba(6, 4, 3, .66) 100%); }
+/* Sparks and bright grit sit under the copy, so the left edge and the foot of the picture go a little darker. */
+.solis__scrim { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(10, 8, 6, .78) 0%, rgba(10, 8, 6, .55) 28%, rgba(10, 8, 6, 0) 52%), linear-gradient(0deg, rgba(10, 8, 6, .7) 0%, rgba(10, 8, 6, 0) 34%); }
+.solis__grain { position: absolute; inset: 0; opacity: .55; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23g)' opacity='0.05'/%3E%3C/svg%3E"); }
+
+.solis__ui { position: absolute; inset: 0 0 auto 0; z-index: 2; height: calc(var(--u) * 810); }
+.solis__ui > * { position: absolute; margin: 0; }
+
+.solis__eyebrow { left: calc(var(--u) * 42); top: calc(var(--u) * 146); display: flex; align-items: center; gap: calc(var(--u) * 12); color: rgba(232, 192, 138, .92); font-size: max(11px, calc(var(--u) * 10)); font-weight: 500; letter-spacing: .22em; line-height: 1; text-transform: uppercase; }
+.solis__eyebrow span { width: calc(var(--u) * 26); height: 1px; background: var(--champagne); }
+
+.solis__h1 { left: calc(var(--u) * 38); top: calc(var(--u) * 178); width: calc(var(--u) * 560); font-size: calc(var(--u) * 64); font-weight: 400; line-height: calc(var(--u) * 76); letter-spacing: -.012em; text-transform: uppercase; white-space: pre-wrap; }
+.solis__w { display: inline-block; white-space: nowrap; }
+.solis__w > span { display: inline-block; }
+.solis__em { font-family: "Instrument Serif", Georgia, serif; font-style: italic; font-size: 1.094em; letter-spacing: .004em; background: linear-gradient(174deg, #fff4e2 4%, var(--champagne) 38%, var(--copper) 96%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+.solis__copy { left: calc(var(--u) * 42); top: calc(var(--u) * 506); width: calc(var(--u) * 470); font-size: max(15px, calc(var(--u) * 15.5)); line-height: 1.6; color: rgba(246, 239, 230, .78); }
+.solis__copy a { color: var(--champagne); text-decoration: underline; text-underline-offset: 4px; }
+.solis__options { left: calc(var(--u) * 42); top: calc(var(--u) * 612); width: calc(var(--u) * 560); display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 12); padding: 0; list-style: none; }
+.solis__options a {
+  position: relative; display: grid; gap: 4px; min-height: 56px; padding: calc(var(--u) * 16) calc(var(--u) * 22); border-radius: calc(var(--u) * 14); background: rgba(246, 239, 230, .94);
+  color: #17100a; text-decoration: none; transition: transform .25s, background .25s, box-shadow .25s;
+}
+.solis__options a:hover { background: #fff8ee; transform: translateY(-2px); box-shadow: 0 16px 34px -14px rgba(232, 192, 138, .8); }
+.solis__options strong { font-size: max(17px, calc(var(--u) * 22)); font-weight: 400; line-height: 1.15; }
+.solis__options a > span { color: rgba(23, 16, 10, .66); font-size: max(11px, calc(var(--u) * 10.5)); letter-spacing: .18em; text-transform: uppercase; }
+.solis__options svg { position: absolute; right: calc(var(--u) * 20); top: 50%; translate: 0 -50%; color: #7a4f1e; }
+
+.solis :is(a):focus-visible { outline: 2px solid var(--champagne); outline-offset: 4px; }
+
+@media (max-width: 899px) {
+  .solis { height: auto; }
+  .solis__scene { position: relative; z-index: 1; height: min(78vw, 520px); }
+  .solis__scrim { display: none; }
+  .solis__scene::after { position: absolute; inset: auto 0 0; height: 40%; background: linear-gradient(transparent, #0a0806); content: ""; }
+  .solis__ui { position: relative; z-index: 2; inset: auto; display: grid; gap: 20px; height: auto; margin-top: -48px; padding: 0 18px 56px; }
+  .solis__ui > * { position: static; width: auto; }
+  .solis__eyebrow { font-size: 11px; letter-spacing: .14em; }
+  .solis__eyebrow span { width: 22px; flex: none; }
+  .solis__h1 { font-size: clamp(42px, 12.5vw, 64px); line-height: 1.14; }
+  .solis__copy { max-width: 36ch; margin-top: 6px; font-size: 16px; }
+  .solis__options { gap: 10px; }
+  .solis__options a { padding: 14px 16px; }
+  .solis__options svg { right: 14px; }
+}
+@media (prefers-reduced-motion: reduce) { .solis__options a { transition: none; } .solis__options a:hover { transform: none; } }
+@media (forced-colors: active) { .solis__em { background: none; color: CanvasText; } }
+.solis-more { padding-block: clamp(24px, 4vw, 48px) clamp(40px, 6vw, 80px); }

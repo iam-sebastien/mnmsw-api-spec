@@ -15,7 +15,7 @@
 .portfolio-intro__facts div + div { padding-left: 16px; border-left: 1px solid var(--line); }
 .portfolio-intro__facts dt { color: var(--muted); font-size: 12px; }
 .portfolio-intro__facts dd { margin: 0; color: var(--ink); font-family: var(--font-display); font-size: 30px; font-weight: 500; font-variant-numeric: tabular-nums; line-height: 1.1; }
-.portfolio-intro__figure { min-width: 0; margin: 0; overflow: hidden; border: 1px solid #34434a; background: radial-gradient(ellipse at 48% 50%, #22343b, #10191f 73%); }
+.portfolio-intro__figure { min-width: 0; margin: 0; overflow: hidden; border: 1px solid #34434a; background: radial-gradient(ellipse at 48% 50%, #22343b, #15212c 73%); }
 .portfolio-intro__figure-head, .portfolio-intro__figure figcaption { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 18px; }
 .portfolio-intro__figure-head { border-bottom: 1px solid var(--line); color: var(--muted); font-size: 13px; }
 .portfolio-intro__figure-head span:first-child { color: var(--gold); font-weight: 600; }

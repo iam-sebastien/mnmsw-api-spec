@@ -119,7 +119,7 @@ export function OperationsDashboard() {
           This dashboard is available only on the Tailscale-only operations host. Open the reviewer view from your
           invited Tailnet address and sign in with Keycloak; no private operations data is shown on the public site.
         </p>
-        <a className="text-link" href="/hiring">How reviewer access works <span aria-hidden="true">→</span></a>
+        <a className="text-link" href="/environment">How reviewer access works <span aria-hidden="true">→</span></a>
         <a className="text-link" href="/">Return to the public portfolio ↗</a>
       </main>
     );

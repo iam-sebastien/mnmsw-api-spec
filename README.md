@@ -23,9 +23,9 @@ read-only collection for the private operations dashboard.
 | Endpoint | Purpose |
 |---|---|
 | `/` | Public Platform Engineering Lab portfolio with live aggregate status |
-| `/about`, `/hiring`, `/architecture`, `/kubernetes`, `/kubernetes/inventory`, `/kubernetes/restore-drill`, `/ci-cd`, `/ci-cd/run`, `/devsecops`, `/devsecops/admission`, `/observability`, `/decisions`, `/journal` | Public engineering pages; `/about` is the evidence route for recruiters and hiring managers, `/hiring` is the manager/recruiter view with curated public resources, short tours and the invite-only reviewer and Keycloak-gated Homepage path (no internal hosts or service links in the public bundle), `/ci-cd/run` follows one real pipeline run from merge to staging, `/devsecops/admission` shows what the cluster's admission checks refused or warned about, `/kubernetes/inventory` lists every Argo CD application with its live sync and health, `/kubernetes/restore-drill` records Velero's first backup and restore, `/decisions` holds the decisions and the lab's limits; `/projects` and `/docs` remain as secondary pages |
+| `/architecture`, `/about`, `/resume`, `/environment`, `/live`, `/kubernetes`, `/kubernetes/inventory`, `/kubernetes/restore-drill`, `/ci-cd`, `/ci-cd/run`, `/devsecops`, `/devsecops/admission`, `/observability` | Public engineering pages; `/about` is the evidence route for recruiters and hiring managers, `/environment` (older address `/hiring`) puts the four reviewer services on one picture, each opening the real service behind its own Keycloak login (those four addresses are the only private ones in the public bundle), `/architecture` draws the whole cluster as one map, `/ci-cd/run` follows one real pipeline run from merge to staging, `/devsecops/admission` shows what the cluster's admission checks refused or warned about, `/kubernetes/inventory` lists every Argo CD application with its live sync and health, `/kubernetes/restore-drill` records Velero's first backup and restore, `/decisions` holds the decisions and the lab's limits; `/projects` and `/docs` remain as secondary pages |
 | `/dashboard` | Operations interface; detailed data is available only on the Tailscale host after Keycloak authorization |
-| `/portfolio`, `/security`, `/ops` | Aliases for `/`, `/devsecops` and `/dashboard` |
+| `/portfolio`, `/security`, `/ops`, `/work`, `/projects`, `/docs`, `/hiring` | Aliases for `/`, `/devsecops`, `/dashboard`, `/architecture` (three) and `/environment` |
 | `/api/version` | Immutable build identity for delivery verification |
 | `/api/public/status` | Sanitized `healthy` / `degraded` / `unavailable` state and check time; in a live answer also each Argo CD application's name, project, namespace, sync and health states and sync setting, filtered by `app/public_inventory.py` in both the internal API and the public process |
 | `/api/config` | Non-secret OIDC issuer and public client ID for the browser |
@@ -45,7 +45,7 @@ Homepage card points to the operator Homepage ingress at `https://homepage.lab.i
 for `platform-lab-ops-readonly` users; its catalog includes destinations without login or
 with write/admin actions. The account owner must invite reviewers to the tailnet and assign
 `platform-lab-ops-readonly` plus any required service viewer groups; each destination still
-enforces its own access policy. The public `/hiring` view explains that click path and role assignment, including the
+enforces its own access policy. The public `/environment` view (older address `/hiring`) puts the four services on one picture, each opening the real service (which asks for its own Keycloak login), and explains the click path and role assignment, including the
 destination-to-Keycloak-group matrix, elevated roles that suppress service cards, and the
 Homepage and Jenkins boundaries, without publishing private hostnames or service links.
 
@@ -89,7 +89,7 @@ environment promotion, Argo CD synchronization, admission and rollback.
 The platform runs Kubernetes on Proxmox virtual machines (three control-plane and four
 worker nodes) with Tailscale access, Longhorn storage, Traefik ingress, and platform
 observability. The public site's
-interactive architecture map explains the source-verified delivery, runtime, and access
+Kubernetes, CI/CD, DevSecOps and Observability pages explain the source-verified delivery, runtime, and access
 boundaries without publishing node identities, internal addresses, or live resource details.
 
 ## Local development
@@ -134,12 +134,11 @@ in `web/src/components/ui`. The visual effects are decorative and optional:
 |---|---|---|
 | Layer orbit | `@react-three/fiber` and `three` | Home hero |
 | Gradient | `@shadergradient/react` | Home, closing section |
-| Architecture explorer | `@react-three/fiber` and `three` | `/architecture` |
 | Glass panels | `liquid-glass-react` | Status, fact and layer panels |
 | Liquid-metal logo | Shader ported from [paper-design/liquid-logo](https://github.com/paper-design/liquid-logo) | Header and `/about` |
 
 With reduced motion every effect holds still, and without WebGL each one falls back to plain
-CSS or SVG. The gradient, glass and 3D explorer also stay static on small or low-memory devices,
+CSS or SVG. The gradient, glass and 3D views also stay static on small or low-memory devices,
 and the layer orbit is drawn with CSS there. The orbit turns with its arrows, the layer names,
 the arrow keys, a drag or swipe, and a sideways trackpad scroll.
 The 3D code loads lazily and runs only while it is on screen, and nothing is fetched from
@@ -153,6 +152,5 @@ another host.
   `web/src/effects/shaderChunkCompat.ts` fills them in before the first frame.
 - **Content:** the platform pages read `web/src/content/platform.ts`. Every statement there
   links to a file in the public repositories or was checked read-only against the cluster on
-  the date in `VERIFIED_ON`. Journal entries are Markdown files in
-  `web/src/content/journal/`, each drafted from merged pull requests. Tests fail if public
+  the date in `VERIFIED_ON`. Tests fail if public
   content contains an internal hostname, an address or a node name.

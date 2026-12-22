@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -21,6 +22,22 @@ def call(path="/", query="", method="GET", accept=""):
         captured["headers"] = dict(headers)
 
     body = b"".join(main.app(environ, start_response)).decode("utf-8")
+    return captured["status"], captured["headers"], body
+
+
+def call_bytes(path, method="GET", byte_range=""):
+    """Like `call`, but keeps the body as bytes, for the video assets, and can send a Range header."""
+    environ = {"REQUEST_METHOD": method, "PATH_INFO": path, "QUERY_STRING": ""}
+    if byte_range:
+        environ["HTTP_RANGE"] = byte_range
+    setup_testing_defaults(environ)
+    captured = {}
+
+    def start_response(status, headers):
+        captured["status"] = status
+        captured["headers"] = dict(headers)
+
+    body = b"".join(main.app(environ, start_response))
     return captured["status"], captured["headers"], body
 
 
@@ -91,14 +108,73 @@ class AppTest(unittest.TestCase):
         self.assertIn("image/svg+xml", headers["Content-Type"])
         self.assertIn("<svg", body)
 
+    def test_hero_clip_is_served_as_video_in_both_codecs(self):
+        for name, content_type in (("eagle-flight.mp4", "video/mp4"), ("eagle-flight.webm", "video/webm")):
+            status, headers, body = call_bytes("/assets/" + name)
+            self.assertEqual(status, "200 OK", name)
+            self.assertEqual(headers["Content-Type"], content_type)
+            self.assertEqual(headers["Accept-Ranges"], "bytes")
+            self.assertEqual(int(headers["Content-Length"]), len(body))
+            self.assertEqual(body, (Path(main.__file__).parent / "static" / "assets" / name).read_bytes())
+
+    def test_asset_byte_ranges_answer_partial_content(self):
+        path = "/assets/eagle-flight.mp4"
+        whole = call_bytes(path)[2]
+        size = len(whole)
+        cases = {
+            "bytes=0-99": (0, 99),
+            "bytes=100-": (100, size - 1),
+            "bytes=-10": (size - 10, size - 1),
+            f"bytes={size - 5}-{size + 500}": (size - 5, size - 1),
+        }
+        for header, (first, last) in cases.items():
+            status, headers, body = call_bytes(path, byte_range=header)
+            self.assertEqual(status, "206 Partial Content", header)
+            self.assertEqual(headers["Content-Range"], f"bytes {first}-{last}/{size}", header)
+            self.assertEqual(int(headers["Content-Length"]), last - first + 1, header)
+            self.assertEqual(body, whole[first:last + 1], header)
+
+    def test_asset_range_beyond_the_file_is_not_satisfiable(self):
+        path = "/assets/eagle-flight.webm"
+        size = len(call_bytes(path)[2])
+        for header in (f"bytes={size}-", "bytes=-0", "bytes=99999999999-"):
+            status, headers, body = call_bytes(path, byte_range=header)
+            self.assertEqual(status, "416 Range Not Satisfiable", header)
+            self.assertEqual(headers["Content-Range"], f"bytes */{size}", header)
+            self.assertEqual(body, b"", header)
+
+    def test_asset_range_that_is_not_a_single_valid_range_serves_the_whole_file(self):
+        path = "/assets/eagle-flight.mp4"
+        whole = call_bytes(path)[2]
+        for header in ("bytes=0-1,5-6", "bytes=5-1", "items=0-9", "bytes=-", "garbage"):
+            status, _, body = call_bytes(path, byte_range=header)
+            self.assertEqual(status, "200 OK", header)
+            self.assertEqual(body, whole, header)
+
+    def test_asset_head_with_a_range_sends_headers_only(self):
+        status, headers, body = call_bytes("/assets/eagle-flight.mp4", method="HEAD", byte_range="bytes=0-9")
+        self.assertEqual(status, "206 Partial Content")
+        self.assertEqual(headers["Content-Length"], "10")
+        self.assertEqual(body, b"")
+
+    def test_content_security_policy_allows_same_origin_media_only(self):
+        for path in ("/assets/eagle-flight.mp4", "/architecture"):
+            policy = call_bytes(path)[1]["Content-Security-Policy"]
+            self.assertIn("media-src 'self';", policy, path)
+            self.assertTrue(policy.startswith("default-src 'none';"), path)
+
+    def test_removed_pages_are_not_served(self):
+        for path in ("/explore", "/decisions", "/journal"):
+            self.assertEqual(call(path)[0], "404 Not Found", path)
+
     def test_legacy_static_html_files_are_not_public_routes(self):
         for path in ("/index.html", "/projects.html", "/architecture.html"):
             self.assertEqual(call(path)[0], "404 Not Found", path)
 
     def test_public_and_private_routes_use_the_react_application_shell(self):
-        for path in ("/portfolio", "/work", "/work/platform", "/work/delivery", "/work/observability", "/explore", "/about", "/architecture", "/kubernetes", "/ci-cd", "/ci-cd/run", "/devsecops",
+        for path in ("/portfolio", "/architecture", "/environment", "/resume", "/work", "/work/platform", "/work/delivery", "/work/observability", "/live", "/about", "/hiring", "/kubernetes", "/ci-cd", "/ci-cd/run", "/devsecops",
                      "/devsecops/admission", "/kubernetes/inventory", "/kubernetes/restore-drill", "/security",
-                     "/observability", "/decisions", "/journal", "/projects", "/docs", "/dashboard", "/ops"):
+                     "/observability", "/projects", "/docs", "/dashboard", "/ops"):
             status, headers, body = call(path)
             self.assertEqual(status, "200 OK", path)
             self.assertIn("text/html", headers["Content-Type"], path)
@@ -168,12 +244,24 @@ class AppTest(unittest.TestCase):
         self.assertEqual(status, "404 Not Found")
         self.assertEqual(json.loads(body), {"error": "not found"})
 
-    def test_public_frontend_bundle_does_not_embed_private_reviewer_service_hosts(self):
+    def test_public_frontend_bundle_names_only_the_reviewer_services_and_the_sign_in_host(self):
+        # The Explore environment page opens the four reviewer services directly (content/architecture.ts, SERVICE_CARDS),
+        # so those four addresses are in the public bundle on purpose; the public repositories document them already.
+        # Nothing else private may be: no other lab host, no tailnet name, no numeric address.
         scripts = list(Path(main._UI_DIR).rglob("*.js"))
         self.assertTrue(scripts, "build the React bundle before running the Python suite")
         bundle = "\n".join(script.read_text(encoding="utf-8") for script in scripts)
+        allowed = {
+            "homepage.lab.internal", "argocd.lab.internal", "jenkins.lab.internal", "grafana.lab.internal",
+            "keycloak.lab.internal",  # the one issuer the sign-in code accepts (web/src/auth/config.ts)
+        }
+        found = set(re.findall(r"[a-z0-9-]+(?:\.[a-z0-9-]+)*\.lab\.internal", bundle))
+        self.assertEqual(found - allowed, set(), "an unexpected private host is in the public bundle")
+        # The sign-in code checks a tailnet name by its suffix; no complete tailnet host name may appear.
+        self.assertIsNone(re.search(r"[a-z0-9-]+\.[a-z0-9-]+\.ts\.net", bundle))
+        self.assertIsNone(re.search(r"\b10\.10\.\d{1,3}\.\d{1,3}\b", bundle))
         for host in ("homepage.lab.internal", "argocd.lab.internal", "jenkins.lab.internal", "grafana.lab.internal"):
-            self.assertNotIn(host, bundle, host)
+            self.assertIn(f"https://{host}/", bundle, host)
 
     def test_public_live_status_is_unavailable_without_an_integration(self):
         with mock.patch.dict(os.environ, {"DASHBOARD_API_PUBLIC_URL": ""}):

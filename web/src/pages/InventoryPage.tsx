@@ -1,11 +1,14 @@
 import type { PublicApplication } from "@/api/status";
 import { EvidenceLinks } from "@/components/EvidenceLinks";
+import { FactList, Fold, Next, PageHead } from "@/components/page/parts";
 import type { usePublicStatus } from "@/hooks/usePublicStatus";
 import {
   INVENTORY_LIMITS, INVENTORY_SOURCES, PROJECTS, READING, noteFor,
 } from "@/content/inventory";
 import "@/styles/record.css";
 import "@/styles/inventory.css";
+import "@/styles/pages.css";
+import "@/styles/record-pages.css";
 
 type Status = ReturnType<typeof usePublicStatus>;
 
@@ -40,42 +43,20 @@ function readAt(checkedAt: string | null): string {
   return Number.isFinite(time.getTime()) ? `${time.toISOString().slice(11, 19)} UTC` : "not yet";
 }
 
-function ApplicationTable({ group }: { group: Group }) {
+function Wall({ group }: { group: Group }) {
   return (
-    <table className="record-table inventory-table" aria-labelledby={`${group.id}-title`}>
-      <thead>
-        <tr>
-          <th scope="col">Application</th>
-          <th scope="col">Namespace</th>
-          <th scope="col">Sync</th>
-          <th scope="col">Health</th>
-          <th scope="col">Applies changes</th>
-        </tr>
-      </thead>
-      <tbody>
-        {group.applications.flatMap((application) => {
-          const note = noteFor(application);
-          const row = (
-            <tr key={application.name}>
-              <th scope="row">{application.name}</th>
-              <td>{application.namespace ?? "none set"}</td>
-              <td className={application.sync === "Synced" ? undefined : "is-alert"}>{application.sync}</td>
-              <td className={application.health === "Healthy" ? undefined : "is-alert"}>{application.health}</td>
-              <td>{application.auto ? "Automatically" : "By hand"}</td>
-            </tr>
-          );
-          if (!note) return [row];
-          return [row, (
-            <tr key={`${application.name}-note`} className="inventory-note">
-              <td colSpan={5}>
-                {note.text}{" "}
-                {note.link && <a className="text-link" href={note.link.href}>{note.link.label} →</a>}
-              </td>
-            </tr>
-          )];
-        })}
-      </tbody>
-    </table>
+    <ul className="wall" aria-labelledby={`${group.id}-title`}>
+      {group.applications.map((application) => {
+        const alert = application.sync !== "Synced" || application.health !== "Healthy";
+        return (
+          <li key={application.name} className={alert ? "is-alert" : undefined}>
+            <strong>{application.name}</strong>
+            <span className={alert ? "is-alert-text" : undefined}>{application.sync} · {application.health}</span>
+            <span>{application.namespace ?? "none set"} · {application.auto ? "Automatic" : "By hand"}</span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -85,55 +66,46 @@ export function InventoryPage({ status }: { status: Status }) {
   const synced = applications.filter((application) => application.sync === "Synced").length;
   const healthy = applications.filter((application) => application.health === "Healthy").length;
   const live = applications.length > 0;
+  const notes = applications.flatMap((application) => {
+    const note = noteFor(application);
+    return note ? [{ application, note }] : [];
+  });
 
   return (
-    <main className="page shell">
-      <section className="page-hero">
-        <div>
-          <p className="eyebrow">FIELD NOTES / INVENTORY</p>
-          <h1>Everything Argo CD runs, right now.</h1>
-          <p className="page-lede">
-            Each row is an Argo CD application: a part of the platform declared in Git and kept in step with it. The list
-            and its states are read live from Argo CD's metrics, through the same read-only path as the status on the
-            home page. Nothing here is typed by hand, and nothing that is not green is hidden.
-          </p>
-        </div>
-        <dl className="record-facts" aria-label="The list in brief">
-          <div><dt>Applications</dt><dd>{live ? applications.length : "–"}</dd></div>
-          <div><dt>Synced</dt><dd>{live ? `${synced} of ${applications.length}` : "–"}</dd></div>
-          <div><dt>Healthy</dt><dd>{live ? `${healthy} of ${applications.length}` : "–"}</dd></div>
-          <div>
-            <dt>Read at</dt>
-            <dd>{readAt(status.checked_at)}{live && status.stale ? ", out of date" : ""}</dd>
-          </div>
-        </dl>
-      </section>
+    <main className="pf shell">
+      <PageHead title="Everything it runs," em="right now." />
+      <FactList label="The list in brief" facts={[
+        { label: "Applications", value: live ? String(applications.length) : "–" },
+        { label: "Synced", value: live ? `${synced} of ${applications.length}` : "–" },
+        { label: "Healthy", value: live ? `${healthy} of ${applications.length}` : "–" },
+        { label: "Read at", value: `${readAt(status.checked_at)}${live && status.stale ? ", out of date" : ""}` },
+      ]} />
 
-      <section id="applications"  aria-label="Applications">
+      <section id="applications" aria-label="Applications">
         {status.loading && !live && <p className="subtle-note" role="status">Reading the live list…</p>}
         {!status.loading && !live && (
-          <div className="inventory-empty" role="status">
+          <div className="wall-empty" role="status">
             <h2>The live list is unavailable right now.</h2>
-            <p>
-              The site could not read Argo CD's metrics, so it shows nothing rather than an old list. The applications
-              are declared in Git, one file each.
-            </p>
+            <p>The site could not read Argo CD's metrics, so it shows nothing rather than an old list.</p>
             <EvidenceLinks items={INVENTORY_SOURCES.slice(0, 1)} />
           </div>
         )}
         {live && groups(applications).map((group) => (
-          <div key={group.id} id={group.id} className="inventory-group">
-            <div className="inventory-group-head">
-              <h2 id={`${group.id}-title`}>{group.title}</h2>
-              <p>{group.applications.length} applications{group.body ? `. ${group.body}` : ""}</p>
-            </div>
-            <ApplicationTable group={group} />
+          <div key={group.id} id={group.id} className="wall-group">
+            <h2 id={`${group.id}-title`}>{group.title}</h2>
+            <p>{group.applications.length} applications</p>
+            <Wall group={group} />
           </div>
+        ))}
+        {notes.map(({ application, note }) => (
+          <p className="wall-note" key={application.name}>
+            <strong>{application.name}:</strong> {note.text}{" "}
+            {note.link && <a href={note.link.href}>{note.link.label} →</a>}
+          </p>
         ))}
       </section>
 
-      <section id="reading" className="record-section" aria-labelledby="reading-title">
-        <h2 id="reading-title" className="record-heading">How to read it</h2>
+      <Fold id="reading" summary="How to read it">
         <dl className="record-pairs">
           {READING.map((item) => (
             <div key={item.term}>
@@ -142,10 +114,9 @@ export function InventoryPage({ status }: { status: Status }) {
             </div>
           ))}
         </dl>
-      </section>
+      </Fold>
 
-      <section id="limits" className="record-section" aria-labelledby="limits-title">
-        <h2 id="limits-title" className="record-heading">What it does not show</h2>
+      <Fold id="limits" summary="What it does not show">
         <ul className="record-limits">
           {INVENTORY_LIMITS.map((limit) => (
             <li key={limit.title}>
@@ -154,15 +125,14 @@ export function InventoryPage({ status }: { status: Status }) {
             </li>
           ))}
         </ul>
-      </section>
-
-      <footer className="record-sources">
-        <p className="subtle-note m-0">
+        <p className="fold-note">
           The list comes from <code>/api/public/status</code>, which passes on only each application's name, project,
           namespace, sync and health states and sync setting. The page asks again every 30 seconds.
         </p>
         <EvidenceLinks items={INVENTORY_SOURCES} />
-      </footer>
+      </Fold>
+
+      <Next href="/live" label="See it as a constellation" />
     </main>
   );
 }

@@ -8,12 +8,38 @@ Notable changes to this project are documented here. This changelog follows
 
 ### Added
 
-- Add a guided platform tour to `/architecture`: ten steps that build one isometric picture of the lab, from the
-  machine and the cluster through a request, a change built once and promoted by digest, the admission and secret
-  controls, who can sign in, the observability stack and the backups, to the whole platform and its limits. Each step
-  says in words what the picture shows, links the files that back it and the page that explains it. The step is kept
-  in the address (`?tour=`), the arrow keys move between steps, movement stays under five seconds and stops with
-  reduced motion, and phones get numbered markers with a written legend.
+- Add the machines and the network to `/architecture`. A stack at the top of the page runs from the invited device down to the
+  one Dell PowerEdge R740 (outside, ways in, API front door, Kubernetes, Proxmox, hardware), joined by one flowing line, and its
+  Kubernetes band links each capability to its row on the services map below. A "Who can do what" table gives the four
+  Tailscale groups and their Kubernetes roles, as in the repository's `docs/rbac.md`. The rows were read from the running
+  cluster and the tailnet on 2026-12-21, with no names or addresses. The HAProxy and Keepalived pair is the one row the public
+  repositories do not document, and the page says so. That both machines are virtual machines, and that everything runs on
+  one R740 (the model only, no specs), is the owner's word, and the page says that too. The map's old "Underneath" row is
+  folded into the stack.
+- Add a way to reach the owner. `content/profile.ts` now publishes the LinkedIn profile and an email address (the owner chose
+  both on 2026-12-21; the phone number stays off the site, and a test fails if one appears). A "Get in touch" block ends
+  `/about` (a booking row appears there when a link is added to `booking`), every page's footer links to it, and the
+  Explore environment copy ends "No login? Ask for one", a mailto with the subject "Access to the live environment". The
+  email address is now in the public bundle and will be scraped; use a dedicated address if that matters.
+- Add `/resume`: the owner's resume as supplied, laid out in the site's page frame (a gold-tailed headline, a figures row,
+  the summary, the three roles and the platform project as a ledger, skills by group, education). The phone number and the
+  email address are left out; the address line reads "46 Lynn, Massachusetts" as the owner asked, and it is public in the
+  bundle. The platform project links to the architecture map, About now goes on to the resume, and the resume goes on to
+  Explore environment. The home page's own navigation gains the same link. Its wording is not checked against the cluster:
+  the project's counts (33 Argo CD applications, 16 Helm charts, 72 pinned plugins) are the owner's.
+- Add `/architecture`: the whole cluster drawn as one map, in seven layers (outside the cluster, build and deliver,
+  ways in, trust and identity and policy, what runs, signals, state and recovery) over the Proxmox nodes. Four paths
+  light up their lines (a commit's path, how a reviewer gets in, where signals go, where backups go); picking a box shows
+  what it does, what it talks to, a limit where it has one (Vault has no consumers yet, the backup bucket shares the
+  host, only the Linkerd demo namespace is meshed) and the file in the public repositories behind it. Each box carries a
+  health dot from the public status feed, and none are drawn when the feed is down. On a phone the details come up as a
+  sheet. Every box and line was read from the manifests, and the page says on which date.
+- Add `/live`: a 3D view of the cluster drawn from the public status feed. Each application is a point, grouped by
+  project, coloured by health and breathing when out of sync; drag to turn it, hover or focus to read a point. The
+  same list is available as labelled buttons (the fallback where WebGL is missing, and the view on phones). If the feed
+  cannot be reached it says so and draws nothing, not sample points. A "Go further" list links to the pipeline run, the
+  refused deploy, the restore drill and the reviewer view, which stays tailnet-only behind Keycloak. The home page shows
+  the same view above a link to this page.
 - Add the About, Kubernetes, CI/CD & GitOps, DevSecOps, Observability and Engineering Journal pages to the site, with
   copy checked against the public repositories and the running cluster. Journal entries are Markdown files. The
   operations interface moves to `/dashboard`; `/ops`, `/security` and `/portfolio` remain as aliases.
@@ -70,6 +96,8 @@ Notable changes to this project are documented here. This changelog follows
 
 ### Fixed
 
+- Serve `/hiring` from the Python app. It was in the React router and the navigation but not in the server's route
+  list, so opening it directly or following the link returned 404.
 - Keep anchors and keyboard focus clear of the sticky header: one scroll offset on the page replaces the per-section
   offsets, so a jump to a section or Shift+Tab never stops under the header.
 - Raise all text under 12px (labels, table headers, card numbers, notes) to 12px, and give header links a 44px hit area
@@ -99,6 +127,55 @@ Notable changes to this project are documented here. This changelog follows
   stopped compiling and no job was updated. Reworded, and a test now fails on any unbalanced single quote there.
 
 ### Changed
+
+- Final retouch after a page-by-page walk at desktop and phone size. The foot of every page now ends in a dusk horizon
+  glow (the page's sky, turned over) above one line of text; blocks on the inner pages settle into place as they scroll
+  into view (CSS view timelines, so browsers without them, and anyone who asks for less motion, simply see the block);
+  the CI/CD belt's first card lines up with the page's text column instead of the window edge; the phone menu stacks its
+  three links in one column; the last way on from `/live` is Explore environment instead of the reviewer overview.
+  `/projects` and `/docs`, two short stub pages nothing linked to, now open the architecture map like `/work` does
+  (`EditorialPage` is gone; `NotFoundPage` stays). The ScrollTide MCP tools were not connected in this session, so its
+  public pages (sections, components) were used for pattern ideas only; nothing was copied from its paid prompts.
+- Replace the home page with the Eagle hero and the platform's own sections under it. The hero is a six-second flight
+  clip that freezes into its own last frame, a wordmark behind the bird, and two stepped cards, over the template's
+  photographic scene; once the still shows, the pointer moves each layer a different distance and tips the scene a
+  couple of degrees (not on touch, not with reduced motion). The words are this site's own and say only what other
+  pages publish: the seven-node platform, 1 h 46 m from merge to staging for build 24, and a link beside each to the
+  page that shows it. The navigation, both buttons, the proof line and both cards are real links. Below 1200 pixels the
+  picture becomes a band above the text and the page scrolls, with the links behind a Menu button, so browser zoom
+  works. The copy is light ink on a feathered dusk scrim; measured against a rebuilt copy of the finished frame, the
+  headline is 3.8:1 or better (it is large text) and the paragraph 7.5:1 or better at 1200, 1280, 1440 and 1920 pixels
+  wide. Nothing sits under the hero: the page ends where the picture does (an earlier version carried the six platform
+  layers, the live cluster, a closing link and the footer below it; they were removed on request). The previous home page composition is still in the repository but no longer
+  routed. The app now serves `.webm` and `.mp4` from `/assets/`, answers byte-range requests (Safari will not play
+  video without them), and allows same-origin media in its Content-Security-Policy. The three fonts are served from
+  the site, not from Google Fonts.
+- Move every page onto one slate-dusk palette taken from the hero photograph (the near-black neutrals become slate;
+  champagne gold stays the single accent), give inner pages the home page's brand lockup in the header and the same
+  sky fading into the page behind the top of each one, and reduce the copy on the pages the home links to.
+- Rebuild `/work` as three stacked panels that pin as you scroll, each with one large figure, and add a departures
+  board of the run's stages (their times on split-flap tiles) to the top of `/ci-cd/run`. The board only restates the
+  run's own steps; the refused step is flagged.
+- Cut the navigation to four links (Architecture, About, Resume, Explore environment) and the footer to a name, the
+  environment link and the source. Every page you reach from a link now has its own layout, sharing one headline,
+  one idea and one link on: Kubernetes is a stack of slabs in depth, CI/CD a belt of steps that scrolls sideways,
+  DevSecOps a line of gates, Observability a ring of what is healthy now over the five things that watch it, the
+  inventory a wall of tiles by project, the restore drill four steps on a rail, the refused-deploy page four cards that
+  dock or stop short, About three numbered lines. The long text of each stays on the page, behind a "+" that opens when
+  the address points into it (so `#production-without-qa` still lands on its request). `/work` now shows the
+  architecture map, and `/work/platform`, `/work/delivery` and `/work/observability` show the page that replaced each
+  case study.
+- Rebuild the reviewer entry as `/environment` ("Explore environment"; `/hiring` still works) from a "forged ring"
+  product-hero template: a clip that plays once and settles into its last frame, a letter-by-letter headline, and the
+  four services a reviewer can open (Argo CD, Jenkins, Grafana, Homepage) laid on the picture. Each opens the real
+  service in a new tab, and the service asks for its own temporary Keycloak login; the page says the login is temporary
+  and that the services load only from a device on the invited tailnet. The four addresses are the only private ones in
+  the public bundle, which the public repositories already document; the Python suite now allows exactly those four and
+  the sign-in host, and still refuses any other lab host, tailnet name or numeric address. The read-only reviewer
+  overview (`/dashboard`) is linked inside the access disclosure. The template's product copy and figures are not used. The
+  reviewer roles and boundaries stay on the page behind one disclosure. Below 900 pixels it stacks, with the picture as
+  a band; with reduced motion it shows the still. The copy sits on a dark scrim on the left and bottom of the picture:
+  behind the text, the 95th-percentile pixel of the final frame gives 11:1 or better, with single sparks excepted.
 
 - CI Trivy scans run in client/server mode against the in-cluster Trivy server (mnmsw-k8s, `platform/trivy-server`),
   which keeps the vulnerability database (2 GB unpacked) in memory and downloads a new one daily. Builds never write it
@@ -158,6 +235,17 @@ Notable changes to this project are documented here. This changelog follows
 - Pass the delivery depth from the build job to the delivery job. The hand-over passed only the image, so the delivery
   job used its own default (dev) and a delivery started by `UP_TO=deliver` never reached staging, the ZAP scan, the
   approval or production. The new build parameter `DELIVER_UP_TO` (default `prod`) sets it.
+
+### Removed
+
+- Remove the guided ten-step platform tour from `/architecture` (added in #97), with its scene, steps, styles and tests. The
+  page now opens with the machines-and-network stack above the services map.
+- Remove the Explore (`/explore`), Architecture (`/architecture`), Decisions (`/decisions`) and Engineering Journal
+  (`/journal`) pages, the three case-study pages, the 3D architecture explorer, the journal entries and their Markdown
+  renderer (`react-markdown`), and the two-, ten- and thirty-minute tours. The server now answers those four addresses
+  with 404. Their write-ups remain in the public repositories (for example `docs/interview-decisions.md` in
+  mnmsw-k8s). On the About page, the skills that pointed at them now point to the Kubernetes and CI/CD pages, or only
+  to their files where no page of this site fits (incident analysis).
 
 ### Security
 

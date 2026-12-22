@@ -25,7 +25,7 @@ function StudyCard({ study, index, headingLevel }: { study: CaseStudy; index: nu
         <Title>{study.title}</Title>
         <p className="study-card__summary">{study.summary}</p>
         <div className="study-card__metric"><strong>{study.metric}</strong><span>{study.metricLabel}</span></div>
-        <a className="text-link" href={"/work/" + study.id} aria-label={"Read case study: " + study.title}>Read case study <span aria-hidden="true">→</span></a>
+        <a className="text-link" href={study.detailHref} aria-label={"Read case study: " + study.title}>Read case study <span aria-hidden="true">→</span></a>
       </div>
     </article>
   );
@@ -39,7 +39,6 @@ export function SelectedWork() {
         <p>Three projects from the lab, with the decisions, results and source behind each one.</p>
       </div>
       <StudyCards />
-      <a className="text-link portfolio-explore" href="/explore">Explore the homelab <span aria-hidden="true">→</span></a>
     </section>
   );
 }

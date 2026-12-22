@@ -1,7 +1,5 @@
 import { screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { PORTFOLIO_PROFILE } from "@/content/profile";
-
 beforeEach(() => {
   vi.resetModules();
   document.body.innerHTML = '<div id="root"></div>';
@@ -11,7 +9,7 @@ beforeEach(() => {
 describe("frontend entry point", () => {
   it("mounts the React application into the configured root", async () => {
     await import("./main");
-    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(`${PORTFOLIO_PROFILE.name}.`);
+    expect(await screen.findByRole("heading", { level: 1, name: "Watch from altitude" })).toBeInTheDocument();
   });
 
   it("fails visibly if the document has no application root", async () => {

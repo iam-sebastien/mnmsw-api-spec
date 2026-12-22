@@ -30,7 +30,6 @@ export function PortfolioIntro() {
         <LabIllustration decorative />
         <figcaption>
           <span>Proxmox · Kubernetes · Argo CD</span>
-          <a href="/explore">Explore the lab <span aria-hidden="true">→</span></a>
         </figcaption>
       </figure>
     </section>

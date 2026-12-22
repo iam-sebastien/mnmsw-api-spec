@@ -1,0 +1,85 @@
+/* /architecture: the cluster as lanes of boxes; picking a box or a path lights its lines and dims the rest. */
+/* A section of the page: the stack of machines, then the services map. */
+.arch-section { margin: 0 0 18px; font-size: clamp(22px, 2.4vw, 30px); font-weight: 500; letter-spacing: -.02em; }
+.arch-flows { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 22px; }
+.arch-chip {
+  padding: 9px 16px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--muted);
+  font: inherit; font-size: 14px; cursor: pointer; transition: color .2s, border-color .2s, background .2s;
+}
+.arch-chip:hover { color: var(--ink); border-color: rgba(214, 189, 145, .5); }
+.arch-chip[aria-pressed="true"] { color: #0f1820; background: var(--gold); border-color: var(--gold); }
+
+.arch { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 28px; align-items: start; }
+.arch-map { position: relative; border: 1px solid var(--line); border-radius: 18px; background: rgba(15, 24, 32, .72); padding: 6px 22px 10px; }
+.arch-edges { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 0; }
+.arch-edge { fill: none; stroke: var(--gold); stroke-width: 1.5; stroke-dasharray: 5 6; opacity: .9; animation: arch-flow 1.6s linear infinite; }
+#arch-arrow path { fill: var(--gold); }
+@keyframes arch-flow { to { stroke-dashoffset: -22; } }
+
+.arch-lane { position: relative; z-index: 1; display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 16px; align-items: center; padding-block: 16px; border-top: 1px solid var(--line); }
+.arch-lane:first-of-type { border-top: 0; }
+.arch-lane h2 { scroll-margin-top: 110px; margin: 0; color: var(--muted); font-size: 11px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; }
+.arch-lane ul { display: flex; flex-wrap: wrap; gap: 10px 12px; margin: 0; padding: 0; list-style: none; }
+
+.arch-node {
+  display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border: 1px solid var(--line); border-radius: 10px;
+  background: rgba(23, 35, 48, .92); color: var(--ink); font: inherit; font-size: 14px; line-height: 1.2; cursor: pointer;
+  transition: opacity .25s, border-color .2s, background .2s, transform .2s;
+}
+.arch-node:hover { border-color: rgba(214, 189, 145, .55); transform: translateY(-1px); }
+.arch-node.is-on { border-color: rgba(214, 189, 145, .75); }
+.arch-node.is-selected { background: rgba(214, 189, 145, .16); border-color: var(--gold); }
+.arch-node.is-dim { opacity: .55; }
+.arch-dot { display: none; width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+.arch-node[data-tone="good"] .arch-dot { display: inline-block; background: var(--teal); }
+.arch-node[data-tone="warn"] .arch-dot { display: inline-block; background: var(--red); }
+
+
+.arch-panel {
+  position: sticky; top: 92px; padding: 22px; border: 1px solid var(--line); border-radius: 18px; background: var(--panel);
+  max-height: calc(100vh - 120px); overflow: auto; font-size: 15px; line-height: 1.5;
+}
+.arch-panel h2 { margin: 0 0 8px; font-size: 22px; letter-spacing: -.02em; }
+.arch-panel h3 { margin: 18px 0 6px; color: var(--muted); font-size: 11px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; }
+.arch-panel p { margin: 0 0 10px; color: var(--ink); }
+.arch-scope { color: var(--muted); }
+.arch-scope b { color: var(--gold); font-weight: 500; margin-right: 6px; }
+.arch-live { color: var(--muted); font-size: 13px; }
+.arch-steps { margin: 14px 0 0; padding-left: 20px; color: var(--ink); font-size: 14px; }
+.arch-steps li { margin-bottom: 8px; }
+.arch-steps i, .arch-links i { display: block; color: var(--muted); font-style: normal; font-size: 13px; }
+.arch-links { margin: 0; padding: 0; list-style: none; }
+.arch-links li { margin-bottom: 8px; }
+.arch-links button { padding: 0; border: 0; background: none; color: var(--gold); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.arch-links i { display: inline; margin-left: 6px; }
+.arch-hint { color: var(--muted); font-size: 13px; }
+.arch-sources { display: grid; gap: 6px; margin-top: 18px; }
+.arch-sources a { color: var(--gold); text-decoration: none; font-size: 14px; }
+.arch-sources a:hover { text-decoration: underline; }
+
+.arch-close { display: none; }
+
+/* Narrow screens: the path text sits above the map, and a box's details come up as a sheet over the foot of the page. */
+@media (max-width: 1100px) {
+  .arch { grid-template-columns: 1fr; }
+  .arch-panel { position: static; order: -1; max-height: none; }
+  .arch-panel.is-open {
+    position: fixed; inset: auto 0 0 0; order: 0; z-index: 30; max-height: 52vh; border-radius: 18px 18px 0 0;
+    border-bottom: 0; background: #14202b; box-shadow: 0 -16px 50px rgba(0, 0, 0, .55);
+  }
+  .arch-close {
+    display: inline-flex; position: absolute; top: 14px; right: 14px; min-height: 36px; padding: 0 14px; align-items: center;
+    border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--ink); font: inherit; font-size: 13px; cursor: pointer;
+  }
+  .arch-panel.is-open h2 { padding-right: 76px; }
+  .arch-page:has(.arch-panel.is-open) { padding-bottom: 56vh; }
+}
+@media (max-width: 720px) {
+  .arch-edges { display: none; }
+  .arch-map { padding-inline: 14px; }
+  .arch-lane { grid-template-columns: 1fr; gap: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .arch-edge { animation: none; }
+  .arch-node, .arch-chip { transition: none; }
+}

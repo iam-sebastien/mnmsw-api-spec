@@ -34,6 +34,8 @@ describe("RestoreDrillPage", () => {
     const manifests = screen.getByRole("region", { name: "The two requests" });
     expect(within(manifests).getAllByRole("figure")).toHaveLength(2);
     expect(manifests).toHaveTextContent("kind: Restore");
-    for (const link of screen.getAllByRole("link")) expect(link).toHaveAttribute("rel", "noreferrer");
+    const outside = screen.getAllByRole("link").filter((link) => link.getAttribute("href")?.startsWith("https://"));
+    expect(outside.length).toBeGreaterThan(0);
+    for (const link of outside) expect(link).toHaveAttribute("rel", "noreferrer");
   });
 });

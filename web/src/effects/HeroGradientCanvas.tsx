@@ -29,7 +29,7 @@ export default function HeroGradientCanvas() {
         uDensity={1.3}
         uFrequency={5.5}
         uAmplitude={0}
-        color1="#101a21"
+        color1="#15212c"
         color2="#4b7480"
         color3="#d6c29c"
         reflection={0.08}

@@ -6,8 +6,11 @@ read-only cluster access; this public process has no Kubernetes token and proxie
 Routes
   GET /            browser portfolio, or JSON service identity for machine clients
   GET /portfolio   browser portfolio (same page as /)
+  GET /architecture  the whole cluster as one map, with the path of a commit and how a reviewer gets in
   GET /about       what the lab shows, for recruiters and hiring managers, and how to check it
-  GET /architecture infrastructure architecture explorer
+  GET /resume      the owner's resume (no phone or email)
+  GET /environment the four private services a reviewer can open after a Keycloak sign-in (/hiring is the older address)
+  GET /live        the cluster in 3D from the public status feed
   GET /kubernetes  the cluster and its platform components
   GET /kubernetes/inventory     every Argo CD application with its live sync and health
   GET /kubernetes/restore-drill  the first Velero backup and restore, recorded
@@ -16,10 +19,7 @@ Routes
   GET /devsecops   security controls (/security is the older address of the same page)
   GET /devsecops/admission  what the cluster's admission checks refused or warned about, in recorded dry-runs
   GET /observability monitoring, logs and traces
-  GET /decisions   the decisions behind the platform, their costs, and its limits
-  GET /journal     engineering journal
-  GET /projects    engineering projects and platform proof
-  GET /docs        engineering documentation index
+  GET /projects, /docs, /work  older addresses of /architecture
   GET /dashboard   private dashboard shell (/ops is the older address); the API itself is a separate protected service
   GET /api/public/status  sanitized aggregate status from the internal read-only API, with Argo CD's application
                           names and states (app/public_inventory.py)
@@ -55,7 +55,7 @@ SECURITY_HEADERS = [
     ("X-Frame-Options", "DENY"),
     ("Referrer-Policy", "no-referrer"),
     ("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
-     "img-src 'self' data:; font-src 'self'; connect-src 'self' https://keycloak.lab.internal; "
+     "img-src 'self' data:; media-src 'self'; font-src 'self'; connect-src 'self' https://keycloak.lab.internal; "
      "form-action 'self' https://keycloak.lab.internal; base-uri 'self'; object-src 'none'; frame-ancestors 'none'"),
     ("Cache-Control", "no-store"),
     # What the OWASP ZAP baseline scan of the delivery pipeline reports as a warning when it is missing, and a warning
@@ -68,10 +68,10 @@ SECURITY_HEADERS = [
 
 # Browser routes all receive the React application shell; the client renders the page for the path.
 _SPA_ROUTES = (
-    "/work", "/work/platform", "/work/delivery", "/work/observability",
-    "/portfolio", "/explore", "/about", "/architecture", "/kubernetes", "/ci-cd", "/devsecops", "/security", "/observability",
-    "/ci-cd/run", "/devsecops/admission", "/kubernetes/inventory", "/kubernetes/restore-drill", "/decisions",
-    "/journal", "/projects", "/docs", "/dashboard", "/ops",
+    "/architecture", "/environment", "/resume", "/work", "/work/platform", "/work/delivery", "/work/observability",
+    "/portfolio", "/live", "/about", "/hiring", "/kubernetes", "/ci-cd", "/devsecops", "/security", "/observability",
+    "/ci-cd/run", "/devsecops/admission", "/kubernetes/inventory", "/kubernetes/restore-drill",
+    "/projects", "/docs", "/dashboard", "/ops",
 )
 _ROUTES = ("/",) + _SPA_ROUTES + (
     "/healthz", "/api/greet", "/api/version", "/api/public/status", "/api/config", "/metrics",
@@ -86,6 +86,8 @@ _ASSET_TYPES = {
     ".js": "text/javascript; charset=utf-8",
     ".json": "application/json; charset=utf-8",
     ".webp": "image/webp",
+    ".webm": "video/webm",
+    ".mp4": "video/mp4",
     ".ico": "image/x-icon",
     ".woff": "font/woff",
     ".woff2": "font/woff2",
@@ -156,7 +158,30 @@ def _page(start_response, filename, head=False):
     return _send(start_response, "200 OK", body, "text/html; charset=utf-8", head)
 
 
-def _asset(start_response, path, head=False):
+_RANGE_RE = re.compile(r"bytes=(\d*)-(\d*)")
+
+
+def _byte_range(header, size):
+    """Read a single `Range: bytes=...` header against a body of `size` bytes.
+
+    Returns (first, last) inclusive, None when the header is absent or not a single well-formed range (the whole body is
+    then served, which RFC 9110 allows), or False when the range lies beyond the body. Safari will not play a video
+    unless the server answers its byte-range requests, which is why the assets directory does this.
+    """
+    match = _RANGE_RE.fullmatch((header or "").strip())
+    if not match or match.group(1) == match.group(2) == "":
+        return None
+    first, last = match.groups()
+    if first == "":  # "-N" is the last N bytes
+        count = int(last)
+        return (max(size - count, 0), size - 1) if count and size else False
+    start = int(first)
+    if last and int(last) < start:
+        return None
+    return (start, min(int(last), size - 1) if last else size - 1) if start < size else False
+
+
+def _asset(start_response, path, head=False, byte_range=None):
     """Serve the small, source-controlled portfolio assets from the assets directory."""
     relative = path.removeprefix("/assets/")
     if not relative or "/" in relative or "\\" in relative or relative in (".", ".."):
@@ -171,10 +196,23 @@ def _asset(start_response, path, head=False):
     except OSError:
         _count("assets", "404")
         return _json(start_response, "404 Not Found", {"error": "not found"}, head)
-    _count("assets", "200")
-    headers = [("Content-Type", _ASSET_TYPES[file_path.suffix]), ("Content-Length", str(len(body)))]
-    headers += SECURITY_HEADERS
-    start_response("200 OK", headers)
+    wanted = _byte_range(byte_range, len(body))
+    if wanted is False:
+        _count("assets", "416")
+        start_response("416 Range Not Satisfiable", [("Content-Range", f"bytes */{len(body)}"), ("Content-Length", "0")]
+                       + SECURITY_HEADERS)
+        return []
+    headers = [("Content-Type", _ASSET_TYPES[file_path.suffix]), ("Accept-Ranges", "bytes")]
+    if wanted:
+        first, last = wanted
+        _count("assets", "206")
+        headers += [("Content-Range", f"bytes {first}-{last}/{len(body)}"), ("Content-Length", str(last - first + 1))]
+        status, body = "206 Partial Content", body[first:last + 1]
+    else:
+        _count("assets", "200")
+        headers.append(("Content-Length", str(len(body))))
+        status = "200 OK"
+    start_response(status, headers + SECURITY_HEADERS)
     return [] if head else [body]
 
 
@@ -291,7 +329,7 @@ def app(environ, start_response):
     head = method == "HEAD"
 
     if path.startswith("/assets/"):
-        return _asset(start_response, path, head)
+        return _asset(start_response, path, head, environ.get("HTTP_RANGE"))
 
     if path.startswith("/ui/"):
         return _ui_asset(start_response, path, head)

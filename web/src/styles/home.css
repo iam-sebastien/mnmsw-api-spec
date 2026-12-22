@@ -28,7 +28,7 @@
   content: "";
   pointer-events: none;
   background:
-    linear-gradient(90deg, rgba(10, 13, 18, .98) 0%, rgba(10, 13, 18, .75) 28%, rgba(10, 13, 18, 0) 57%),
+    linear-gradient(90deg, rgba(15, 24, 32, .98) 0%, rgba(15, 24, 32, .75) 28%, rgba(15, 24, 32, 0) 57%),
     linear-gradient(to top, var(--bg), transparent 28%);
 }
 .orbit-canvas { position: absolute !important; inset: 0; animation: orbit-fade-in 1.4s ease both; }
@@ -53,7 +53,7 @@
   width: var(--orb-size);
   aspect-ratio: 1;
   border-radius: 50%;
-  background: radial-gradient(circle at 34% 30%, color-mix(in srgb, var(--orb-rim) 55%, var(--orb-base)) 0%, var(--orb-base) 24%, var(--orb-shade) 64%, #040608 100%);
+  background: radial-gradient(circle at 34% 30%, color-mix(in srgb, var(--orb-rim) 55%, var(--orb-base)) 0%, var(--orb-base) 24%, var(--orb-shade) 64%, #0a1118 100%);
   box-shadow: inset 2px 2px 8px -3px color-mix(in srgb, var(--orb-rim) 70%, transparent);
   will-change: transform;
 }
@@ -123,7 +123,7 @@
   border: 1px solid var(--line);
   border-radius: 50%;
   color: var(--ink);
-  background: rgba(8, 11, 16, .45);
+  background: rgba(11, 18, 25, .45);
   transition: border-color .3s ease, background .3s ease;
 }
 .orbit-nav__step:hover { border-color: rgba(203, 181, 141, .6); background: rgba(203, 181, 141, .08); }
@@ -173,7 +173,7 @@
 .pipeline-walk__token { position: absolute; top: 50%; left: calc(var(--walk-progress, 0) * 100%); width: 9px; height: 9px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 5px rgba(203, 181, 141, .12); transform: translate(-50%, -50%); }
 
 /* ---- Promotion ------------------------------------------------------------------------------------------------ */
-.promotion { padding-block: clamp(80px, 11vw, 150px); background: linear-gradient(180deg, transparent, #0b1017 16%, #0b1017 84%, transparent); }
+.promotion { padding-block: clamp(80px, 11vw, 150px); background: linear-gradient(180deg, transparent, #101b24 16%, #101b24 84%, transparent); }
 .promotion__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 420px); column-gap: clamp(40px, 8vw, 120px); }
 .promotion__intro { grid-column: 1 / -1; max-width: 720px; margin-bottom: clamp(24px, 4vw, 48px); }
 .promotion__intro h2 { margin: 0 0 18px; font-size: clamp(34px, 4.4vw, 60px); line-height: 1.02; letter-spacing: -.045em; }
@@ -187,7 +187,7 @@
 .promotion__steps p { color: #a9b0b1; }
 .promotion__steps .promotion__gate { margin: 6px 0 0; color: var(--ink); font-size: 14px; }
 .promotion__gate span { margin-right: 10px; color: var(--muted); font-size: 10px; letter-spacing: .2em; text-transform: uppercase; }
-.promotion__panel { position: sticky; top: calc(50svh - 130px); align-self: start; margin: 0; padding: 26px; border: 1px solid var(--line); border-radius: 18px; background: rgba(12, 17, 24, .72); }
+.promotion__panel { position: sticky; top: calc(50svh - 130px); align-self: start; margin: 0; padding: 26px; border: 1px solid var(--line); border-radius: 18px; background: rgba(16, 26, 35, .72); }
 .promotion__panel figcaption { margin-bottom: 20px; color: var(--muted); font-size: 11px; letter-spacing: .08em; }
 .promotion__panel ul { margin: 0; padding: 0; display: grid; gap: 10px; list-style: none; }
 .promotion__panel li { display: grid; grid-template-columns: 78px minmax(0, 1fr); align-items: center; gap: 14px; padding: 16px 18px; border: 1px solid transparent; border-radius: 12px; background: rgba(255, 255, 255, .02); transition: border-color .6s ease, background .6s ease; }
@@ -210,7 +210,7 @@
 /* The object that turns with the pointer. Its canvas is decoration; the turn button is the keyboard and touch way in. */
 .pillar-art { position: relative; height: clamp(150px, 15vw, 190px); margin-inline: -8px; }
 .pillar-art canvas { display: block; width: 100%; height: 100%; }
-.pillar-art__turn { position: absolute; top: 4px; right: 4px; z-index: 2; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: rgba(8, 11, 16, .65); color: var(--muted); font-size: 17px; line-height: 1; cursor: pointer; opacity: 0; transition: opacity 180ms ease, color 180ms ease, border-color 180ms ease; }
+.pillar-art__turn { position: absolute; top: 4px; right: 4px; z-index: 2; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: rgba(11, 18, 25, .65); color: var(--muted); font-size: 17px; line-height: 1; cursor: pointer; opacity: 0; transition: opacity 180ms ease, color 180ms ease, border-color 180ms ease; }
 .home-pillars li:hover .pillar-art__turn, .pillar-art__turn:focus-visible { opacity: 1; }
 .pillar-art__turn:hover, .pillar-art__turn:focus-visible { color: var(--gold); border-color: var(--gold); }
 .pillar-art__turn:focus-visible { outline: 1px solid var(--gold); outline-offset: 3px; }
@@ -221,7 +221,7 @@
 .home-pillars__go { margin-top: auto; color: var(--muted); transition: transform .4s ease, color .4s ease; }
 .home-pillars li:hover .home-pillars__go { color: var(--gold); transform: translateX(6px); }
 
-.home-access { padding-block: clamp(80px, 10vw, 130px); border-block: 1px solid var(--line); background: #0e131b; }
+.home-access { padding-block: clamp(80px, 10vw, 130px); border-block: 1px solid var(--line); background: #121e28; }
 .home-access__columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(20px, 3vw, 40px); margin-top: clamp(28px, 4vw, 48px); }
 .home-access__columns > div { padding: clamp(24px, 3vw, 40px); }
 .home-access h3 { margin: 0 0 18px; font-size: 24px; letter-spacing: -.02em; }

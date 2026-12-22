@@ -40,3 +40,23 @@
   .run-step .run-time { flex-direction: row; align-items: baseline; gap: 10px; }
   .run-changes { grid-template-columns: 1fr; }
 }
+
+/* The board: each step is a departure, its time on split-flap tiles. */
+.run-board { margin-bottom: clamp(40px, 6vw, 80px); }
+.run-board ol { display: grid; margin: 0; padding: 10px; list-style: none; border: 1px solid var(--line); border-radius: 22px; background: linear-gradient(180deg, #15212c, #0d151c); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05), 0 30px 80px rgba(5, 10, 15, .45); }
+.run-board li + li { border-top: 1px solid rgba(214, 228, 240, .08); }
+.run-board a { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: clamp(14px, 3vw, 36px); min-height: 64px; padding: 10px clamp(12px, 2vw, 24px); border-radius: 14px; transition: background 180ms ease; }
+.run-board a:hover { background: rgba(214, 189, 145, .07); }
+.run-board__time { display: inline-flex; gap: 3px; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; }
+.run-board__flap {
+  position: relative; display: inline-grid; place-items: center; min-width: 1ch; height: 2.1em; padding-inline: .32em; border-radius: 6px;
+  background: linear-gradient(180deg, #1f2e3b 0 49%, #172430 50% 100%); color: #f4f6f8; font-size: clamp(15px, 2vw, 22px); font-weight: 600;
+  transform-origin: 50% 50%; animation: run-flap .5s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--d) * 55ms);
+}
+.run-board__flap::after { position: absolute; inset: 50% 0 auto; height: 1px; content: ""; background: rgba(5, 10, 15, .75); }
+@keyframes run-flap { from { transform: perspective(300px) rotateX(-88deg); opacity: 0; } to { transform: perspective(300px) rotateX(0); opacity: 1; } }
+.run-board__title { font-family: var(--font-display); font-size: clamp(17px, 2.2vw, 26px); font-weight: 500; letter-spacing: -.02em; }
+.run-board__go { color: var(--gold); font-size: 20px; }
+.run-board__flag { padding: 4px 10px; border: 1px solid var(--red); border-radius: 999px; color: var(--red); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+.run-board a.is-refused .run-board__flap { color: var(--red); }
+@media (prefers-reduced-motion: reduce) { .run-board__flap { animation: none; } }

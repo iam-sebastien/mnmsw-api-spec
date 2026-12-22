@@ -1,4 +1,5 @@
 import { EXPLORE_STOPS, type ExploreStopId } from "@/content/explore";
+import "@/styles/explore.css";
 
 type Point = readonly [number, number];
 const point = ([x, y]: Point) => x + "," + y;
@@ -32,7 +33,7 @@ function Cabinet({ x, y, width, depth, height, lights = 5 }: {
         return (
           <g key={i}>
             <polygon points={polygon(face(.1, lift), face(.9, lift), face(.9, lift + slot), face(.1, lift + slot))}
-              fill="#10191f" stroke="#36444c" strokeWidth=".8" />
+              fill="#15212c" stroke="#36444c" strokeWidth=".8" />
             <circle cx={face(.19, lift + slot * .55)[0]} cy={face(.19, lift + slot * .55)[1]} r="1.7"
               fill={i % 3 === 0 ? "#dfc38c" : "#82b7ae"} />
             <path d={"M " + point(face(.37, lift + slot * .55)) + " L " + point(face(.78, lift + slot * .55))}
@@ -159,7 +160,7 @@ export function LabIllustration({ selected = "foundation", onSelect, decorative 
           <stop stopColor="#879194" /><stop offset="1" stopColor="#37464f" />
         </linearGradient>
         <linearGradient id="lab-floor" x1="0" y1="0" x2="1" y2="1">
-          <stop stopColor="#25343c" /><stop offset="1" stopColor="#111a20" />
+          <stop stopColor="#25343c" /><stop offset="1" stopColor="#15212c" />
         </linearGradient>
         <pattern id="lab-dots" width="19" height="19" patternUnits="userSpaceOnUse">
           <circle cx="1" cy="1" r=".9" fill="#91a3a6" opacity=".23" />

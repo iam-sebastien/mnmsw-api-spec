@@ -1,0 +1,81 @@
+/* About, Inventory, the restore drill and the admission demo: one idea each, the detail behind a fold. */
+.ph-facts { display: flex; flex-wrap: wrap; gap: 14px clamp(28px, 5vw, 72px); margin: 0 0 clamp(36px, 5vw, 64px); }
+.ph-facts div { display: flex; flex-direction: column-reverse; }
+.ph-facts dd { margin: 0; font-size: clamp(26px, 3.2vw, 44px); font-weight: 500; line-height: 1.05; letter-spacing: -.03em; }
+.ph-facts dt { margin-top: 8px; color: var(--muted); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+
+.fold { margin-top: 14px; border-top: 1px solid var(--line); }
+.fold > summary { display: flex; align-items: center; justify-content: space-between; min-height: 56px; color: var(--ink); cursor: pointer; font-size: 17px; list-style: none; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::after { color: var(--gold); content: "+"; font-size: 22px; line-height: 1; }
+.fold[open] > summary::after { content: "–"; }
+.fold > summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+.fold > div { padding-bottom: 28px; }
+.fold .record-table, .fold .record-code { margin-top: 8px; }
+.fold :is(h3, h4) { margin: 0 0 6px; font-size: 17px; letter-spacing: -.01em; }
+.fold li p, .fold dd p { margin: 0; }
+.fold-note { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
+
+/* About: three chapters, each a giant numeral and one line. */
+.chapters { margin: 0 0 clamp(28px, 4vw, 56px); padding: 0; list-style: none; }
+.chapters li { display: grid; grid-template-columns: minmax(96px, 18%) 1fr; align-items: center; gap: clamp(16px, 4vw, 56px); padding-block: clamp(20px, 3vw, 40px); border-top: 1px solid var(--line); }
+.chapters__no { color: transparent; font-size: clamp(72px, 12vw, 176px); font-weight: 600; line-height: .8; letter-spacing: -.06em; -webkit-text-stroke: 1px var(--gold); }
+.chapters p { max-width: 36ch; margin: 0; font-size: clamp(22px, 2.8vw, 38px); line-height: 1.12; letter-spacing: -.025em; }
+.skills-list { margin: 0; padding: 0; list-style: none; }
+.skills-list li { display: grid; grid-template-columns: minmax(0, 1.2fr) auto auto; gap: 8px 24px; align-items: center; padding-block: 10px; border-top: 1px solid var(--line); }
+.skills-list li:first-child { border-top: 0; }
+.skills-list strong { font-weight: 500; }
+.skills-list a { display: inline-flex; align-items: center; min-height: 44px; color: var(--gold); }
+.skills-list a:hover { color: var(--ink); }
+.about-by { margin: 28px 0 0; color: var(--muted); }
+.about-by a { color: var(--gold); }
+@media (max-width: 640px) { .chapters li { grid-template-columns: 1fr; gap: 12px; } .skills-list li { grid-template-columns: 1fr auto; } .skills-list strong { grid-column: 1 / -1; } }
+
+/* Inventory: every application as a tile on a wall, grouped by project. */
+.wall-group { margin-bottom: clamp(28px, 4vw, 48px); }
+.wall-group h2 { margin: 0 0 4px; font-size: clamp(22px, 2.4vw, 30px); letter-spacing: -.02em; }
+.wall-group > p { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
+.wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.wall li { position: relative; min-height: 84px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+.wall li::before { position: absolute; top: 16px; right: 16px; width: 10px; height: 10px; border-radius: 50%; background: var(--teal); content: ""; }
+.wall li.is-alert { border-color: rgba(201, 135, 135, .6); }
+.wall li.is-alert::before { background: var(--red); }
+.wall strong { display: block; padding-right: 22px; font-size: 15px; font-weight: 500; overflow-wrap: anywhere; }
+.wall span { display: block; margin-top: 6px; color: var(--muted); font-size: 13px; }
+.wall .is-alert-text { color: #e5b3b3; }
+.wall-note { margin: 12px 0 0; color: var(--muted); font-size: 14px; }
+.wall-note a { color: var(--gold); }
+.wall-empty { padding: 28px; border: 1px solid var(--line); border-radius: 18px; background: var(--panel); }
+.wall-empty h2 { margin: 0 0 8px; }
+
+/* Restore drill: four steps on one rail. */
+.rail { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; margin: 0 0 clamp(24px, 4vw, 48px); padding: 0; list-style: none; }
+.rail::before { position: absolute; top: 14px; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, var(--gold), var(--line)); content: ""; }
+.rail li { position: relative; padding-top: 42px; }
+.rail li::before { position: absolute; top: 8px; left: 0; width: 13px; height: 13px; border: 1px solid var(--gold); border-radius: 50%; background: var(--bg); content: ""; }
+.rail time { color: var(--gold); font-size: 14px; letter-spacing: .06em; }
+.rail h2 { margin: 6px 0 4px; font-size: clamp(18px, 1.8vw, 24px); line-height: 1.15; letter-spacing: -.02em; }
+.rail summary { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); cursor: pointer; }
+.rail summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.rail details p { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
+@media (max-width: 800px) { .rail { grid-template-columns: 1fr; } .rail::before { top: 0; bottom: 0; left: 6px; right: auto; width: 1px; height: auto; } .rail li { padding: 0 0 18px 34px; } .rail li::before { top: 4px; } }
+
+/* Admission: each request goes to the cluster; the admitted dock, the refused stop short. */
+.dock { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
+.dock__card { position: relative; padding: 22px; border: 1px solid var(--line); border-radius: 20px; background: var(--panel); animation: dock-in 700ms var(--ease-out) both; }
+.dock__card:nth-child(2) { animation-delay: 120ms; } .dock__card:nth-child(3) { animation-delay: 240ms; } .dock__card:nth-child(4) { animation-delay: 360ms; }
+.dock__card.is-refused { border-color: rgba(201, 135, 135, .65); animation-name: dock-refused; }
+.dock__head { display: flex; align-items: center; gap: 12px; }
+.dock__mark { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--teal); border-radius: 50%; color: var(--teal); font-size: 22px; }
+.is-refused .dock__mark { border-color: var(--red); color: var(--red); }
+.dock__verdict { font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
+.dock__head span:last-child { margin-left: auto; color: var(--muted); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+.dock__card h2 { margin: 18px 0 6px; font-size: clamp(20px, 2vw, 26px); line-height: 1.12; letter-spacing: -.025em; }
+.dock__by { margin: 0; color: var(--muted); font-size: 14px; }
+.dock__card .fold { margin-top: 16px; }
+.dock__card dl { display: grid; gap: 14px; margin: 0; }
+.dock__card dt { color: var(--gold); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+.dock__card dd { margin: 4px 0 0; }
+@keyframes dock-in { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
+@keyframes dock-refused { 0% { opacity: 0; transform: translateX(-28px); } 55% { opacity: 1; transform: translateX(10px); } 70% { transform: translateX(-3px); } 100% { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .dock__card, .dock__card.is-refused { animation: none; } }

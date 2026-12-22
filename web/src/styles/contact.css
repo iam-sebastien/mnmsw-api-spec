@@ -1,0 +1,13 @@
+/* Get in touch: a ledger of ways to reach the owner, the same rows-with-a-gold-arrow language as the next link. */
+.contact { margin-top: clamp(40px, 6vw, 84px); }
+.contact h2 { margin: 0 0 16px; color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; }
+.contact ul { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.contact li { border-bottom: 1px solid var(--line); }
+.contact a { display: flex; align-items: baseline; gap: 20px; min-height: 44px; padding-block: clamp(16px, 2.2vw, 26px); color: var(--ink); }
+.contact a > span:first-child { min-width: 6rem; color: var(--muted); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; }
+.contact strong { flex: 1; overflow-wrap: anywhere; font-size: clamp(20px, 2.6vw, 34px); font-weight: 500; letter-spacing: -.02em; }
+.contact i { color: var(--gold); font-size: clamp(20px, 2.4vw, 30px); font-style: normal; transition: transform 220ms var(--ease-out); }
+.contact a:hover i, .contact a:focus-visible i { transform: translateX(8px); }
+.contact a:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+@media (max-width: 600px) { .contact a { flex-wrap: wrap; gap: 2px 12px; } .contact a > span:first-child { flex-basis: 100%; } .contact strong { font-size: 19px; } }
+@media (prefers-reduced-motion: reduce) { .contact i { transition: none; } .contact a:hover i { transform: none; } }

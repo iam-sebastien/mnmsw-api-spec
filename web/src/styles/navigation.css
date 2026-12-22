@@ -1,56 +1,27 @@
-/* Lab topics disclosure for the desktop primary navigation. */
-.nav-topics { position: relative; }
-.nav-topics > summary {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 44px;
-  padding: 9px 10px;
-  color: var(--muted);
-  cursor: pointer;
-  list-style: none;
-  white-space: nowrap;
-  transition: color 180ms ease;
-}
-.nav-topics > summary::-webkit-details-marker { display: none; }
-.nav-topics > summary::after {
-  width: 6px;
-  height: 6px;
-  border-right: 1px solid currentColor;
-  border-bottom: 1px solid currentColor;
-  content: "";
-  transform: translateY(-2px) rotate(45deg);
-  transition: transform 180ms var(--ease-out);
-}
-.nav-topics[open] > summary::after { transform: translateY(2px) rotate(225deg); }
-.nav-topics[data-active] > summary, .nav-topics[open] > summary, .nav-topics > summary:hover { color: var(--ink); }
-.nav-topics > summary:focus-visible { border-radius: 6px; outline: 2px solid var(--gold); outline-offset: 4px; }
-.nav-topics__panel {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  z-index: 40;
-  min-width: 220px;
-  display: grid;
-  gap: 4px;
-  padding: 8px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--bg-raised);
-  box-shadow: 0 20px 48px rgba(0, 0, 0, .38);
-}
-.nav-topics__panel a {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 9px 12px;
-  border-radius: 8px;
-  color: var(--muted);
-  white-space: nowrap;
-  transition: color 180ms ease, background 180ms ease;
-}
-.nav-topics__panel a:hover, .nav-topics__panel a[aria-current] { background: var(--gold-soft); color: var(--ink); }
-.nav-topics__panel a[aria-current="page"] { color: var(--gold); }
+/* The primary navigation: four links, the current one marked by more than colour. */
 /* The current page is marked by more than colour (WCAG 1.4.1). */
-.site-header .nav-links > a[aria-current], .nav-topics[data-active] > summary, .nav-topics__panel a[aria-current] { text-decoration: underline; text-decoration-color: var(--gold); text-decoration-thickness: 1px; text-underline-offset: 6px; }
+.site-header .nav-links > a[aria-current] { text-decoration: underline; text-decoration-color: var(--gold); text-decoration-thickness: 1px; text-underline-offset: 6px; }
 .site-header :is(a, summary):focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+
+/* The foot of every page: a dusk horizon glow under one line of text, the sky at the top of the page turned over. */
+.site-footer { position: relative; isolation: isolate; overflow: hidden; margin-top: clamp(40px, 7vw, 110px); }
+.site-footer .footer { padding-bottom: 44px; border-top: 0; }
+.site-footer::before {
+  position: absolute; inset: 0 -20%; z-index: -1; content: "";
+  background: radial-gradient(60% 165% at 50% 118%, rgba(214, 189, 145, .4), rgba(134, 170, 166, .13) 44%, transparent 72%);
+  animation: footer-drift 24s ease-in-out infinite alternate;
+}
+.site-footer::after { position: absolute; inset: 0 0 auto; height: 1px; content: ""; background: linear-gradient(90deg, transparent, rgba(214, 189, 145, .5) 50%, transparent); }
+@keyframes footer-drift { to { transform: translateX(9%); } }
+
+/* Scroll-driven entrances: a block settles into place as it comes into view. Browsers without view timelines, and
+   anyone who asks for less motion, simply see the block. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .site-content :is(.ph-figures, .ph-next, .ph-checked, .fold, .chapters li, .live-page__ways li, .resume-role, .resume-skill, .infra-layer, .infra-who) {
+      animation: settle linear both; animation-timeline: view(); animation-range: entry 0% entry 38%;
+    }
+    @keyframes settle { from { opacity: 0; translate: 0 26px; } to { opacity: 1; translate: none; } }
+  }
+}
+@media (prefers-reduced-motion: reduce) { .site-footer::before { animation: none; } }
