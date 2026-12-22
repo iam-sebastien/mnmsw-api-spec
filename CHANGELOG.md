@@ -238,6 +238,8 @@ Notable changes to this project are documented here. This changelog follows
 
 ### Removed
 
+- Remove the guided ten-step platform tour from `/architecture` (added in #97), with its scene, steps, styles and tests. The
+  page now opens with the machines-and-network stack above the services map.
 - Remove the Explore (`/explore`), Architecture (`/architecture`), Decisions (`/decisions`) and Engineering Journal
   (`/journal`) pages, the three case-study pages, the 3D architecture explorer, the journal entries and their Markdown
   renderer (`react-markdown`), and the two-, ten- and thirty-minute tours. The server now answers those four addresses
