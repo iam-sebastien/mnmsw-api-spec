@@ -1,5 +1,6 @@
 import { ArchitectureExplorer } from "@/components/ArchitectureExplorer";
 import { StatusPanel } from "@/components/StatusPanel";
+import { ArchitectureTour } from "@/components/tour/ArchitectureTour";
 import type { usePublicStatus } from "@/hooks/usePublicStatus";
 
 /** Pages that are a short editorial list: the architecture explorer page and the two secondary pages. */
@@ -62,6 +63,7 @@ export function EditorialPage({ path, status }: { path: string; status: ReturnTy
           {status.loading && <p className="subtle-note" role="status">Checking live status…</p>}
         </div>
       </section>
+      {path === "/architecture" && <ArchitectureTour />}
       {path === "/architecture" && <ArchitectureExplorer />}
       <section className="editorial-list" aria-label={`${page.eyebrow} entries`}>
         {page.entries.map(([number, title, copy]) => (
