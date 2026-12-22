@@ -27,7 +27,7 @@ describe("InventoryPage", () => {
   it("groups the live list by project, known projects first, and counts it", () => {
     render(<InventoryPage status={status()} />);
 
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Everything Argo CD runs, right now.");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Everything it runs, right now.");
     const headings = screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
     expect(headings.slice(0, 4)).toEqual(["Platform", "Workloads", "sandbox", "No project"]);
     const summary = screen.getByLabelText("The list in brief");
@@ -38,21 +38,22 @@ describe("InventoryPage", () => {
     expect(summary).not.toHaveTextContent("out of date");
   });
 
-  it("marks states that are not green and explains the expected one", () => {
+  it("puts every application on the wall, marks states that are not green and explains the expected one", () => {
     render(<InventoryPage status={status()} />);
 
-    const platform = screen.getByRole("table", { name: "Platform" });
-    const jenkins = within(platform).getByRole("rowheader", { name: "jenkins" }).closest("tr") as HTMLElement;
-    expect(within(jenkins).getByText("OutOfSync")).toHaveClass("is-alert");
-    expect(within(jenkins).getByText("Healthy")).not.toHaveClass("is-alert");
-    expect(jenkins).toHaveTextContent("Automatically");
-    const vault = within(platform).getByRole("rowheader", { name: "vault" }).closest("tr") as HTMLElement;
+    const platform = screen.getByRole("list", { name: "Platform" });
+    const jenkins = within(platform).getByText("jenkins").closest("li") as HTMLElement;
+    expect(jenkins).toHaveClass("is-alert");
+    expect(jenkins).toHaveTextContent("OutOfSync · Healthy");
+    expect(jenkins).toHaveTextContent("Automatic");
+    const vault = within(platform).getByText("vault").closest("li") as HTMLElement;
+    expect(vault).not.toHaveClass("is-alert");
     expect(vault).toHaveTextContent("By hand");
 
-    const workloads = screen.getByRole("table", { name: "Workloads" });
-    expect(within(workloads).getByText("Degraded")).toHaveClass("is-alert");
-    expect(within(workloads).getByRole("link", { name: /Why production has no image/ })).toHaveAttribute("href", "/ci-cd/run#production");
-    expect(screen.getByRole("table", { name: "sandbox" })).toHaveTextContent("none set");
+    const workloads = screen.getByRole("list", { name: "Workloads" });
+    expect(within(workloads).getByText("mnmsw-api-spec-prod").closest("li")).toHaveClass("is-alert");
+    expect(screen.getByRole("link", { name: /Why production has no image/ })).toHaveAttribute("href", "/ci-cd/run#production");
+    expect(screen.getByRole("list", { name: "sandbox" })).toHaveTextContent("none set");
   });
 
   it("says when the list is out of date", () => {
@@ -64,15 +65,15 @@ describe("InventoryPage", () => {
   it("shows nothing from memory while loading or when the live list is unavailable", () => {
     const { rerender } = render(<InventoryPage status={status({ status: "unavailable", checked_at: null, applications: undefined, loading: true })} />);
     expect(screen.getByText("Reading the live list…")).toBeInTheDocument();
-    expect(screen.queryByRole("table")).toBeNull();
+    expect(document.querySelector(".wall")).toBeNull();
 
     rerender(<InventoryPage status={status({ status: "unavailable", checked_at: null, applications: undefined })} />);
     expect(screen.getByRole("heading", { name: "The live list is unavailable right now." })).toBeInTheDocument();
     expect(screen.getByLabelText("The list in brief")).toHaveTextContent("Read atnot yet");
-    expect(screen.queryByRole("table")).toBeNull();
+    expect(document.querySelector(".wall")).toBeNull();
   });
 
-  it("explains the states and the page's limits", () => {
+  it("keeps the states and the page's limits one click away", () => {
     render(<InventoryPage status={status()} />);
 
     const reading = screen.getByRole("region", { name: "How to read it" });

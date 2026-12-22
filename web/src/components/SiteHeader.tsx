@@ -1,70 +1,18 @@
 import { useEffect, useRef, useState } from "react";
-import { LiquidLogo } from "./LiquidLogo";
 import { AnimatedBackground } from "./ui/animated-background";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 
+/** Four ways in, and no more. Every other page is reached from one of these, or from the page before it. */
 export const NAVIGATION = [
-  ["/work", "Work"],
-  ["/explore", "Explore"],
-  ["/about", "About"],
-  ["/hiring", "Hiring view"],
   ["/architecture", "Architecture"],
-  ["/kubernetes", "Kubernetes"],
-  ["/ci-cd", "CI/CD & GitOps"],
-  ["/devsecops", "DevSecOps"],
-  ["/observability", "Observability"],
-  ["/decisions", "Decisions"],
-  ["/journal", "Journal"],
+  ["/about", "About"],
+  ["/resume", "Resume"],
+  ["/environment", "Explore environment"],
 ] as const;
-
-const PRIMARY_NAVIGATION_LENGTH = 4;
-const STATIC_LOGO_ROUTES = new Set(["/", "/architecture", "/about", "/hiring", "/dashboard"]);
 
 /** The page itself is "page"; a page under it, such as /ci-cd/run under /ci-cd, marks its parent as "true". */
 function navCurrent(path: string, href: string): "page" | "true" | undefined {
   return path === href ? "page" : path.startsWith(`${href}/`) ? "true" : undefined;
-}
-
-function LabTopics({ activePath }: { activePath: string }) {
-  const menu = useRef<HTMLDetailsElement>(null);
-  const summary = useRef<HTMLElement>(null);
-  const topics = NAVIGATION.slice(PRIMARY_NAVIGATION_LENGTH);
-
-  useEffect(() => {
-    const closeOutside = (event: PointerEvent) => {
-      if (menu.current && !menu.current.contains(event.target as Node)) menu.current.open = false;
-    };
-    const closeOnFocusOutside = (event: FocusEvent) => {
-      if (menu.current && !menu.current.contains(event.target as Node)) menu.current.open = false;
-    };
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && menu.current?.open && menu.current.contains(document.activeElement)) {
-        event.preventDefault();
-        menu.current.open = false;
-        summary.current?.focus();
-      }
-    };
-    document.addEventListener("pointerdown", closeOutside);
-    document.addEventListener("focusin", closeOnFocusOutside);
-    document.addEventListener("keydown", closeOnEscape);
-    return () => {
-      document.removeEventListener("pointerdown", closeOutside);
-      document.removeEventListener("focusin", closeOnFocusOutside);
-      document.removeEventListener("keydown", closeOnEscape);
-    };
-  }, []);
-
-  return (
-    <details ref={menu} className="nav-topics"
-      data-active={topics.some(([href]) => Boolean(navCurrent(activePath, href))) || undefined}>
-      <summary ref={summary}>Lab topics</summary>
-      <div className="nav-topics__panel">
-        {topics.map(([href, label]) => (
-          <a key={href} href={href} aria-current={navCurrent(activePath, href)}>{label}</a>
-        ))}
-      </div>
-    </details>
-  );
 }
 
 export function SiteHeader({ activePath, reducedMotion, privateView = false }: {
@@ -99,8 +47,16 @@ export function SiteHeader({ activePath, reducedMotion, privateView = false }: {
   return (
     <header ref={header} className={`site-header${open && compact ? " is-open" : ""}`}>
       <nav className="nav shell" aria-label="Primary navigation">
-        <a className="brand-link" href="/" aria-label="Platform Engineering Lab home">
-          <LiquidLogo active={!STATIC_LOGO_ROUTES.has(activePath)} reducedMotion={reducedMotion} />
+        <a className="brand-link" href="/" aria-label="Sebastien, platform engineer: home">
+          <span className="brand-lockup">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M2.5 19.5a9.5 9.5 0 0 1 19 0" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+              <path d="M7 19.5a5 5 0 0 1 10 0" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" opacity=".55" />
+              <circle cx="12" cy="19.5" r="1.7" fill="#d6bd91" />
+            </svg>
+            <span className="brand-name">Sebastien</span>
+            <span className="brand-role">Platform engineer</span>
+          </span>
         </a>
         {compact && !privateView && (
           <button ref={toggle} type="button" className="nav-toggle"
@@ -115,32 +71,13 @@ export function SiteHeader({ activePath, reducedMotion, privateView = false }: {
         )}
         <div id="site-navigation" className={`nav-links${compact && !privateView ? " nav-links--mobile" : ""}`}
           hidden={compact && !privateView && !open}>
-          {privateView ? <a href="/">Public portfolio</a> : compact ? (
-            <>
-              <AnimatedBackground enableHover={false} reducedMotion value={selected}>
-                {NAVIGATION.map(([href, label]) => (
-                  <a key={href} data-id={href} href={href}
-                    onClick={() => setOpen(false)} aria-current={navCurrent(activePath, href)}>{label}</a>
-                ))}
-              </AnimatedBackground>
-              <a href={activePath === "/" ? "#contact" : "/#contact"} onClick={() => setOpen(false)}>Contact</a>
-              <a className="nav-source" href="https://github.com/iam-sebastien/mnmsw-api-spec" rel="noreferrer" onClick={() => setOpen(false)}>
-                Source <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10" stroke="currentColor" strokeWidth="1.6" /></svg>
-              </a>
-            </>
-          ) : (
-            <>
-              <AnimatedBackground enableHover reducedMotion={reducedMotion} value={selected}>
-                {NAVIGATION.slice(0, PRIMARY_NAVIGATION_LENGTH).map(([href, label]) => (
-                  <a key={href} data-id={href} href={href} aria-current={navCurrent(activePath, href)}>{label}</a>
-                ))}
-              </AnimatedBackground>
-              <LabTopics activePath={activePath} />
-              <a href={activePath === "/" ? "#contact" : "/#contact"}>Contact</a>
-              <a className="nav-source" href="https://github.com/iam-sebastien/mnmsw-api-spec" rel="noreferrer">
-                Source <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10" stroke="currentColor" strokeWidth="1.6" /></svg>
-              </a>
-            </>
+          {privateView ? <a href="/">Public portfolio</a> : (
+            <AnimatedBackground enableHover={!compact} reducedMotion={compact || reducedMotion} value={selected}>
+              {NAVIGATION.map(([href, label]) => (
+                <a key={href} data-id={href} href={href} onClick={compact ? () => setOpen(false) : undefined}
+                  aria-current={navCurrent(activePath, href)}>{label}</a>
+              ))}
+            </AnimatedBackground>
           )}
         </div>
       </nav>

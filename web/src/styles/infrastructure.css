@@ -1,0 +1,88 @@
+/* The infrastructure stack on /architecture (classes are infra-*: .stack belongs to the Kubernetes page): six bands from the visitor's device down to the hardware, joined by one flowing line. */
+.infra-section { margin: 0 0 clamp(36px, 5vw, 64px); }
+.infra { padding: 6px 22px; border: 1px solid var(--line); border-radius: 18px; background: rgba(15, 24, 32, .72); }
+.infra-layer { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 10px 24px; align-items: start; padding-block: 20px; }
+.infra-label { padding-left: 12px; border-left: 2px solid var(--line); }
+.infra-label h3 { margin: 0; color: var(--ink); font-size: 15px; font-weight: 500; letter-spacing: -.01em; }
+.infra-label p { margin: 4px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+[data-layer="outside"] .infra-label, [data-layer="ways"] .infra-label { border-color: var(--gold); }
+[data-layer="front"] .infra-label, [data-layer="cluster"] .infra-label { border-color: var(--teal); }
+
+.infra-boxes { display: grid; grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.infra-boxes li, .infra-node { padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: rgba(23, 35, 48, .92); }
+.infra-boxes strong { display: block; margin-bottom: 4px; font-size: 15px; font-weight: 500; }
+.infra-boxes span { color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+[data-layer="ways"] .infra-boxes li { border-color: rgba(214, 189, 145, .34); }
+[data-layer="hardware"] .infra-boxes li { border-left: 3px solid var(--red); }
+
+/* The first band reads left to right: the device, then the network it joins. */
+.infra-boxes.is-path { gap: 46px; }
+.infra-boxes.is-path li { position: relative; }
+.infra-boxes.is-path li + li::before {
+  position: absolute; left: -36px; top: 50%; width: 26px; translate: 0 -50%; color: var(--gold); content: "→"; font-size: 20px; text-align: center;
+}
+
+/* One dashed line, flowing downward, joins each band to the next. */
+.infra-join { position: relative; height: 30px; width: calc(100% - 194px); margin-left: 194px; }
+.infra-join::before {
+  position: absolute; left: 50%; top: 0; bottom: 5px; width: 2px; translate: -50% 0; content: "";
+  background: repeating-linear-gradient(to bottom, var(--gold) 0 5px, transparent 5px 11px); background-size: 2px 11px; opacity: .9;
+  animation: infra-flow 1.6s linear infinite;
+}
+.infra-join::after {
+  position: absolute; left: 50%; bottom: 0; translate: -50% 0; content: "";
+  border: 5px solid transparent; border-top-color: var(--gold); border-bottom: 0;
+}
+@keyframes infra-flow { to { background-position: 0 11px; } }
+
+.infra-nodes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0 0 10px; padding: 0; list-style: none; }
+.infra-node { display: grid; gap: 7px; }
+.infra-tiles { display: inline-flex; gap: 6px; }
+.infra-tiles i { width: 30px; height: 22px; border: 1px solid var(--teal); border-radius: 5px; }
+.infra-node[data-role="cp"] .infra-tiles i { border-color: var(--gold); background: rgba(214, 189, 145, .2); }
+.infra-node strong { font-size: 15px; font-weight: 500; }
+.infra-node strong span { margin-left: 4px; color: var(--gold); }
+.infra-node > span:last-child { color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+.infra-note { margin: 0 0 16px; color: var(--muted); font-size: 13.5px; line-height: 1.55; }
+
+.infra-caps { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.infra-caps a {
+  position: relative; display: grid; gap: 6px; height: 100%; padding: 14px 34px 14px 16px; border: 1px solid var(--line); border-radius: 12px;
+  background: rgba(15, 24, 32, .6); color: var(--ink); text-decoration: none; transition: border-color .2s, background .2s;
+}
+.infra-caps a:hover { border-color: rgba(214, 189, 145, .55); background: rgba(214, 189, 145, .07); }
+.infra-caps a:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.infra-caps strong { font-size: 14px; font-weight: 500; }
+.infra-caps a > span:not(.sr-only) { color: var(--muted); font-size: 13px; line-height: 1.5; }
+.infra-caps i { position: absolute; right: 14px; top: 12px; color: var(--gold); font-style: normal; transition: translate .22s var(--ease-out); }
+.infra-caps a:hover i { translate: 0 3px; }
+
+.infra-who { margin: 0 0 clamp(36px, 5vw, 64px); }
+.infra-roles { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+.infra-roles th, .infra-roles td { padding: 12px 14px 12px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; font-weight: 400; }
+.infra-roles thead th { color: var(--muted); font-size: 11px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; }
+.infra-roles tbody th { color: var(--ink); }
+.infra-roles td:last-child { color: var(--muted); }
+.infra-roles code { color: var(--ink); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; overflow-wrap: anywhere; }
+.infra-roles td:nth-child(2) code { color: var(--gold); }
+.infra-rule { max-width: 62ch; margin: 16px 0 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
+.infra-checked { margin-top: 22px; }
+.infra-sources { display: grid; gap: 8px; margin: 0 0 14px; padding: 0; list-style: none; }
+.infra-sources a { color: var(--gold); font-size: 14px; text-decoration: none; }
+.infra-sources a:hover { text-decoration: underline; }
+
+@media (max-width: 1099px) { .infra-boxes { grid-template-columns: repeat(min(var(--cols, 1), 2), minmax(0, 1fr)); } }
+@media (max-width: 900px) {
+  .infra { padding-inline: 14px; }
+  .infra-layer { grid-template-columns: 1fr; gap: 12px; }
+  .infra-join { width: 100%; margin-left: 0; }
+}
+@media (max-width: 640px) {
+  .infra-boxes, .infra-nodes { grid-template-columns: 1fr; }
+  .infra-boxes.is-path { gap: 38px; }
+  .infra-boxes.is-path li + li::before { left: 50%; top: -32px; translate: -50% 0; content: "↓"; }
+  .infra-roles th, .infra-roles td { padding-right: 10px; }
+  .infra-roles code { font-size: 12px; overflow-wrap: normal; }
+  .infra-prefix { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .infra-join::before { animation: none; } .infra-caps a, .infra-caps i { transition: none; } .infra-caps a:hover i { translate: none; } }

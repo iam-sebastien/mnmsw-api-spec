@@ -1,0 +1,361 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-22T02:43:51Z",
+  "title": "Design System: Platform Engineering Lab",
+  "extensions": {
+    "colorMeta": {
+      "dusk": {
+        "role": "neutral",
+        "displayName": "Dusk",
+        "canonical": "#0f1820",
+        "tonalRamp": [
+          "#070c10",
+          "#1e2830",
+          "#3c4650",
+          "#5d6872",
+          "#7f8b95",
+          "#a4b0bb",
+          "#c3cfdb",
+          "#e8eff6"
+        ]
+      },
+      "dusk-raised": {
+        "role": "neutral",
+        "displayName": "Dusk Raised",
+        "canonical": "#172330",
+        "tonalRamp": [
+          "#060c12",
+          "#1b2835",
+          "#394655",
+          "#5a6877",
+          "#7c8b9b",
+          "#a0b0c1",
+          "#c0d0e1",
+          "#e7f0fa"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#f4f6f8",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#252728",
+          "#444547",
+          "#646668",
+          "#87898b",
+          "#acaeb0",
+          "#ccced0",
+          "#edeef0"
+        ]
+      },
+      "mist": {
+        "role": "neutral",
+        "displayName": "Mist",
+        "canonical": "#aebbc7",
+        "tonalRamp": [
+          "#070c10",
+          "#1d2831",
+          "#3b4651",
+          "#5c6872",
+          "#7f8b96",
+          "#a3b0bc",
+          "#c2d0dc",
+          "#e8eff6"
+        ]
+      },
+      "champagne": {
+        "role": "primary",
+        "displayName": "Champagne",
+        "canonical": "#d6bd91",
+        "tonalRamp": [
+          "#130900",
+          "#362200",
+          "#574117",
+          "#796239",
+          "#9d865b",
+          "#c3aa7f",
+          "#e3ca9e",
+          "#fbedd4"
+        ]
+      },
+      "champagne-hover": {
+        "role": "primary",
+        "displayName": "Champagne Hover",
+        "canonical": "#e3cfa6",
+        "tonalRamp": [
+          "#110a00",
+          "#332400",
+          "#53421d",
+          "#76643e",
+          "#9a8760",
+          "#bfac84",
+          "#dfcba3",
+          "#f8edd7"
+        ]
+      },
+      "signal-teal": {
+        "role": "secondary",
+        "displayName": "Signal Teal",
+        "canonical": "#86aaa6",
+        "tonalRamp": [
+          "#020e0d",
+          "#0a2d2a",
+          "#2b4c49",
+          "#4c6e6a",
+          "#6e918d",
+          "#92b7b2",
+          "#b1d7d2",
+          "#dff4f1"
+        ]
+      },
+      "signal-rose": {
+        "role": "secondary",
+        "displayName": "Signal Rose",
+        "canonical": "#c98787",
+        "tonalRamp": [
+          "#1a0304",
+          "#461116",
+          "#6a3133",
+          "#8f5253",
+          "#b57575",
+          "#dd9999",
+          "#ffb9b8",
+          "#ffe3e2"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "rgba(214, 228, 240, 0.16)",
+        "tonalRamp": [
+          "#070c10",
+          "#1d2831",
+          "#3b4750",
+          "#5c6872",
+          "#7e8b96",
+          "#a3b0bb",
+          "#c2d0dc",
+          "#e8f0f6"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The home hero line only, in Instrument Serif."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Each inner page's one h1, its last words in champagne."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "The next-page link text."
+      },
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "The numbers in a page's figures row."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Running text."
+      },
+      "lede": {
+        "displayName": "Lede",
+        "purpose": "The one sentence under a headline."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Captions under figures and lane names."
+      },
+      "eyebrow": {
+        "displayName": "Eyebrow",
+        "purpose": "The small champagne line above a headline."
+      }
+    },
+    "shadows": [
+      {
+        "name": "hero-button-glow",
+        "value": "0 14px 30px -14px rgba(214, 189, 145, 0.6)",
+        "purpose": "The home hero's primary button; 0 18px 32px -14px rgba(214, 189, 145, 0.75) on hover."
+      },
+      {
+        "name": "run-board-drop",
+        "value": "inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 30px 80px rgba(5, 10, 15, 0.45)",
+        "purpose": "The pipeline-run board on /ci-cd/run, the only soft drop on the site."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.23, 1, 0.32, 1)",
+        "purpose": "All movement: arrows sliding, cards lifting."
+      },
+      {
+        "name": "feedback",
+        "value": "160ms to 220ms",
+        "purpose": "Hover, press and colour changes."
+      },
+      {
+        "name": "settle",
+        "value": "linear, view() timeline, entry 0% to 38%, 26px rise and fade",
+        "purpose": "Blocks arrive as they scroll into view; absent under reduced motion."
+      },
+      {
+        "name": "horizon-drift",
+        "value": "24s ease-in-out, alternate, 9% sideways",
+        "purpose": "The glow at the foot of each page."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "wide",
+        "value": "1100px"
+      },
+      {
+        "name": "nav",
+        "value": "980px"
+      },
+      {
+        "name": "tablet",
+        "value": "900px"
+      },
+      {
+        "name": "small",
+        "value": "700px"
+      },
+      {
+        "name": "phone",
+        "value": "600px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one solid action on a page, on the home hero.",
+      "html": "<a class=\"ds-btn\" href=\"#\">See the architecture</a>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; min-height: 48px; padding: 0 28px; border-radius: 999px; background: #d6bd91; color: #0f1820; font: 600 16px 'Instrument Sans Variable', system-ui, sans-serif; text-decoration: none; box-shadow: 0 14px 30px -14px rgba(214,189,145,.6); transition: transform 180ms ease-out, box-shadow 180ms ease-out, background 180ms ease-out; } .ds-btn:hover { transform: translateY(-1px); background: #e3cfa6; box-shadow: 0 18px 32px -14px rgba(214,189,145,.75); } .ds-btn:focus-visible { outline: 2px solid var(--gold, #d6bd91); outline-offset: 3px; }"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "The quieter second action, glass over the photograph.",
+      "html": "<a class=\"ds-ghost\" href=\"#\">Explore the environment</a>",
+      "css": ".ds-ghost { display: inline-flex; align-items: center; min-height: 48px; padding: 0 20px; border: 1px solid rgba(244,246,248,.28); border-radius: 999px; background: rgba(15,24,32,.72); backdrop-filter: blur(10px); color: #f4f6f8; font: 500 16px 'Instrument Sans Variable', system-ui, sans-serif; text-decoration: none; transition: background 160ms ease-out, border-color 160ms ease-out; } .ds-ghost:hover { background: rgba(15,24,32,.9); border-color: rgba(214,189,145,.7); } .ds-ghost:focus-visible { outline: 2px solid var(--gold, #d6bd91); outline-offset: 3px; }"
+    },
+    {
+      "name": "Path Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "A filter on the architecture page; the chosen one fills champagne.",
+      "html": "<button class=\"ds-chip\" aria-pressed=\"false\">A commit's path</button> <button class=\"ds-chip\" aria-pressed=\"true\">How a reviewer gets in</button>",
+      "css": ".ds-chip { padding: 9px 16px; border: 1px solid rgba(214,228,240,.16); border-radius: 999px; background: transparent; color: #aebbc7; font: 14px 'Instrument Sans Variable', system-ui, sans-serif; cursor: pointer; transition: color .2s, border-color .2s, background .2s; } .ds-chip:hover { color: #f4f6f8; border-color: rgba(214,189,145,.5); } .ds-chip[aria-pressed='true'] { color: #0f1820; background: #d6bd91; border-color: #d6bd91; } .ds-chip:focus-visible { outline: 2px solid var(--gold, #d6bd91); outline-offset: 3px; }"
+    },
+    {
+      "name": "Architecture Node",
+      "kind": "custom",
+      "refersTo": "node",
+      "description": "A box on the map, with a status dot that always has words nearby.",
+      "html": "<button class=\"ds-node\"><span class=\"ds-dot\"></span>Argo CD</button>",
+      "css": ".ds-node { display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border: 1px solid rgba(214,228,240,.16); border-radius: 10px; background: rgba(23,35,48,.92); color: #f4f6f8; font: 14px/1.2 'Instrument Sans Variable', system-ui, sans-serif; cursor: pointer; transition: border-color .2s, background .2s, transform .2s; } .ds-node:hover { border-color: rgba(214,189,145,.55); transform: translateY(-1px); } .ds-node:focus-visible { outline: 2px solid var(--gold, #d6bd91); outline-offset: 3px; } .ds-dot { width: 8px; height: 8px; border-radius: 50%; background: #86aaa6; }"
+    },
+    {
+      "name": "Detail Panel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "The sticky panel that explains the selected box.",
+      "html": "<aside class=\"ds-panel\"><h2>Argo CD</h2><h3>What it does</h3><p>Applies the repository to the cluster.</p></aside>",
+      "css": ".ds-panel { padding: 22px; border: 1px solid rgba(214,228,240,.16); border-radius: 18px; background: rgba(23,35,48,.86); color: #f4f6f8; font: 15px/1.5 'Instrument Sans Variable', system-ui, sans-serif; } .ds-panel h2 { margin: 0 0 8px; font-size: 22px; font-weight: 520; letter-spacing: -.02em; } .ds-panel h3 { margin: 18px 0 6px; color: #aebbc7; font-size: 11px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; } .ds-panel p { margin: 0 0 10px; }"
+    },
+    {
+      "name": "Way-on Card",
+      "kind": "card",
+      "refersTo": "",
+      "description": "A calm gradient card that points to another page.",
+      "html": "<a class=\"ds-way\" href=\"#\"><span><strong>A pipeline run</strong><em>Merge to staging, step by step</em></span><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" aria-hidden=\"true\"><path d=\"M5 12h14m-5-6 6 6-6 6\" stroke=\"currentColor\" stroke-width=\"1.5\"/></svg></a>",
+      "css": ".ds-way { display: grid; align-content: space-between; gap: 18px; min-height: 168px; padding: 20px; border: 1px solid rgba(214,228,240,.16); border-radius: 16px; background: linear-gradient(160deg, rgba(32,48,62,.7), rgba(15,24,32,.9)); color: #f4f6f8; text-decoration: none; font-family: 'Instrument Sans Variable', system-ui, sans-serif; transition: border-color 180ms ease, transform 200ms cubic-bezier(.23,1,.32,1); } .ds-way strong { display: block; font-size: 22px; font-weight: 520; letter-spacing: -.02em; } .ds-way em { display: block; margin-top: 4px; color: #aebbc7; font-size: 14px; font-style: normal; } .ds-way svg { color: #d6bd91; } .ds-way:hover { border-color: rgba(214,189,145,.6); transform: translateY(-2px); } .ds-way:focus-visible { outline: 2px solid var(--gold, #d6bd91); outline-offset: 3px; }"
+    },
+    {
+      "name": "Fold",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "Details that open in place, with a gold plus.",
+      "html": "<details class=\"ds-fold\"><summary>What this does not prove</summary><p>Only that the restore worked once.</p></details>",
+      "css": ".ds-fold { margin-top: 14px; border-top: 1px solid rgba(214,228,240,.16); font-family: 'Instrument Sans Variable', system-ui, sans-serif; color: #f4f6f8; } .ds-fold > summary { display: flex; align-items: center; justify-content: space-between; min-height: 56px; font-size: 17px; cursor: pointer; list-style: none; } .ds-fold > summary::-webkit-details-marker { display: none; } .ds-fold > summary::after { content: '+'; color: #d6bd91; font-size: 22px; line-height: 1; } .ds-fold[open] > summary::after { content: '\\2013'; } .ds-fold > summary:focus-visible { outline: 2px solid var(--gold, #d6bd91); outline-offset: 3px; } .ds-fold p { margin: 0 0 16px; color: #aebbc7; }"
+    },
+    {
+      "name": "Next Link",
+      "kind": "nav",
+      "refersTo": "",
+      "description": "The row that closes every inner page: a label, a big title and a gold arrow.",
+      "html": "<a class=\"ds-next\" href=\"#\"><span>Next</span><strong>How a change gets in</strong><i aria-hidden=\"true\">→</i></a>",
+      "css": ".ds-next { display: flex; align-items: baseline; gap: 20px; padding-block: 28px; border-top: 1px solid rgba(214,228,240,.16); color: #f4f6f8; text-decoration: none; font-family: 'Instrument Sans Variable', system-ui, sans-serif; } .ds-next span { min-width: 4.5rem; color: #aebbc7; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; } .ds-next strong { flex: 1; font-size: 40px; font-weight: 500; letter-spacing: -.03em; } .ds-next i { color: #d6bd91; font-size: 40px; font-style: normal; transition: transform 220ms cubic-bezier(.23,1,.32,1); } .ds-next:hover i, .ds-next:focus-visible i { transform: translateX(10px); } .ds-next:focus-visible { outline: 2px solid var(--gold, #d6bd91); outline-offset: 3px; }"
+    },
+    {
+      "name": "Menu Button",
+      "kind": "nav",
+      "refersTo": "nav-toggle",
+      "description": "Opens the three-link navigation on phones.",
+      "html": "<button class=\"ds-menu\" aria-expanded=\"false\"><span>Menu</span><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" aria-hidden=\"true\"><path d=\"M4 8h16M4 16h16\" stroke=\"currentColor\" stroke-width=\"1.5\"/></svg></button>",
+      "css": ".ds-menu { display: inline-flex; align-items: center; justify-content: center; gap: 14px; min-height: 44px; padding: 8px 12px; border: 1px solid rgba(214,228,240,.16); border-radius: 8px; background: transparent; color: #f4f6f8; font: 14px 'Instrument Sans Variable', system-ui, sans-serif; cursor: pointer; } .ds-menu:focus-visible { outline: 2px solid var(--gold, #d6bd91); outline-offset: 3px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Observation Deck",
+    "overview": "The site is a calm, high view over real systems. A dusk sky sits behind every page, the type is large and quiet, one champagne accent does all the pointing, and every claim is a click from the public file it came from. It is an engineering portfolio for recruiters, hiring managers and platform engineers, not a product being sold: make the engineering legible at a glance and the evidence easy to inspect.\n\nThe home page is a single eagle-over-clouds hero and nothing beneath it. Every page after it opens under the same sky (the hero's ground photograph, fading into the page) and ends in a horizon glow, so a page you open from the hero is recognisably the same place. Each inner page then has its own signature section (a sideways belt of steps, a vertical timeline, a ring of health, a clickable map), but the frame around it never changes: one big headline with a gold tail, one figures row, one signature section, one link on.\n\nIt rejects the look of a software company's marketing site, scrolling text marquees, invented counters, automatic carousels, walls of text and pages that offer many options. A page makes one point.",
+    "keyCharacteristics": [
+      "One dusk palette, one accent (champagne), status colours only where a status exists.",
+      "Big, tightly tracked headlines; small, quiet supporting text.",
+      "Thin hairline borders and tonal layers instead of shadows.",
+      "Motion that settles things into place, never decoration on live data.",
+      "Every figure and claim traceable to a public source, with the check date shown."
+    ],
+    "rules": [
+      {
+        "name": "The One Accent Rule",
+        "body": "Champagne is the only accent. Teal and rose mean a status and never decorate; no second accent colour is introduced.",
+        "section": "colors"
+      },
+      {
+        "name": "The Text Beside Colour Rule",
+        "body": "A status is never shown by colour alone: the dot always has its words (healthy, out of sync, refused) next to it.",
+        "section": "colors"
+      },
+      {
+        "name": "The Exception Rule",
+        "body": "The `/environment` page carries its own warm palette (champagne #e8c08a, copper #b9773a, paper #f6efe6) because its ring photograph does; it is the single page allowed to leave the dusk palette.",
+        "section": "colors"
+      },
+      {
+        "name": "The Gold Tail Rule",
+        "body": "A headline has at most one coloured run, at its end, in champagne.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Rule",
+        "body": "Surfaces are flat at rest. Apart from the two shadows above, no drop shadow on a card, node or panel.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** use Champagne (#d6bd91) for the single accent, and Dusk (#0f1820) for text placed on it.",
+      "**Do** end every inner page with one next link, and open it with the page's one big headline.",
+      "**Do** write only figures the site already publishes or that were checked read-only, and show the check date (as \"Checked on 2026-12-21\").",
+      "**Do** pair every status colour with words, and keep every target at least 44px tall.",
+      "**Do** use the ease `cubic-bezier(0.23, 1, 0.32, 1)` for movement, 160–220ms for feedback, and drop positional travel under reduced motion.",
+      "**Do** keep body text at 16px with 1.65 leading and headings at weight 520 with balanced lines."
+    ],
+    "donts": [
+      "**Don't** add scrolling text marquees, invented counters, automatic carousels, or ornamental motion on live status values.",
+      "**Don't** put a wall of text or a menu of options on a page; each page makes one point.",
+      "**Don't** show a number, claim or sample that is unverified; unavailable data stays unavailable and samples are labelled.",
+      "**Don't** use a second accent colour, a drop shadow on a card, or colour alone to show a status.",
+      "**Don't** put a hostname, address or metrics URL in the public site beyond the allow-list under Content and access."
+    ]
+  }
+}

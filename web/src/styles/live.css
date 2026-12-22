@@ -1,0 +1,84 @@
+/* The live cluster view: a 3D cloud of the applications Argo CD runs, a ledger of the same points, and its readout. */
+.live { display: grid; gap: 18px; }
+.live__stage {
+  position: relative;
+  min-height: clamp(280px, 56vh, 560px);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse 60% 70% at 50% 46%, rgba(77, 95, 112, .55), transparent 70%),
+    radial-gradient(ellipse 80% 60% at 50% 120%, rgba(214, 189, 145, .12), transparent 70%),
+    #101b24;
+  touch-action: pan-y;
+}
+.live__stage[data-3d] { cursor: grab; }
+.live__stage[data-3d]:active { cursor: grabbing; }
+.live__canvas { position: absolute !important; inset: 0; animation: live-in 1.1s ease both; }
+@keyframes live-in { from { opacity: 0; } to { opacity: 1; } }
+.live__labels { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
+.live__label {
+  position: absolute; left: 0; top: 0;
+  color: var(--ink); font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase;
+  text-shadow: 0 1px 12px rgba(15, 24, 32, .9);
+  white-space: nowrap; opacity: 0;
+}
+.live__stage:not([data-3d]) .live__labels { display: none; }
+/* With no 3D view the box is only a readout; it does not hold an empty stage open. */
+.live__stage:not([data-3d]) { min-height: 0; padding: 16px; background: var(--bg-raised); }
+.live__stage:not([data-3d]) .live__readout { position: static; max-width: none; border: 0; background: none; padding: 0; backdrop-filter: none; }
+.live__stage:not([data-3d]) .live__hint { display: none; }
+.live__readout {
+  position: absolute; left: 16px; bottom: 16px; z-index: 2; margin: 0; max-width: calc(100% - 32px);
+  display: grid; gap: 2px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px;
+  background: rgba(15, 24, 32, .78); backdrop-filter: blur(10px); font-size: 14px;
+}
+.live__readout strong { font-family: var(--font-display); font-size: 17px; font-weight: 520; }
+.live__readout span { color: var(--muted); font-size: 13px; }
+.live__hint { position: absolute; right: 16px; bottom: 18px; z-index: 2; margin: 0; color: var(--muted); font-size: 12px; letter-spacing: .06em; }
+.live__ledger { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.live__ledger li { display: grid; grid-template-columns: minmax(8rem, 14rem) 1fr; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.live__project { display: flex; align-items: baseline; gap: 8px; color: var(--ink); font-size: 14px; text-transform: capitalize; }
+.live__project small { color: var(--muted); font-size: 12px; }
+.live__dots { display: flex; flex-wrap: wrap; gap: 4px; }
+.live__dot {
+  position: relative; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer;
+}
+.live__dot::before {
+  position: absolute; inset: 5px; content: ""; border-radius: 50%; background: #8a97a4;
+  transition: transform 160ms var(--ease-out);
+}
+.live__dot[data-tone="good"]::before { background: var(--teal); }
+.live__dot[data-tone="warn"]::before { background: var(--gold); }
+.live__dot[data-tone="bad"]::before { background: var(--red); }
+.live__dot[data-sync="OutOfSync"]::after { position: absolute; inset: 2px; content: ""; border: 1px solid var(--gold); border-radius: 50%; }
+.live__dot:hover::before, .live__dot[data-active]::before { transform: scale(1.5); }
+.live__dot:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+.live__more { justify-self: start; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--gold); font-size: 14px; }
+.live__more:hover { color: var(--ink); }
+@media (max-width: 600px) {
+  .live__ledger li { grid-template-columns: 1fr; gap: 4px; }
+  .live__stage[data-3d] { min-height: 260px; }
+  .live__readout { right: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .live__canvas { animation: none; } }
+
+/* The page around it. */
+.live-page__head { display: grid; gap: 10px; padding-bottom: 36px; }
+.live-page__head h1 { margin: 0; font-size: clamp(48px, 7vw, 92px); line-height: .98; letter-spacing: -.055em; }
+.live-page__head .page-lede { max-width: 32ch; margin: 0; font-size: 18px; }
+.live-page__ways { margin-top: clamp(48px, 7vw, 96px); }
+.live-page__ways h2 { margin-bottom: 18px; font-size: clamp(26px, 3vw, 36px); letter-spacing: -.04em; }
+.live-page__ways ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.live-page__ways a {
+  position: relative; min-height: 168px; display: grid; align-content: space-between; gap: 18px; padding: 20px;
+  border: 1px solid var(--line); border-radius: 16px; background: linear-gradient(160deg, rgba(32, 48, 62, .7), rgba(15, 24, 32, .9));
+  transition: border-color 180ms ease, transform 200ms var(--ease-out);
+}
+.live-page__ways a strong { font-family: var(--font-display); font-size: 22px; font-weight: 520; letter-spacing: -.02em; }
+.live-page__ways a span { display: block; margin-top: 4px; color: var(--muted); font-size: 14px; }
+.live-page__ways a svg { color: var(--gold); transition: transform 200ms var(--ease-out); }
+.live-page__ways a:hover { border-color: rgba(214, 189, 145, .6); transform: translateY(-2px); }
+.live-page__ways a:hover svg { transform: translateX(4px); }
+@media (max-width: 900px) { .live-page__ways ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .live-page__ways ul { grid-template-columns: 1fr; } .live-page__ways a { min-height: 120px; } }

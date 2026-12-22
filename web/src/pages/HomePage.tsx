@@ -6,7 +6,6 @@ import { ContactPanel, SelectedWork } from "@/components/portfolio/PortfolioSect
 import { PlatformLayers, PortfolioIntro } from "@/components/portfolio/PortfolioIntro";
 import { ACCESS } from "@/content/home";
 import { TextureButton } from "@/components/ui/texture-button";
-import { JOURNAL_ENTRIES, formatEntryDate } from "@/content/journal";
 import { HeroGradient } from "@/effects/HeroGradient";
 import { useFlashlight } from "@/effects/useFlashlight";
 import type { usePublicStatus } from "@/hooks/usePublicStatus";
@@ -73,24 +72,6 @@ export function HomePage({ status, reducedMotion }: HomePageProps) {
         </div>
       </section>
 
-      <section className="home-journal shell" aria-labelledby="home-journal-title">
-        <div className="home-journal__head">
-          <h2 id="home-journal-title">From the engineering journal.</h2>
-          <a className="text-link" href="/journal">All entries →</a>
-        </div>
-        <ol>
-          {JOURNAL_ENTRIES.slice(0, 3).map((entry) => (
-            <li key={entry.slug}>
-              <a href={`/journal#${entry.slug}`}>
-                <time dateTime={entry.date}>{formatEntryDate(entry.date)}</time>
-                <strong>{entry.title}</strong>
-                <span>{entry.summary}</span>
-              </a>
-            </li>
-          ))}
-        </ol>
-      </section>
-
       <section className="home-cta" aria-labelledby="home-cta-title">
         <HeroGradient reducedMotion={reducedMotion} className="home-cta__gradient" />
         <div className="shell home-cta__inner">
@@ -99,7 +80,6 @@ export function HomePage({ status, reducedMotion }: HomePageProps) {
           <div className="hero-actions">
             <TextureButton asChild><a href={APP_REPO} rel="noreferrer">Application and pipeline <span aria-hidden="true">↗</span></a></TextureButton>
             <a className="button button-quiet" href={GITOPS_REPO} rel="noreferrer">Platform, as GitOps <span aria-hidden="true">↗</span></a>
-            <a className="button button-quiet" href="/architecture">Architecture map <span aria-hidden="true">→</span></a>
           </div>
         </div>
       </section>

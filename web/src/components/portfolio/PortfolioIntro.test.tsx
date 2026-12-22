@@ -9,7 +9,6 @@ describe("portfolio introduction", () => {
     expect(screen.getByText("Platform engineer")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "View selected work" })).toHaveAttribute("href", "#selected-work");
     expect(screen.getByRole("link", { name: "Discuss a role" })).toHaveAttribute("href", "#contact");
-    expect(screen.getByRole("link", { name: "Explore the lab" })).toHaveAttribute("href", "/explore");
     expect(screen.getByText("Cluster nodes")).toBeInTheDocument();
   });
 

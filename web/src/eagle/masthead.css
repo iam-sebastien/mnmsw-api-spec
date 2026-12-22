@@ -1,0 +1,203 @@
+/* The masthead: brand, links, and the Menu button that folds them on narrow screens. */
+
+.eh-bar {
+  position: absolute;
+  inset: 0 0 auto 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem var(--pad);
+}
+
+/* The lift behind the bar is its own layer so it can fade without masking the
+   menu panel that drops out of it. */
+.eh-bar::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -1.5rem;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(247, 250, 238, 0.72) 0%, rgba(247, 250, 238, 0.34) 46%, rgba(247, 250, 238, 0) 100%);
+}
+
+.eh-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.75rem;
+}
+
+.eh-brand-name {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #181a20;
+}
+
+.eh-brand-role {
+  display: none;
+  padding-left: 0.875rem;
+  border-left: 1px solid rgba(24, 26, 32, 0.3);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: #2e3a44;
+}
+
+.eh-menu-button {
+  min-height: 2.75rem;
+  padding: 0 1.125rem;
+  border: 1px solid rgba(24, 26, 32, 0.28);
+  border-radius: 999px;
+  background: rgba(242, 245, 248, 0.86);
+  color: #181a20;
+  font: 500 0.875rem/1 var(--font-sans);
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+
+/* Narrow: the links drop out of the bar as a panel. */
+.eh-nav {
+  display: none;
+  position: absolute;
+  top: calc(100% - 0.25rem);
+  left: var(--pad);
+  right: var(--pad);
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.75rem;
+  border: 1px solid rgba(24, 26, 32, 0.14);
+  border-radius: 1rem;
+  background: var(--paper);
+  box-shadow: 0 24px 48px -24px rgba(24, 26, 32, 0.45);
+}
+
+.eh-nav[data-open] {
+  display: flex;
+}
+
+.eh-nav-links,
+.eh-nav-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.eh-nav-actions {
+  margin-top: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(24, 26, 32, 0.14);
+}
+
+.eh-nav a {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border-radius: 0.5rem;
+  font-size: 1rem;
+  font-weight: 500;
+  color: #181a20;
+}
+
+.eh-nav a:hover {
+  background: rgba(24, 26, 32, 0.06);
+}
+
+.eh-nav .eh-pill {
+  justify-content: center;
+  margin-top: 0.25rem;
+  background: #181a20;
+  color: #f1f3f4;
+}
+
+.eh-nav .eh-pill:hover {
+  background: #2e3a44;
+}
+
+@media (min-width: 640px) {
+  .eh-brand-role {
+    display: inline;
+  }
+}
+
+@media (min-width: 1200px) {
+  .eh-bar {
+    gap: 2rem;
+    padding: max(1.25rem, calc(34 * var(--u))) max(1.5rem, calc(48 * var(--u))) 0;
+    align-items: center;
+  }
+
+  .eh-bar::before {
+    inset: 0 0 -2.5rem;
+  }
+
+  .eh-brand-name {
+    font-size: max(1.0625rem, calc(19 * var(--u)));
+  }
+
+  .eh-menu-button {
+    display: none;
+  }
+
+  .eh-nav {
+    position: static;
+    display: flex;
+    flex: 1;
+    flex-direction: row;
+    align-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .eh-nav-links {
+    flex-direction: row;
+    gap: max(1.5rem, calc(46 * var(--u)));
+    margin-inline: auto;
+  }
+
+  .eh-nav-actions {
+    flex-direction: row;
+    align-items: center;
+    gap: max(1rem, calc(22 * var(--u)));
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .eh-nav a {
+    min-height: 2.75rem;
+    padding: 0;
+    border-radius: 0;
+    font-size: 0.8125rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #181a20;
+  }
+
+  .eh-nav a:hover {
+    background: none;
+    text-decoration: underline;
+    text-underline-offset: 0.5em;
+  }
+
+  .eh-nav .eh-pill {
+    min-height: 2.5rem;
+    margin: 0;
+    padding: 0 1.125rem;
+    border-radius: 999px;
+  }
+
+  .eh-nav .eh-pill:hover {
+    background: #2e3a44;
+    text-decoration: none;
+  }
+}

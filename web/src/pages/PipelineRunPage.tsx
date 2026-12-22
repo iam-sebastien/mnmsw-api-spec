@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { EvidenceLinks } from "@/components/EvidenceLinks";
 import { VERIFIED_ON } from "@/content/platform";
 import {
@@ -14,11 +15,7 @@ export function PipelineRunPage() {
         <div>
           <p className="eyebrow">FIELD NOTES / ONE RUN</p>
           <h1>One commit, from merge to staging.</h1>
-          <p className="page-lede">
-            A real run from the night of 19 December 2026, step by step. One image was built and signed once, then
-            promoted twice by pull request. On the way the cluster refused it once, and it was right to. All times are
-            UTC.
-          </p>
+          <p className="page-lede">A real run, step by step. The cluster refused it once, and was right to. Times are UTC.</p>
         </div>
         <dl className="run-facts" aria-label="The run in brief">
           {RUN_FACTS.map((fact) => (
@@ -28,6 +25,25 @@ export function PipelineRunPage() {
             </div>
           ))}
         </dl>
+      </section>
+
+      <section className="run-board" aria-labelledby="run-board-title">
+        <h2 id="run-board-title" className="sr-only">The run, as a departures board</h2>
+        <ol>
+          {RUN_STEPS.map((step) => (
+            <li key={step.id}>
+              <a href={"#" + step.id} className={step.refused ? "is-refused" : undefined}>
+                <span className="run-board__time" aria-label={step.time}>
+                  {[...step.time].map((char, index) => (
+                    <span key={index} className="run-board__flap" style={{ "--d": index } as CSSProperties} aria-hidden="true">{char}</span>
+                  ))}
+                </span>
+                <span className="run-board__title">{step.title}</span>
+                {step.refused ? <span className="run-board__flag">Refused</span> : <span className="run-board__go" aria-hidden="true">↓</span>}
+              </a>
+            </li>
+          ))}
+        </ol>
       </section>
 
       <section id="timeline"  aria-label="Timeline">

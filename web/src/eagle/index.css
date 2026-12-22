@@ -1,0 +1,443 @@
+@import "tailwindcss";
+
+/*
+  The home page's stylesheet. It loads with the home page only.
+
+  The palette is sampled from the hero image itself rather than invented, so
+  the UI and the photograph share a source:
+
+      gold        #b5842b   the iris
+      slate       #2e3a44   the wing coverts
+      shadow      #181a20   the darkest plumage
+
+  The ground gradient is sampled from the eagle plate itself.
+*/
+@theme {
+  --color-ink: #111820;
+  --color-ink-2: #2c3d4c;
+  --color-ink-3: #5b6b78;
+  --color-amber: #c8922f;
+  --color-paper: #f2f5f8;
+  --color-ground-hi: #cdd8e1;
+  --color-ground-lo: #4a5d6c;
+
+  --font-display: "Instrument Serif", Georgia, serif;
+  /* The wordmark keeps its own face. Marko One is wider and softer than
+     Instrument Serif and holds up better at 240px behind the bird. */
+  --font-wordmark: "Marko One", Georgia, serif;
+  --font-sans: "Instrument Sans Variable", "Instrument Sans", system-ui, sans-serif;
+}
+
+:root {
+  /* The site already sets its own, unlayered --font-display (a sans), which outranks the @theme value above. The
+     headline needs the serif, and this stylesheet loads on the home page only. */
+  --font-display: "Instrument Serif", Georgia, serif;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+}
+
+body {
+  background: #0f1820;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Copy colour.
+
+   The photograph runs from pale mist at the top to dark slate at the bottom, and
+   the rest of the site is that same slate. The copy sits in the lower, dark part
+   in light ink; where the ground is still mid-tone behind it, a feathered dusk
+   scrim (see .eh-copy::before) darkens it to a ground light ink reads on. Every
+   colour here is solid, because translucent ink on a photograph has no contrast
+   of its own to speak of. */
+:root {
+  --hero-ink: #f4f6f8;
+  --hero-ink-body: #dde5ec;
+  --hero-em: #d6bd91;
+  --dusk: #0f1820;
+}
+
+.stage-bg {
+  background: linear-gradient(180deg, #d0d6d9 38.6%, #5e6a71 116%);
+}
+
+/* The wordmark behind the bird. */
+.wordmark {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 1) 0%, rgba(255, 255, 255, 0) 100%);
+  background-repeat: no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* ==========================================================================
+   Layout. Mobile first: a picture band, then the copy on paper, in one column.
+   From 1200px up it becomes the composition the template was drawn for: the
+   scene fills the screen and the copy and cards sit over it, bottom-aligned.
+
+   --u is one pixel of the 1920px drawing at the current width. Sizes that are
+   display type or spacing follow it; every piece of reading text has a floor in
+   rem, so the page scales with browser zoom instead of cancelling it.
+   ========================================================================== */
+.eh {
+  --u: calc(100vw / 1920);
+  --pad: clamp(1.25rem, 5vw, 3rem);
+  --paper: #f2f5f8;
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background: var(--dusk);
+  color: var(--hero-ink);
+  font-family: var(--font-sans);
+  line-height: 1.5;
+}
+
+.eh a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.eh a:focus-visible,
+.eh button:focus-visible {
+  outline: 2px solid #d6bd91;
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.eh-sr,
+.eh-skiplink:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.eh-skiplink {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 10;
+  padding: 0.625rem 1rem;
+  border-radius: 999px;
+  background: #f4f6f8;
+  color: #0f1820;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+/* ---- scene -------------------------------------------------------------- */
+.eh-scene {
+  position: relative;
+  height: clamp(26rem, min(calc(70vw + 12rem), 68vh), 46rem);
+  height: clamp(26rem, min(calc(70vw + 12rem), 68svh), 46rem);
+  overflow: hidden;
+  /* The picture band melts into the dusk under the copy. */
+  -webkit-mask-image: linear-gradient(180deg, #000 72%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 72%, transparent 100%);
+}
+
+/* ---- copy --------------------------------------------------------------- */
+.eh-main {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  gap: 2.5rem;
+  margin-top: -3rem;
+  padding: 0 var(--pad) 4rem;
+  outline: none;
+}
+
+.eh-copy {
+  position: relative;
+  display: grid;
+  gap: 1.5rem;
+  align-content: end;
+  justify-items: start;
+}
+
+.eh .eh-h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(3rem, 14vw, 5rem);
+  line-height: 1.05;
+  letter-spacing: -0.015em;
+  color: var(--hero-ink);
+  /* A soft shadow under the letters, on top of the scrim, for where the photograph is brightest. */
+  text-shadow: 0 1px 28px rgba(15, 24, 32, 0.55);
+}
+
+.eh-line {
+  display: block;
+}
+
+.eh .eh-h1 em {
+  font-style: italic;
+  color: var(--hero-em);
+}
+
+.eh-summary {
+  margin: 0;
+  max-width: 34ch;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  color: var(--hero-ink-body);
+  text-shadow: 0 1px 16px rgba(15, 24, 32, 0.6);
+}
+
+.eh-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.75rem;
+}
+
+.eh-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 3rem;
+  padding: 0 1.75rem;
+  border-radius: 999px;
+  background: #d6bd91;
+  box-shadow: 0 14px 30px -14px rgba(214, 189, 145, 0.6);
+  font-size: 1rem;
+  font-weight: 600;
+  color: #0f1820;
+  transition: transform 180ms ease-out, box-shadow 180ms ease-out;
+}
+
+.eh-button:hover {
+  transform: translateY(-1px);
+  background: #e3cfa6;
+  box-shadow: 0 18px 32px -14px rgba(214, 189, 145, 0.75);
+}
+
+.eh-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding: 0 1.25rem;
+  border: 1px solid rgba(244, 246, 248, 0.28);
+  border-radius: 999px;
+  background: rgba(15, 24, 32, 0.72);
+  backdrop-filter: blur(10px);
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--hero-ink);
+  transition: background-color 160ms ease-out, border-color 160ms ease-out;
+}
+
+.eh-link:hover {
+  background: rgba(15, 24, 32, 0.9);
+  border-color: rgba(214, 189, 145, 0.7);
+}
+
+/* ---- proof and cards ---------------------------------------------------- */
+.eh-side {
+  display: grid;
+  gap: 1.25rem;
+  justify-items: start;
+}
+
+.eh-proof {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  padding: 0 1rem;
+  border: 1px solid rgba(244, 246, 248, 0.26);
+  border-radius: 999px;
+  background: rgba(15, 24, 32, 0.74);
+  backdrop-filter: blur(10px);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: #f4f6f8;
+}
+
+.eh-proof:hover {
+  background: rgba(15, 24, 32, 0.92);
+  border-color: rgba(214, 189, 145, 0.7);
+}
+
+.eh-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 18rem));
+  gap: 1.5rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The card's own type is set in proportion to its width (5cqw), which on a small
+   card falls below readable. These are the floors. */
+.eh .cb-headline {
+  font-size: max(0.95em, 0.8125rem);
+}
+
+.eh .cb-label {
+  font-size: max(0.82em, 0.75rem);
+}
+
+/* ---- tablet ------------------------------------------------------------- */
+@media (min-width: 900px) {
+  .eh-main {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 3rem;
+  }
+
+  .eh-cards {
+    grid-template-columns: repeat(2, 16rem);
+    width: auto;
+  }
+}
+
+/* ---- the composition: scene fills the screen, copy sits over it --------- */
+@media (min-width: 1200px) {
+  .eh {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-height: max(calc(100vw * 1080 / 1920), 100vh);
+    min-height: max(calc(100vw * 1080 / 1920), 100svh);
+    background: var(--dusk);
+  }
+
+  /* The hero ends in the page's own colour, so what comes next is not a seam. */
+  .eh::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    z-index: 1;
+    height: 34%;
+    pointer-events: none;
+    background: linear-gradient(180deg, rgba(15, 24, 32, 0) 0%, rgba(15, 24, 32, 0.82) 70%, #0f1820 100%);
+  }
+
+  .eh-scene {
+    position: absolute;
+    inset: 0;
+    height: auto;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .eh-main {
+    margin-top: 0;
+    padding: 8rem max(1.5rem, calc(80 * var(--u))) max(2.5rem, calc(127 * var(--u)));
+    gap: 2rem;
+  }
+
+  .eh-copy {
+    gap: max(1.25rem, calc(32 * var(--u)));
+  }
+
+  /* The scrim. Behind the headline the ground is still mid-tone, and light ink needs
+     a darker one: this deepens it, feathered so it reads as shadow under cloud
+     rather than as a panel. It is sized to the copy and no wider, so it stops
+     short of the bird, and the gradient reaches zero inside its own box so there
+     is no edge to see. */
+  .eh-copy::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: calc(-1 * max(7.5rem, 160 * var(--u)));
+    bottom: calc(-1 * max(5.5rem, 120 * var(--u)));
+    left: calc(-1 * max(9rem, 190 * var(--u)));
+    width: max(34rem, calc(700 * var(--u)));
+    pointer-events: none;
+    background: radial-gradient(
+      ellipse 50% 50% at 50% 50%,
+      rgba(15, 24, 32, 0.8) 0%,
+      rgba(15, 24, 32, 0.74) 52%,
+      rgba(15, 24, 32, 0.5) 74%,
+      rgba(15, 24, 32, 0.24) 88%,
+      rgba(15, 24, 32, 0.07) 97%,
+      rgba(15, 24, 32, 0) 100%
+    );
+  }
+
+  .eh .eh-h1 {
+    font-size: max(3.25rem, calc(84 * var(--u)));
+    line-height: 1.048;
+  }
+
+  .eh-summary {
+    max-width: min(max(19rem, calc(360 * var(--u))), 100%);
+    font-size: max(1rem, calc(16 * var(--u)));
+  }
+
+  .eh-actions {
+    max-width: max(19rem, calc(400 * var(--u)));
+  }
+
+  .eh-button,
+  .eh-link {
+    min-height: max(3rem, calc(52 * var(--u)));
+  }
+
+  .eh-side {
+    gap: max(1rem, calc(28 * var(--u)));
+    justify-items: start;
+  }
+
+  .eh-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: clamp(26rem, calc(556 * var(--u)), 44rem);
+    gap: max(1rem, calc(24 * var(--u)));
+  }
+}
+
+/* ---- the intro's escape hatch ------------------------------------------- */
+.eh-skip-intro {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 6;
+  min-height: 2.5rem;
+  padding: 0 1rem;
+  border: 1px solid rgba(244, 246, 248, 0.3);
+  border-radius: 999px;
+  background: rgba(15, 24, 32, 0.82);
+  backdrop-filter: blur(10px);
+  color: #f4f6f8;
+  font: 500 0.8125rem/1 var(--font-sans);
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eh-button,
+  .eh-link,
+  .eh .cb-card,
+  .eh .cb-card * {
+    transition-duration: 0.01ms !important;
+  }
+
+  .eh .cb-art {
+    transform: none !important;
+  }
+}
+
+/* The bird breathes: a slow rise and settle, on its own layer so it never fights the pointer. */
+.eh-float {
+  animation: eh-float 9s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes eh-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-9px); }
+}

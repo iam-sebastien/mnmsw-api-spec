@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { PLATFORM_PAGES, VERIFIED_ON, platformPage } from "./platform";
-import { JOURNAL_ENTRIES } from "./journal";
 import { ACCESS, PILLARS, PIPELINE_STAGES, PROMOTION_STEPS } from "./home";
 import { LAYERS } from "./layers";
-import { SKILLS, SUMMARY, TOURS } from "./hiring";
-import { DECISIONS, NEXT_STEPS, NOT_THIS, SMALL_DECISIONS } from "./record";
+import { SKILLS, SUMMARY } from "./hiring";
 import { DIGEST_CHANGES, PRODUCTION_PATH, RUN_CHANGES, RUN_FACTS, RUN_STEPS, RUN_TIMING } from "./run";
 import { ADMISSION_LAYERS, ADMISSION_LIMITS, ADMISSION_REQUESTS } from "./admission";
 import { BACKUP_MANIFEST, COMPARISONS, DRILL_LIMITS, DRILL_STEPS, LEFT_OUT, LESSONS, RESTORE_MANIFEST } from "./drill";
@@ -29,7 +27,6 @@ function publicText(): string[] {
       section.title, section.body, section.scope ?? "", section.follow?.label ?? "", ...section.evidence.map((item) => item.href),
     ]),
   ]);
-  const journal = JOURNAL_ENTRIES.flatMap((entry) => [entry.title, entry.summary, entry.body]);
   const layers = LAYERS.flatMap((layer) => [
     layer.name, layer.title, layer.line, layer.page.label, layer.source.label, layer.source.href,
     ...layer.facts.flatMap((fact) => [fact.label, fact.value]),
@@ -41,16 +38,7 @@ function publicText(): string[] {
   ];
   const hiring = [
     ...SUMMARY,
-    ...SKILLS.flatMap((skill) => [skill.skill, skill.shown, skill.page.label, skill.source.label, skill.source.href]),
-    ...TOURS.flatMap((tour) => [tour.reader, ...tour.stops.flatMap((stop) => [stop.label, stop.href])]),
-  ];
-  const record = [
-    ...DECISIONS.flatMap((decision) => [
-      decision.title, decision.chose, decision.insteadOf, decision.why, decision.cost, decision.elsewhere ?? "",
-      ...decision.evidence.map((item) => item.href),
-    ]),
-    ...SMALL_DECISIONS.flatMap((item) => [item.decision, item.reason]),
-    ...[...NOT_THIS, ...NEXT_STEPS].flatMap((item) => [item.title, item.body]),
+    ...SKILLS.flatMap((skill) => [skill.skill, skill.shown, skill.page?.label ?? "", skill.source.label, skill.source.href]),
   ];
   const run = [
     ...RUN_FACTS.flatMap((fact) => [fact.label, fact.value]),
@@ -83,7 +71,7 @@ function publicText(): string[] {
     ...CASE_STUDIES.flatMap((study) => Object.values(study).flat()),
     ...EXPLORE_STOPS.flatMap((stop) => Object.values(stop).flat()),
   ];
-  return [...pages, ...journal, ...layers, ...home, ...hiring, ...record, ...run, ...admission, ...inventory, ...drill, ...portfolio];
+  return [...pages, ...layers, ...home, ...hiring, ...run, ...admission, ...inventory, ...drill, ...portfolio];
 }
 
 describe("platform page content", () => {

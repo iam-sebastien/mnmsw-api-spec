@@ -1,53 +1,49 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { SKILLS, SUMMARY, TOURS } from "@/content/hiring";
+import { SKILLS, SUMMARY } from "@/content/hiring";
 import { AboutPage } from "./AboutPage";
 
 describe("AboutPage", () => {
-  it("opens with the thirty-second summary", () => {
-    render(<AboutPage reducedMotion />);
+  it("opens with three one-line chapters taken from the thirty-second summary", () => {
+    render(<AboutPage />);
 
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("A homelab run like production.");
-    const summary = screen.getByRole("region", { name: "In thirty seconds" });
-    expect(within(summary).getAllByRole("listitem")).toHaveLength(SUMMARY.length);
+    const chapters = within(screen.getByRole("list", { name: "In thirty seconds" })).getAllByRole("listitem");
+    expect(chapters).toHaveLength(3);
+    chapters.forEach((chapter, index) => expect(SUMMARY[index]).toContain(chapter.querySelector("p")!.textContent));
   });
 
-  it("maps each skill to a page that explains it and to its source", () => {
-    render(<AboutPage reducedMotion />);
+  it("maps each skill to its source, and to a page where one explains it", () => {
+    render(<AboutPage />);
 
-    const table = screen.getByRole("table");
-    const rows = within(table).getAllByRole("row").slice(1);
+    const skills = screen.getByRole("region", { name: "Skills, and where to check them" });
+    const rows = within(skills).getAllByRole("listitem");
     expect(rows).toHaveLength(SKILLS.length);
     rows.forEach((row, index) => {
       const skill = SKILLS[index];
-      expect(within(row).getByRole("rowheader")).toHaveTextContent(skill.skill);
-      expect(within(row).getByRole("link", { name: skill.page.label })).toHaveAttribute("href", skill.page.href);
-      const source = within(row).getByRole("link", { name: skill.source.label });
+      expect(row).toHaveTextContent(skill.skill);
+      if (skill.page) expect(within(row).getByRole("link", { name: skill.page.label })).toHaveAttribute("href", skill.page.href);
+      else expect(within(row).getAllByRole("link")).toHaveLength(1);
+      const source = within(row).getByRole("link", { name: new RegExp(skill.source.label) });
       expect(source).toHaveAttribute("href", skill.source.href);
       expect(source).toHaveAttribute("rel", "noreferrer");
     });
   });
 
-  it("offers a tour for each amount of time, opening only outside links without a referrer", () => {
-    render(<AboutPage reducedMotion />);
+  it("ends with the ways to reach the owner, before the way on", () => {
+    render(<AboutPage />);
 
-    const tours = screen.getByRole("region", { name: "A tour for the time you have" });
-    for (const tour of TOURS) {
-      const article = within(tours).getByRole("article", { name: new RegExp(`^${tour.minutes} minutes`) });
-      const links = within(article).getAllByRole("link");
-      expect(links.map((link) => link.getAttribute("href"))).toEqual(tour.stops.map((stop) => stop.href));
-      for (const link of links) {
-        if (link.getAttribute("href")?.startsWith("http")) expect(link).toHaveAttribute("rel", "noreferrer");
-        else expect(link).not.toHaveAttribute("rel");
-      }
-    }
+    const contact = screen.getByRole("region", { name: "Get in touch" });
+    expect(within(contact).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+      expect.stringMatching(/^mailto:/),
+      "https://www.linkedin.com/in/atemnkeng-sebastien-44900a25a",
+    ]);
   });
 
-  it("links to the decisions page and names who runs the lab without inventing a biography", () => {
-    render(<AboutPage reducedMotion />);
+  it("names who runs the lab without inventing a biography, and goes on to the resume", () => {
+    render(<AboutPage />);
 
-    expect(screen.getByRole("link", { name: "Decisions, and where the lab stops" })).toHaveAttribute("href", "/decisions");
-    expect(screen.getByRole("link", { name: /open the hiring view/i })).toHaveAttribute("href", "/hiring");
-    expect(screen.getByText("Built and operated by the GitHub user iam-sebastien.")).toBeInTheDocument();
+    expect(screen.getByText(/Built and operated by the GitHub user iam-sebastien\./)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Read the resume/ })).toHaveAttribute("href", "/resume");
   });
 });
