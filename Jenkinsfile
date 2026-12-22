@@ -25,7 +25,7 @@
 // The source checks run on every run that builds an image and cannot be disabled by a build parameter (a recovery run
 // that reuses IMAGE_REF builds nothing and skips them, see below). Gitleaks fails on any finding.
 // Trivy and SonarQube fail on findings or quality gate failures. SonarQube uses the Jenkins global installation
-// `SonarQube` and the Global Secret Text credential `sonarqube-mnmsw-sample-app`.
+// `SonarQube` for its address and the Secret `jenkins-credentials` in the `ci` namespace for its token (see below).
 // Success and failure notifications use the Slack plugin with the Secret Text credential `slack-ci-token`.
 // The image tag is <VERSION>-<12 hex of the commit>-<build number>, for example 0.1.0-c854ab69546e-11: the SemVer from the
 // VERSION file, then the identity of this build. The build's name in Jenkins shows the same.
@@ -43,8 +43,13 @@
 //                  required to push; without it UP_TO=build makes a local-only image, while scan/sign/deliver fail
 //   cosign-key     cosign.key + its password + cosign.pub               scripts/seal-cosign-key.sh in mnmsw-k8s
 //                  required when UP_TO is sign or deliver; otherwise signing fails
-// SonarQube uses the Jenkins Global credential `sonarqube-mnmsw-sample-app`, a Project Analysis Token for
-// `mnmsw-api-spec`, selected by the Jenkins global installation named `SonarQube`.
+//   jenkins-credentials  key sonarqube-token: a SonarQube Project Analysis Token for `mnmsw-api-spec`
+//                  scripts/seal-jenkins-credentials.sh in mnmsw-k8s; required by the SAST stage, whose pod does not start without it
+// The SAST pod reads that token from the Secret itself (SONAR_TOKEN), not from Jenkins' credential store. A build runs
+// as the account `mnmsw-ci` when no person started it, and Jenkins looks a credential up as the job's identity, which
+// is `mnmsw-ci` too; the global store is readable only by SYSTEM, so the Jenkins credential
+// `sonarqube-mnmsw-sample-app` is invisible to every build (the scan then fails with HTTP 401). The Jenkins global
+// installation named `SonarQube` still gives the scanner the server address.
 //
 // Trivy fails the run on HIGH or CRITICAL findings, including findings that do not yet have a fix. A finding that has
 // no fix yet can only be accepted in the reviewed `.trivyignore.yaml` at the repository root: one entry per CVE, with a
@@ -479,6 +484,10 @@ spec:
         - { name: HOME, value: /tmp }
         - { name: SONAR_USER_HOME, value: /tmp/.sonar }
         - { name: SONAR_SCANNER_JAVA_OPTS, value: "-Xmx1g" }
+        # The scanner reads SONAR_TOKEN itself. The Secret is sealed for `ci` by mnmsw-k8s scripts/seal-jenkins-credentials.sh.
+        - name: SONAR_TOKEN
+          valueFrom:
+            secretKeyRef: { name: jenkins-credentials, key: sonarqube-token }
       resources:
         requests: { cpu: 250m, memory: 768Mi }
         limits: { cpu: "1", memory: 2Gi }
@@ -492,7 +501,7 @@ spec:
         }
       }
       steps {
-        echo 'SAST: SonarQube analyzes the service using its Jenkins global integration and the unit-test coverage report.'
+        echo 'SAST: SonarQube analyzes the service using the Jenkins global installation (server address), the token from Secret jenkins-credentials and the unit-test coverage report.'
         // The coverage report the Test stage wrote (a different pod, so it was stashed there).
         unstash 'coverage'
         container('sonar') {
