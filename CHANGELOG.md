@@ -96,6 +96,10 @@ Notable changes to this project are documented here. This changelog follows
 
 ### Fixed
 
+- Stop the frontend tests failing in the Jenkins Test stage (build #28, 2026-12-22). Every page is code-split, so a test that
+  renders one waits for its chunk, and on the stage's half-CPU pod that took longer than Testing Library's 1 s default wait:
+  `src/App.test.tsx` and `src/main.test.tsx` found an empty page. The wait is now 10 s (`src/test/setup.ts`) and a test may
+  run 30 s (`vite.config.ts`). A passing query still returns at once, so nothing gets slower when the page loads quickly.
 - Serve `/hiring` from the Python app. It was in the React router and the navigation but not in the server's route
   list, so opening it directly or following the link returned 404.
 - Keep anchors and keyboard focus clear of the sticky header: one scroll offset on the page replaces the per-section

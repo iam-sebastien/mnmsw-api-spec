@@ -26,6 +26,8 @@ export default defineConfig(({ command }) => ({
   test: {
     environment: "jsdom",
     setupFiles: ["./src/test/setup.ts"],
+    // A test may now wait up to 10 s for a lazy page (src/test/setup.ts), which is longer than vitest's default 5 s.
+    testTimeout: 30_000,
     coverage: {
       provider: "v8",
       include: ["src/**/*.{ts,tsx}"],
