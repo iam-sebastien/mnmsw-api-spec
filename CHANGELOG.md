@@ -96,6 +96,12 @@ Notable changes to this project are documented here. This changelog follows
 
 ### Fixed
 
+- Stop the SonarQube stage failing with HTTP 401 (builds #29 to #31, 2026-12-22). The scanner's token lived in Jenkins'
+  credential store, which only the SYSTEM identity can read, while a build looks a credential up as the job's identity,
+  `mnmsw-ci` since the build-identity fallback of 2026-12-21. The scan pod now reads the token itself, as `SONAR_TOKEN`, from
+  the Secret `jenkins-credentials` (key `sonarqube-token`) in the `ci` namespace, the way the Trivy stages read their server
+  token. The Jenkins installation `SonarQube` still gives the scanner the server address. If the Secret is missing the scan
+  pod does not start, instead of the scan failing late with 401.
 - Stop the frontend tests failing in the Jenkins Test stage (build #28, 2026-12-22). Every page is code-split, so a test that
   renders one waits for its chunk, and on the stage's half-CPU pod that took longer than Testing Library's 1 s default wait:
   `src/App.test.tsx` and `src/main.test.tsx` found an empty page. The wait is now 10 s (`src/test/setup.ts`) and a test may
