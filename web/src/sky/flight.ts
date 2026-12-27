@@ -26,6 +26,8 @@ export interface FlightLook {
   beyondDepth: number;
   /** Opacity of the hint to scroll: there on the first screen, gone with the first scroll. */
   cue: number;
+  /** How far the cloud deck has streamed toward the viewer since the flight ended, in the shader's own units: 0 until then. */
+  drift: number;
   /** True once the camera has left the wall: the header is the site's own dark bar. Before that it is bare, ink on the wall. */
   bar: boolean;
 }
@@ -49,6 +51,13 @@ export function windowScale(progress: number): number {
   const u = Math.min(1, Math.max(0, progress / GROWN_BY));
   return 1 + 6 * u * Math.sqrt(u);
 }
+
+/**
+ * How far the deck of cloud moves toward the viewer for each pixel the page is scrolled once the flight is over, in the shader's
+ * units (one cloud is about one unit across, so a screen of scrolling moves the deck about a cloud). Nothing moves during the
+ * flight itself, so the sky under the line is the one the line's contrast was measured on.
+ */
+export const DRIFT_PER_PX = 0.0012;
 
 /** How far into the flight the window has grown under the header. It is a switch, not a fade: a half-faded bar is grey ink on grey. */
 export const BAR_AT = 0.1;
@@ -76,6 +85,7 @@ export function flightLook(top: number, height: number, viewport: number): Fligh
     beyondShift: 24 * (1 - beyond),
     beyondDepth: PUSH * (beyond - 1),
     cue: 1 - ramp(0, 0.04, progress),
+    drift: DRIFT_PER_PX * Math.max(0, -top - span),
     bar: progress >= BAR_AT,
   };
 }

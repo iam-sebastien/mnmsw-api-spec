@@ -54,7 +54,7 @@ export function useFlight(enabled: boolean) {
     /** Draws the flight with the stage's top at `top`: the eased position, not necessarily where the page is. */
     const draw = (top: number) => {
       const look = flightLook(top, height, viewport);
-      setSky({ progress: look.progress, dim: look.dim });
+      setSky({ progress: look.progress, dim: look.dim, drift: look.drift });
       place(hero, look.hero, look.heroShift, look.heroDepth, "x");
       place(beyond, look.beyond, look.beyondShift, look.beyondDepth, "y");
       place(cue, look.cue, 0, 0, "y");
@@ -85,7 +85,7 @@ export function useFlight(enabled: boolean) {
       window.removeEventListener("resize", resize);
       element.style.marginTop = "";
       delete root.dataset.flight;
-      setSky({ progress: 1, dim: 1 });
+      setSky({ progress: 1, dim: 1, drift: 0 });
     };
   }, [enabled]);
 

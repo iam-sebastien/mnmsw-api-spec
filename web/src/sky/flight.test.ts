@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { BAR_AT, CENTRED_BY, EYE, FADED, GROWN_BY, PUSH, flightLook, ramp, windowScale } from "./flight";
+import { BAR_AT, CENTRED_BY, DRIFT_PER_PX, EYE, FADED, GROWN_BY, PUSH, flightLook, ramp, windowScale } from "./flight";
 import { FRAGMENT } from "./shaders";
 
 const VIEWPORT = 800;
@@ -58,6 +58,33 @@ describe("the camera", () => {
   it("turns the header into the site's bar when the frame's top edge passes the header's foot, about 1.6 times the wall size at 1440 by 900", () => {
     expect(windowScale(BAR_AT)).toBeGreaterThanOrEqual(1.6);
     expect(windowScale(BAR_AT - 0.02)).toBeLessThan(1.6);
+  });
+});
+
+describe("the clouds' drift with the page", () => {
+  it("is nothing through the whole flight, so the sky under the line is the one the line was measured on", () => {
+    for (const progress of [0, 0.3, 0.7, 0.99, 1]) expect(at(progress).drift).toBe(0);
+  });
+
+  it("starts as the stage ends and grows with every pixel scrolled past it", () => {
+    const past = (pixels: number) => flightLook(-SPAN - pixels, HEIGHT, VIEWPORT).drift;
+
+    expect(past(0)).toBe(0);
+    expect(past(100)).toBeCloseTo(100 * DRIFT_PER_PX, 10);
+    expect(past(1000)).toBeCloseTo(1000 * DRIFT_PER_PX, 10);
+    expect(past(2000)).toBeGreaterThan(past(1000));
+  });
+
+  it("is about a cloud's width for each screen of scrolling, and is not touched by the viewport's size", () => {
+    expect(DRIFT_PER_PX * VIEWPORT).toBeGreaterThan(0.5);
+    expect(DRIFT_PER_PX * VIEWPORT).toBeLessThan(1.5);
+    expect(flightLook(-SPAN - 500, HEIGHT, VIEWPORT).drift).toBe(flightLook(-SPAN - 500, HEIGHT, VIEWPORT).drift);
+  });
+
+  it("is read by the shader where the deck's depth is set, and by nothing else", () => {
+    expect(FRAGMENT).toContain("uniform float uDrift;");
+    expect(FRAGMENT).toContain("vec2 w = vec2(p.x*z, z + uTime*0.04 + uDrift);");
+    expect(FRAGMENT.split("uDrift").length - 1).toBe(2);
   });
 });
 

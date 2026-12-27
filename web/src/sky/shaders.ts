@@ -13,7 +13,7 @@ export const VERTEX = "attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}"
 
 export const FRAGMENT = `
 precision highp float;
-uniform vec2 uRes; uniform float uTime; uniform float uP; uniform float uDim; uniform vec2 uMouse;
+uniform vec2 uRes; uniform float uTime; uniform float uP; uniform float uDim; uniform float uDrift; uniform vec2 uMouse;
 float asp;
 float hash(vec2 p){ p = fract(p*vec2(0.1031,0.1030)); p += dot(p, p.yx+33.33); return fract((p.x+p.y)*p.x); }
 float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
@@ -62,7 +62,7 @@ vec3 viewOpen(vec2 pos, float hz, vec2 sun){
   } else {
     float d = hz-yy;
     float z = 0.17/(d+0.018);
-    vec2 w = vec2(p.x*z, z + uTime*0.04);
+    vec2 w = vec2(p.x*z, z + uTime*0.04 + uDrift);
     vec2 q = w*1.25;
     float base = fbm(q);
     float deck = fbm(q*0.55+vec2(7.7,3.1));

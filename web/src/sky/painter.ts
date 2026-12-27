@@ -4,6 +4,8 @@ export interface SkyFrame {
   seconds: number;
   progress: number;
   dim: number;
+  /** How far the cloud deck has streamed toward the viewer with the page's scroll (shader units). */
+  drift: number;
   /** Where the pointer is, from -0.5 to 0.5 across and up the window. */
   pointer: readonly [number, number];
 }
@@ -54,6 +56,7 @@ export function createPainter(canvas: HTMLCanvasElement): Painter | null {
   const time = uniform("uTime");
   const progress = uniform("uP");
   const dim = uniform("uDim");
+  const drift = uniform("uDrift");
   const mouse = uniform("uMouse");
   let width = 2;
   let height = 2;
@@ -71,6 +74,7 @@ export function createPainter(canvas: HTMLCanvasElement): Painter | null {
       gl.uniform1f(time, frame.seconds);
       gl.uniform1f(progress, frame.progress);
       gl.uniform1f(dim, frame.dim);
+      gl.uniform1f(drift, frame.drift);
       gl.uniform2f(mouse, frame.pointer[0], frame.pointer[1]);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     },

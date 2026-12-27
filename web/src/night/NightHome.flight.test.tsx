@@ -43,7 +43,7 @@ beforeEach(() => {
   stageTop = 0;
   media(false);
   vi.mocked(skyAvailable).mockReturnValue(true);
-  setSky({ progress: 1, dim: 1, lost: false });
+  setSky({ progress: 1, dim: 1, drift: 0, lost: false });
   Object.defineProperty(window, "innerHeight", { configurable: true, value: VIEWPORT });
   Object.defineProperty(HTMLElement.prototype, "getBoundingClientRect", {
     configurable: true,
@@ -144,6 +144,26 @@ describe("the home page's flight", () => {
     scrollTo(-(STAGE - VIEWPORT) - 600);
     expect(sky.progress).toBe(1);
     expect(sky.dim).toBeGreaterThan(0.3);
+  });
+
+  it("streams the clouds only once the stage is behind: no drift through the flight, then more with each pixel scrolled", () => {
+    render(<NightHome status={STATUS} />);
+
+    scrollTo(-0.9 * (STAGE - VIEWPORT));
+    expect(sky.drift).toBe(0);
+    scrollTo(-(STAGE - VIEWPORT));
+    expect(sky.drift).toBe(0);
+
+    scrollTo(-(STAGE - VIEWPORT) - 500);
+    const first = sky.drift;
+    expect(first).toBeGreaterThan(0);
+    scrollTo(-(STAGE - VIEWPORT) - 1500);
+    expect(sky.drift).toBeGreaterThan(first);
+
+    scrollTo(-(STAGE - VIEWPORT) - 500);
+    expect(sky.drift).toBeCloseTo(first, 10);
+    scrollTo(0);
+    expect(sky.drift).toBe(0);
   });
 
   it("plays backwards: scrolling back to the top puts the wall, the words and the bare header back", () => {

@@ -36,7 +36,7 @@ function SkyCanvas({ moving }: { moving: boolean }) {
       setSky({ lost: true });
       return;
     }
-    const shown = { progress: sky.progress, dim: sky.dim };
+    const shown = { progress: sky.progress, dim: sky.dim, drift: sky.drift };
     const pointer: [number, number] = [0, 0];
     const target: [number, number] = [0, 0];
     const started = performance.now();
@@ -51,6 +51,7 @@ function SkyCanvas({ moving }: { moving: boolean }) {
         seconds: animate ? (now - started) / 1000 : STILL_SECONDS,
         progress: shown.progress,
         dim: shown.dim,
+        drift: shown.drift,
         pointer,
       });
     };
@@ -59,12 +60,12 @@ function SkyCanvas({ moving }: { moving: boolean }) {
       frame = 0;
       const next = [
         approach(shown.progress, sky.progress), approach(shown.dim, sky.dim),
-        approach(pointer[0], target[0]), approach(pointer[1], target[1]),
+        approach(pointer[0], target[0]), approach(pointer[1], target[1]), approach(shown.drift, sky.drift),
       ];
       // The step that lands on the target is painted too: stopping before it would leave the sky a hair short.
-      const moved = next[0] !== shown.progress || next[1] !== shown.dim || next[2] !== pointer[0] || next[3] !== pointer[1];
-      [shown.progress, shown.dim, pointer[0], pointer[1]] = next;
-      const settled = shown.progress === sky.progress && shown.dim === sky.dim && pointer[0] === target[0] && pointer[1] === target[1];
+      const moved = next[0] !== shown.progress || next[1] !== shown.dim || next[2] !== pointer[0] || next[3] !== pointer[1] || next[4] !== shown.drift;
+      [shown.progress, shown.dim, pointer[0], pointer[1], shown.drift] = next;
+      const settled = shown.progress === sky.progress && shown.dim === sky.dim && pointer[0] === target[0] && pointer[1] === target[1] && shown.drift === sky.drift;
       const drifting = animate && sky.dim < STOP_DRIFT_AT;
       if (dirty || moved || (drifting && now - last >= DRIFT_FRAME_MS)) paint(now);
       if (!settled || drifting) frame = requestAnimationFrame(tick);

@@ -41,7 +41,7 @@ beforeEach(() => {
   });
   Reflect.deleteProperty(window, "ResizeObserver");
   forgetSkyProbe();
-  setSky({ progress: 1, dim: 1, lost: false });
+  setSky({ progress: 1, dim: 1, drift: 0, lost: false });
   media();
   browser();
 });
@@ -105,6 +105,26 @@ describe("the sky backdrop", () => {
 
     expect(lastUniform(gl, "uP")).toBe(0);
     expect(lastUniform(gl, "uDim")).toBe(0);
+    const settled = draws();
+    advance(2000);
+    expect(draws()).toBe(settled);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("streams the cloud deck with the page's scroll: the drift is eased toward where the page says, drawn, and then the frames stop", () => {
+    render(<SkyBackdrop />);
+    act(() => setSky({ progress: 1, dim: 1 }));
+    advance(500);
+    expect(lastUniform(gl, "uDrift") ?? 0).toBe(0);
+
+    act(() => setSky({ drift: 2 }));
+    advance(16);
+    const first = lastUniform(gl, "uDrift") ?? 0;
+    expect(first).toBeGreaterThan(0);
+    expect(first).toBeLessThan(2);
+
+    advance(2000);
+    expect(lastUniform(gl, "uDrift")).toBe(2);
     const settled = draws();
     advance(2000);
     expect(draws()).toBe(settled);

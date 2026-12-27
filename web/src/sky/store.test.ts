@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { onSky, setSky, sky } from "./store";
 
-afterEach(() => setSky({ progress: 1, dim: 1, lost: false }));
+afterEach(() => setSky({ progress: 1, dim: 1, drift: 0, lost: false }));
 
 describe("the sky's state", () => {
   it("is open sky, dimmed for reading, until a page says otherwise", () => {
-    expect(sky).toEqual({ progress: 1, dim: 1, lost: false });
+    expect(sky).toEqual({ progress: 1, dim: 1, drift: 0, lost: false });
   });
 
   it("tells every listener once per change, and nothing when nothing changed", () => {
@@ -28,10 +28,21 @@ describe("the sky's state", () => {
     expect(second).toHaveBeenCalledTimes(3);
   });
 
+  it("tells its listeners when the drift changes too, once per change", () => {
+    const listener = vi.fn();
+    onSky(listener);
+
+    setSky({ drift: 0.6 });
+    setSky({ drift: 0.6 });
+
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(sky.drift).toBe(0.6);
+  });
+
   it("changes only what it is told to", () => {
     setSky({ dim: 0.25 });
     setSky({ lost: true });
 
-    expect(sky).toEqual({ progress: 1, dim: 0.25, lost: true });
+    expect(sky).toEqual({ progress: 1, dim: 0.25, drift: 0, lost: true });
   });
 });

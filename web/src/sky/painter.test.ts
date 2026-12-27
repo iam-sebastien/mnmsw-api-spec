@@ -16,7 +16,7 @@ afterEach(() => {
 
 describe("the sky's shader", () => {
   it("declares every uniform the painter sets, so the flight and the dimming reach it", () => {
-    for (const name of ["uRes", "uTime", "uP", "uDim", "uMouse"]) expect(FRAGMENT).toMatch(new RegExp(`uniform [^;]*\\b${name}\\b`));
+    for (const name of ["uRes", "uTime", "uP", "uDim", "uDrift", "uMouse"]) expect(FRAGMENT).toMatch(new RegExp(`uniform [^;]*\\b${name}\\b`));
   });
 
   it("names no remote address, so nothing is fetched to draw it", () => {
@@ -67,13 +67,14 @@ describe("createPainter", () => {
     const painter = createPainter(document.createElement("canvas"))!;
     painter.resize(800, 600);
 
-    painter.draw({ seconds: 3.5, progress: 0.4, dim: 0.25, pointer: [0.1, -0.2] });
+    painter.draw({ seconds: 3.5, progress: 0.4, dim: 0.25, drift: 1.5, pointer: [0.1, -0.2] });
 
     expect(gl.uniform2f).toHaveBeenCalledWith("uRes", 800, 600);
     expect(gl.uniform2f).toHaveBeenCalledWith("uMouse", 0.1, -0.2);
     expect(lastUniform(gl, "uTime")).toBe(3.5);
     expect(lastUniform(gl, "uP")).toBe(0.4);
     expect(lastUniform(gl, "uDim")).toBe(0.25);
+    expect(lastUniform(gl, "uDrift")).toBe(1.5);
     expect(gl.drawArrays).toHaveBeenCalledWith(gl.TRIANGLES, 0, 3);
   });
 

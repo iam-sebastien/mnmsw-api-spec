@@ -15,6 +15,7 @@ import { useFeatureObjects } from "@/objects/useFeatureObjects";
 import "@/styles/run.css";
 import { CLOSING, RUN_FRAME, TAGLINE, TILES_TITLE, WATCH_ACTION, flightLine, interviewLink, tiles } from "./content";
 import "./home.css";
+import "./scrub.css";
 import "@/sky/flight.css";
 
 /** Which line of the headline this is, for the stagger of its arrival (home.css). */
