@@ -14,6 +14,7 @@ import { RUN_PATH } from "./content/run";
 import { ADMISSION_PATH } from "./content/admission";
 import { DRILL_PATH } from "./content/drill";
 import { INTERVIEW_PATH } from "./content/interview";
+import { NOTES_PATH } from "./content/notes";
 import { INVENTORY_PATH } from "./content/inventory";
 import { WALKTHROUGH_PATH, walkthroughReady } from "./content/walkthrough";
 import { AdmissionPage } from "./pages/AdmissionPage";
@@ -24,6 +25,7 @@ import { ArchitecturePage } from "./pages/ArchitecturePage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { EnvironmentPage } from "./pages/EnvironmentPage";
 import { InterviewPage } from "./pages/InterviewPage";
+import { NotesPage } from "./pages/NotesPage";
 import { LivePage } from "./pages/LivePage";
 import { PipelineRunPage } from "./pages/PipelineRunPage";
 import { PlatformPage } from "./pages/PlatformPage";
@@ -74,6 +76,7 @@ function PublicPage({ path, status }: {
   if (path === INVENTORY_PATH) return <InventoryPage status={status} />;
   if (path === DRILL_PATH) return <RestoreDrillPage />;
   if (path === INTERVIEW_PATH) return <InterviewPage />;
+  if (path === NOTES_PATH) return <NotesPage />;
   // There is no walkthrough until there are screenshots for it (content/walkthrough.ts).
   if (path === WALKTHROUGH_PATH && walkthroughReady()) return <WalkthroughPage />;
   const platform = platformPage(path);

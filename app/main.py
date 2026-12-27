@@ -17,6 +17,7 @@ Routes
   GET /ci-cd       CI/CD and GitOps delivery
   GET /ci-cd/run   one real pipeline run, from merge to staging, with its timestamps
   GET /interview   questions an interviewer would ask about the platform, each answered from the page that says it
+  GET /interview-qa  the visitor's own notes, added as files and kept in their browser (the server holds none)
   GET /devsecops   security controls (/security is the older address of the same page)
   GET /devsecops/admission  what the cluster's admission checks refused or warned about, in recorded dry-runs
   GET /observability monitoring, logs and traces
@@ -74,7 +75,7 @@ _SPA_ROUTES = (
     "/architecture", "/environment", "/resume", "/work", "/work/platform", "/work/delivery", "/work/observability",
     "/portfolio", "/live", "/about", "/hiring", "/kubernetes", "/ci-cd", "/devsecops", "/security", "/observability",
     "/ci-cd/run", "/devsecops/admission", "/kubernetes/inventory", "/kubernetes/restore-drill",
-    "/interview", "/projects", "/docs", "/dashboard", "/ops",
+    "/interview", "/interview-qa", "/projects", "/docs", "/dashboard", "/ops",
 )
 _ROUTES = ("/",) + _SPA_ROUTES + (
     "/healthz", "/api/greet", "/api/version", "/api/public/status", "/api/config", "/metrics",

@@ -12,6 +12,7 @@ import { DRILL_PATH } from "./drill";
 import { INVENTORY_PATH } from "./inventory";
 import { WALKTHROUGH_PATH } from "./walkthrough";
 import { INTERVIEW_PATH } from "./interview";
+import { NOTES_PATH } from "./notes";
 
 export interface PageMeta {
   title: string;
@@ -65,6 +66,10 @@ const PAGES: Record<string, PageMeta> = {
   [INTERVIEW_PATH]: {
     title: `Interview Q&A | ${SITE}`,
     description: "Questions an interviewer would ask about this platform, each answered in the words of the page that already says it.",
+  },
+  [NOTES_PATH]: {
+    title: `Interview notes | ${SITE}`,
+    description: "Interview notes added as files, read in the visitor's own browser and kept there; nothing is sent to the server.",
   },
   [WALKTHROUGH_PATH]: {
     title: `Inside the consoles | ${SITE}`,

@@ -3,6 +3,7 @@ import indexHtml from "../../index.html?raw";
 import { ADMISSION_PATH } from "./admission";
 import { DRILL_PATH } from "./drill";
 import { INTERVIEW_PATH } from "./interview";
+import { NOTES_PATH } from "./notes";
 import { INVENTORY_PATH } from "./inventory";
 import { HOME_META, pageMeta } from "./pageMeta";
 import { PLATFORM_PAGES } from "./platform";
@@ -12,7 +13,7 @@ import { WALKTHROUGH_PATH } from "./walkthrough";
 /** Every address the app renders a page for, after aliases are resolved (App.tsx). */
 const ROUTES = [
   "/", "/architecture", "/live", "/about", "/resume", "/environment", "/dashboard",
-  RUN_PATH, ADMISSION_PATH, INVENTORY_PATH, DRILL_PATH, INTERVIEW_PATH, WALKTHROUGH_PATH,
+  RUN_PATH, ADMISSION_PATH, INVENTORY_PATH, DRILL_PATH, INTERVIEW_PATH, NOTES_PATH, WALKTHROUGH_PATH,
   ...PLATFORM_PAGES.map((page) => page.path),
 ];
 

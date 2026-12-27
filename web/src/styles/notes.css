@@ -1,0 +1,206 @@
+/* The notes page (/interview-qa): the add control, the format help and the files loaded. Books, questions and answers use the
+   interview page's rules (interview.css, interview-views.css); the notes themselves are only ever drawn as text. */
+
+.notes-add {
+  display: grid;
+  gap: 18px;
+  margin-bottom: clamp(28px, 5vh, 48px);
+  padding: clamp(18px, 3vw, 28px);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(13, 21, 29, 0.6);
+}
+
+.notes-add h2 {
+  margin: 0;
+  font-size: var(--fs-heading);
+  font-weight: 520;
+  letter-spacing: -0.02em;
+}
+
+.notes-pick {
+  display: grid;
+  gap: 10px;
+}
+
+.notes-pick label {
+  color: var(--muted);
+  font-size: var(--fs-meta);
+}
+
+.notes-pick input {
+  justify-self: start;
+  max-width: 100%;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--fs-body-sm);
+}
+
+.notes-pick input::file-selector-button {
+  min-height: 44px;
+  margin-right: 14px;
+  padding: 0 18px;
+  border: 1px solid var(--gold);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--gold);
+  font: inherit;
+  font-size: var(--fs-small);
+  cursor: pointer;
+}
+
+.notes-pick input::file-selector-button:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.notes-pick input:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 4px;
+}
+
+.notes-status {
+  min-height: 1.5em;
+}
+
+.notes-status p {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--fs-body-sm);
+}
+
+.notes-format summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--gold);
+  font-size: var(--fs-small);
+  cursor: pointer;
+}
+
+.notes-format summary:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.notes-format p {
+  max-width: 65ch;
+  color: var(--muted);
+  font-size: var(--fs-body-sm);
+}
+
+.notes-code {
+  margin: 0 0 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: rgba(13, 21, 29, 0.8);
+  color: var(--ink);
+  font: 400 var(--fs-small) / 1.6 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.qa-answer .notes-code {
+  margin-block: 12px;
+}
+
+.notes-files {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notes-files li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  min-height: 44px;
+  border-top: 1px solid var(--line);
+}
+
+.notes-files strong {
+  min-width: 0;
+  font-weight: 520;
+  overflow-wrap: anywhere;
+}
+
+.notes-files span {
+  color: var(--muted);
+  font-size: var(--fs-meta);
+  font-variant-numeric: tabular-nums;
+}
+
+.notes-remove {
+  min-height: 44px;
+  margin-left: auto;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--gold);
+  font: inherit;
+  font-size: var(--fs-small);
+  cursor: pointer;
+}
+
+.notes-remove:hover {
+  color: var(--ink);
+}
+
+.notes-remove:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+/* A note is the visitor's own text: keep its line breaks, and let a long unbroken word wrap instead of widening the page. */
+.notes-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.notes-none {
+  color: var(--muted);
+}
+
+/* A question is a line of the visitor's own text, so one long word must wrap rather than push the arrow off the row. */
+.notes-q {
+  overflow-wrap: anywhere;
+}
+
+/* File names and book names are the visitor's own words: a long one wraps inside its card instead of widening the shelf. */
+.notes-shelf .qa-group__label,
+.notes-shelf .qa-shelf__label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The empty page keeps its layout: a place on the shelf, a line where the books go, and a filter that waits for notes. */
+.notes-shelf__empty {
+  display: grid;
+  align-content: end;
+  max-width: 22rem;
+  min-height: 148px;
+  margin: 0;
+  padding: 18px 18px 16px 30px;
+  border: 1px dashed var(--line);
+  border-radius: 4px 12px 12px 4px;
+  background: rgba(13, 21, 29, 0.6);
+  color: var(--muted);
+  font-size: var(--fs-body-sm);
+}
+
+/* On the sky itself, so it takes the page's own text colour rather than the muted one. */
+.notes-empty {
+  margin: 0 0 clamp(36px, 6vh, 64px);
+  color: var(--ink);
+  font-size: var(--fs-body-sm);
+}
+
+.qa-field input:disabled,
+.qa-field select:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

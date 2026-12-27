@@ -56,6 +56,15 @@ Notable changes to this project are documented here. This changelog follows
   longer than 8 ms (not a phone: phones get the list). The idea of a solid form that becomes a wireframe came from a design brief
   the owner supplied, which used a plane; the owner chose the cluster instead, and the shaders, geometry and layout are this
   site's own.
+- Add `/interview-qa`, a page for the owner's own interview notes: Markdown, text or JSON files are read in the browser, grouped
+  into books (a `##` heading is a question, a `#` heading names the book, fences stay code) and kept in that browser's storage,
+  laid out like `/interview`: counts, Books / List / Flashcards, a shelf with a heading for each file, a filter, and a Remove for each
+  file. The flashcard deck is now shared by both pages. Nothing is sent to the server and the site holds no notes; a note is drawn as text
+  only, never as markup. The page is a separate, empty tool: it has none of another site's questions, answers or layout.
+- Read PDF notes on `/interview-qa`: a PDF (up to 10 MB) is read in the browser with pdf.js (new dependency `pdfjs-dist` 6.5.438,
+  Apache-2.0, pinned and locked; it has no install scripts). A line that ends with `?` is a question, the lines under it are its
+  answer, monospaced lines stay a code block, and a short line in larger type names the book. pdf.js and its worker load only when a
+  PDF is chosen, from the site's own files, so the first load and the content security policy are unchanged.
 - Add `/interview`: the questions an interviewer would ask about this platform, laid out as eight books on a shelf under three headings
   (Platform: Kubernetes, Architecture, Observability; Delivery: CI/CD & GitOps, DevSecOps; Records: One real run, Backup & restore,
   Argo CD inventory), a filter, and a list of questions that open onto their answers. The same questions can be read three ways,
@@ -252,6 +261,13 @@ Notable changes to this project are documented here. This changelog follows
   and a screen reader are untouched; a touch screen, which has its own momentum, is left direct, as is reduced motion. The words on
   the wall now also come toward the glass as the camera goes at them (a perspective push of up to 240px), and the line in the sky
   arrives from the same distance, where before the words only slid left and the line rose 24px.
+- Carry the scroll feel below the flight. The clouds now keep streaming toward the viewer as the page is scrolled after the flight
+  (about a cloud's width for each screen; none during the flight, so the sky under the line is the one its contrast was measured on),
+  and the run window, the ledger's rows and the closing heading come into place by scroll position (a CSS scroll-driven animation:
+  opacity and transform only, backwards with the page, no script), where before they were simply there. Browsers that cannot tie
+  an animation to the scroll, and visitors who asked for less motion, see the sections whole. The ledger panel clips with
+  `overflow: clip` instead of `hidden` so its rows are timed against the page. Taken from a study of a copied site's scroll
+  behaviour as ideas only: the code, layout, words and look are this site's own.
 - Make the first scroll on the home page land sooner. The window needed about 1000px of scrolling at 1440×900 before the sky was
   open, and its first 200px looked almost still, because the camera's growth started slowly and ran over 62% of the flight. It now
   grows over the first 45% (starting gently, then quickening, a power of 1.5) and its middle reaches the centre of the screen by 34%,

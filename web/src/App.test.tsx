@@ -91,6 +91,19 @@ describe("Platform Lab application routes", () => {
     expect(document.title).toBe(pageMeta("/interview").title);
   });
 
+  it("serves the notes page at /interview-qa, in the same frame as every other page, with its own title and no notes of its own", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false }));
+    window.history.replaceState({}, "", "/interview-qa");
+
+    const { container } = render(<App />);
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Your interview notes" })).toBeInTheDocument();
+    expect(container.querySelector(".site-header")).not.toBeNull();
+    expect(container.querySelector(".site-footer")).not.toBeNull();
+    expect(container.querySelectorAll("details.qa-item")).toHaveLength(0);
+    expect(document.title).toBe(pageMeta("/interview-qa").title);
+  });
+
   it("does not start private dashboard authentication on the public host", async () => {
     window.history.replaceState({}, "", "/ops");
     vi.stubGlobal("fetch", vi.fn());
