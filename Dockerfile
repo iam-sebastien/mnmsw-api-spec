@@ -4,6 +4,8 @@ WORKDIR /web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci
 COPY web/ ./
+# Three tests read the server's own source (the routes it serves, the status allowlist); it sits beside web/ in the repository.
+COPY app/main.py /app/main.py
 RUN npm run lint \
  && npm test \
  && npm run build
