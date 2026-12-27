@@ -46,7 +46,9 @@
   color: #2e3a44;
 }
 
+/* Narrow: the Menu button and the sound button sit together at the right of the bar. */
 .eh-menu-button {
+  margin-left: auto;
   min-height: 2.75rem;
   padding: 0 1.125rem;
   border: 1px solid rgba(24, 26, 32, 0.28);
@@ -56,6 +58,74 @@
   font: 500 0.875rem/1 var(--font-sans);
   letter-spacing: 0.06em;
   cursor: pointer;
+}
+
+/* The sound button: a round control the size of a thumb, pressed when the wind is on. */
+.eh-sound {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 1px solid rgba(24, 26, 32, 0.28);
+  border-radius: 999px;
+  background: rgba(242, 245, 248, 0.86);
+  color: #181a20;
+  font: 500 0.8125rem/1 var(--font-sans);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color 160ms ease-out, color 160ms ease-out;
+}
+
+.eh-sound:hover {
+  background: #fff;
+}
+
+.eh-sound[aria-pressed="true"] {
+  border-color: #181a20;
+  background: #181a20;
+  color: #f1f3f4;
+}
+
+/* The bar is light, so the champagne ring the rest of the page uses would barely show on it. */
+.eh .eh-sound:focus-visible {
+  outline-color: #181a20;
+  border-radius: 999px;
+}
+
+/* Under 640px it is the icon alone; the word is still there for a screen reader. So it is from 1200px, where the row of links
+   starts, until 1360px: that is the width at which the six links, the pill and the word do not all fit on one line. */
+@media (max-width: 639.98px), (min-width: 1200px) and (max-width: 1359.98px) {
+  .eh-sound-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (min-width: 640px) {
+  .eh-sound {
+    padding: 0 1rem 0 0.875rem;
+  }
+}
+
+@media (min-width: 1200px) and (max-width: 1359.98px) {
+  .eh-sound {
+    padding: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eh-sound {
+    transition-duration: 0.01ms;
+  }
 }
 
 /* Narrow: the links drop out of the bar as a panel. */
@@ -160,7 +230,8 @@
 
   .eh-nav-links {
     flex-direction: row;
-    gap: max(1.5rem, calc(46 * var(--u)));
+    /* Six items now (Evidence joined the row): the gap is a little tighter so the links still sit clear of the pill at 1200px. */
+    gap: max(1.25rem, calc(34 * var(--u)));
     margin-inline: auto;
   }
 

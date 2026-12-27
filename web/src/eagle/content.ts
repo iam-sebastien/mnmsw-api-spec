@@ -13,10 +13,13 @@ export const ROLE = PORTFOLIO_PROFILE.role;
 /** The word behind the bird. */
 export const WORDMARK = "PLATFORM LAB";
 
-export const HEADLINE = ["Watch from", "altitude"] as const;
+/**
+ * What the owner does, in the first thing a visitor reads. The middle line is the one in italic. "Seven-node", "GitOps
+ * delivery" and "Proxmox" are the site's own words (the Kubernetes and CI/CD pages); the gates are the DevSecOps page's.
+ */
+export const HEADLINE = ["I run a seven-node", "Kubernetes platform", "with GitOps delivery."] as const;
 
-export const SUMMARY =
-  "I build and operate a seven-node Kubernetes platform on Proxmox, with GitOps delivery and observability.";
+export const SUMMARY = "On Proxmox, with observability and security gates.";
 
 export interface HeroLink {
   label: string;
@@ -25,11 +28,12 @@ export interface HeroLink {
   external?: boolean;
 }
 
-/** Two pages, then Explore environment as the pill: the same ways in as every other page. */
+/** Three pages and Contact, then Explore environment as the pill: the same ways in, in the same order, as every other page. */
 export const NAV: HeroLink[] = [
   { label: "Architecture", href: "/architecture" },
   { label: "About", href: "/about" },
   { label: "Resume", href: "/resume" },
+  { label: "Contact", href: "/about#contact" },
 ];
 
 export const EXPLORE: HeroLink = { label: "Explore environment", href: "/environment" };

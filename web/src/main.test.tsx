@@ -9,7 +9,7 @@ beforeEach(() => {
 describe("frontend entry point", () => {
   it("mounts the React application into the configured root", async () => {
     await import("./main");
-    expect(await screen.findByRole("heading", { level: 1, name: "Watch from altitude" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "I run a seven-node Kubernetes platform with GitOps delivery." })).toBeInTheDocument();
   });
 
   it("fails visibly if the document has no application root", async () => {

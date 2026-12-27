@@ -1,5 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
+import { EvidenceMenu } from '@/components/EvidenceMenu'
+import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { BRAND, EXPLORE, NAV, ROLE, type HeroLink } from './content'
+import { SoundToggle } from './SoundToggle'
 import './masthead.css'
 
 /* The mark: nested domes over a point. A canopy is cover, and the layers read
@@ -33,6 +36,8 @@ function NavLink({ link, className }: { link: HeroLink; className?: string }) {
  */
 export function Masthead() {
   const [open, setOpen] = useState(false)
+  // The bar folds its links behind Menu below 1200px (masthead.css): the Evidence group follows it.
+  const compact = useMediaQuery('(max-width: 1199.98px)')
   const button = useRef<HTMLButtonElement>(null)
   const bar = useRef<HTMLElement>(null)
 
@@ -75,16 +80,26 @@ export function Masthead() {
 
       <nav id="eh-nav" className="eh-nav" aria-label="Primary" data-open={open || undefined}>
         <ul className="eh-nav-links">
-          {NAV.map((link) => (
-            <li key={link.href}>
-              <NavLink link={link} />
-            </li>
+          {NAV.map((link, index) => (
+            <Fragment key={link.href}>
+              <li>
+                <NavLink link={link} />
+              </li>
+              {/* Evidence sits right after Architecture, the first link. */}
+              {index === 0 ? (
+                <li>
+                  <EvidenceMenu activePath="/" compact={compact} variant="eagle" />
+                </li>
+              ) : null}
+            </Fragment>
           ))}
         </ul>
         <div className="eh-nav-actions">
           <NavLink link={EXPLORE} className="eh-pill" />
         </div>
       </nav>
+
+      <SoundToggle />
     </header>
   )
 }

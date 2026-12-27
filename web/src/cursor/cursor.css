@@ -1,0 +1,39 @@
+/* The ring that trails the mouse. The wrapper is moved by a transform alone; the ring inside it is what swells. */
+.cursor-ring {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 2000;
+  width: 28px;
+  height: 28px;
+  margin: -14px 0 0 -14px;
+  pointer-events: none;
+  opacity: 0;
+  /* White, inverted by what is under it: navy on the cream cabin wall, gold on the blue sky. One ring that reads on both. */
+  mix-blend-mode: difference;
+  transition: opacity 160ms var(--ease-out, ease-out);
+}
+
+.cursor-ring[data-shown="true"] {
+  opacity: 1;
+}
+
+.cursor-ring::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid #fff;
+  border-radius: 50%;
+  transition: transform 180ms var(--ease-out, ease-out), background-color 180ms var(--ease-out, ease-out);
+}
+
+.cursor-ring[data-hot="true"]::before {
+  transform: scale(1.7);
+  background-color: rgba(255, 255, 255, 0.14);
+}
+
+@media (forced-colors: active), print {
+  .cursor-ring {
+    display: none;
+  }
+}

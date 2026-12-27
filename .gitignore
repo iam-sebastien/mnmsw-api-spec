@@ -8,5 +8,7 @@ node_modules/
 web/dist/
 web/coverage/
 app/static/ui/
+# A saved copy of the site, written by web/scripts/build-snapshot.mjs (never committed: it holds a copy of the status feed).
+web/dist-snapshot/
 /reviewer-portal-preview.mock.html
 /.taste-skill/

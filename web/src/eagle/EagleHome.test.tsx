@@ -1,16 +1,18 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { PHONE_QUERY } from "@/hooks/useMotion";
 import { EagleHome } from "./EagleHome";
 
 const matchMediaDescriptor = Object.getOwnPropertyDescriptor(window, "matchMedia");
+const connectionDescriptor = Object.getOwnPropertyDescriptor(navigator, "connection");
 
-/** jsdom has no matchMedia, which the site's motion hook reads as "reduce". Say which the visitor prefers. */
-function prefersReducedMotion(reduce: boolean) {
+/** jsdom has no matchMedia, which the site's motion hook reads as "reduce". Say which the visitor prefers, and whether the window is phone-wide. */
+function prefersReducedMotion(reduce: boolean, phone = false) {
   Object.defineProperty(window, "matchMedia", {
     configurable: true,
     writable: true,
     value: (query: string) => ({
-      matches: reduce && query.includes("prefers-reduced-motion"),
+      matches: (reduce && query.includes("prefers-reduced-motion")) || (phone && query === PHONE_QUERY),
       media: query,
       addEventListener: () => {},
       removeEventListener: () => {},
@@ -21,11 +23,16 @@ function prefersReducedMotion(reduce: boolean) {
 beforeEach(() => {
   prefersReducedMotion(false);
   vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+  // The strip under the headline asks the public status feed; here the feed is down, and the page must still read.
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false }));
 });
 
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  if (connectionDescriptor) Object.defineProperty(navigator, "connection", connectionDescriptor);
+  else Reflect.deleteProperty(navigator, "connection");
   if (matchMediaDescriptor) Object.defineProperty(window, "matchMedia", matchMediaDescriptor);
   else Reflect.deleteProperty(window, "matchMedia");
 });
@@ -34,11 +41,11 @@ describe("home page: what it says", () => {
   it("names the person and the work under one heading, in landmarks", () => {
     const { container } = render(<EagleHome />);
 
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Watch from altitude");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("I run a seven-node Kubernetes platform with GitOps delivery.");
     expect(screen.getByRole("banner")).toHaveTextContent("Sebastien");
     expect(screen.getByRole("banner")).toHaveTextContent("Platform engineer");
     expect(screen.getByRole("navigation", { name: "Primary" })).toBeInTheDocument();
-    expect(within(screen.getByRole("main")).getByText(/seven-node Kubernetes platform on Proxmox/)).toBeInTheDocument();
+    expect(within(screen.getByRole("main")).getByText("On Proxmox, with observability and security gates.")).toBeInTheDocument();
     // The picture is decoration: the big word behind the bird is not read out as a second heading or label.
     expect(container.querySelector(".eh-scene")).toHaveAttribute("aria-hidden", "true");
   });
@@ -66,8 +73,13 @@ describe("home page: what it says", () => {
       "/architecture",
       "/about",
       "/resume",
+      "/about#contact",
       "/environment",
     ]);
+
+    // One more way in, closed until it is asked for: Evidence, then the pages that show the platform working.
+    const nav = screen.getByRole("navigation", { name: "Primary" });
+    expect(within(nav).getByRole("button", { name: "Evidence" })).toHaveAttribute("aria-expanded", "false");
 
     const main = screen.getByRole("main");
     expect(within(main).getByRole("link", { name: "See the architecture" })).toHaveAttribute("href", "/architecture");
@@ -98,7 +110,8 @@ describe("home page: what it says", () => {
 
     expect(screen.getAllByRole("heading").map((heading) => heading.tagName)).toEqual(["H1"]);
     expect(screen.queryByRole("contentinfo")).toBeNull();
-    expect(container.textContent).not.toMatch(/Six layers|The cluster, live|Take a look inside/);
+    // (The Evidence menu has a link called "The cluster, live": the heading check above is what proves no section sits under the hero.)
+    expect(container.textContent).not.toMatch(/Six layers|Take a look inside/);
     expect(screen.getAllByRole("link", { name: /See the architecture/ })).toHaveLength(1);
   });
 
@@ -157,8 +170,35 @@ describe("home page: motion", () => {
 
     expect(container.querySelector("video")).toBeNull();
     expect(screen.queryByRole("button", { name: "Skip intro" })).toBeNull();
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Watch from altitude");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("I run a seven-node Kubernetes platform with GitOps delivery.");
     expect(container.querySelectorAll(".cb-card")).toHaveLength(2);
+  });
+
+  it.each([
+    ["a phone-width window", () => prefersReducedMotion(false, true)],
+    ["Save-Data", () => Object.defineProperty(navigator, "connection", { configurable: true, value: { saveData: true, effectiveType: "4g" } })],
+    ["a 2g connection", () => Object.defineProperty(navigator, "connection", { configurable: true, value: { saveData: false, effectiveType: "2g" } })],
+  ])("downloads no clip on %s, and shows the finished page at once without an intro to skip", (_name, arrange) => {
+    arrange();
+    vi.useFakeTimers();
+    const { container } = render(<EagleHome />);
+
+    // Nothing is waiting on a timer: the words, the cards and the still are there on the first frame.
+    expect(container.querySelector("video")).toBeNull();
+    expect(container.querySelector("source")).toBeNull();
+    expect(container.querySelector('img[src="/assets/eagle-ground.webp"]')).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Skip intro" })).toBeNull();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("I run a seven-node Kubernetes platform with GitOps delivery.");
+    expect(container.querySelectorAll(".cb-card")).toHaveLength(2);
+    expect(screen.getByRole("link", { name: "Contact" })).toHaveAttribute("href", "/about#contact");
+  });
+
+  it("keeps the clip and the skip button on a wide window with a good connection", () => {
+    Object.defineProperty(navigator, "connection", { configurable: true, value: { saveData: false, effectiveType: "4g" } });
+    const { container } = render(<EagleHome />);
+
+    expect(container.querySelector("video")).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Skip intro" })).toBeInTheDocument();
   });
 });
 

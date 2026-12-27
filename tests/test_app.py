@@ -1,6 +1,8 @@
+import gzip
 import json
 import os
 import re
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -25,11 +27,13 @@ def call(path="/", query="", method="GET", accept=""):
     return captured["status"], captured["headers"], body
 
 
-def call_bytes(path, method="GET", byte_range=""):
-    """Like `call`, but keeps the body as bytes, for the video assets, and can send a Range header."""
+def call_bytes(path, method="GET", byte_range="", accept_encoding=""):
+    """Like `call`, but keeps the body as bytes, for the video assets, and can send a Range or Accept-Encoding header."""
     environ = {"REQUEST_METHOD": method, "PATH_INFO": path, "QUERY_STRING": ""}
     if byte_range:
         environ["HTTP_RANGE"] = byte_range
+    if accept_encoding:
+        environ["HTTP_ACCEPT_ENCODING"] = accept_encoding
     setup_testing_defaults(environ)
     captured = {}
 
@@ -174,7 +178,7 @@ class AppTest(unittest.TestCase):
     def test_public_and_private_routes_use_the_react_application_shell(self):
         for path in ("/portfolio", "/architecture", "/environment", "/resume", "/work", "/work/platform", "/work/delivery", "/work/observability", "/live", "/about", "/hiring", "/kubernetes", "/ci-cd", "/ci-cd/run", "/devsecops",
                      "/devsecops/admission", "/kubernetes/inventory", "/kubernetes/restore-drill", "/security",
-                     "/observability", "/projects", "/docs", "/dashboard", "/ops"):
+                     "/observability", "/interview", "/projects", "/docs", "/dashboard", "/ops"):
             status, headers, body = call(path)
             self.assertEqual(status, "200 OK", path)
             self.assertIn("text/html", headers["Content-Type"], path)
@@ -243,6 +247,81 @@ class AppTest(unittest.TestCase):
         status, _, body = call("/ui/../../app/main.py")
         self.assertEqual(status, "404 Not Found")
         self.assertEqual(json.loads(body), {"error": "not found"})
+
+    def test_text_assets_are_sent_compressed_when_the_client_allows_it(self):
+        scripts = sorted((Path(main._UI_DIR) / "assets").glob("index-*.js"))
+        self.assertTrue(scripts, "build the React bundle before running the Python suite")
+        route = "/ui/assets/" + scripts[0].name
+        original = scripts[0].read_bytes()
+
+        status, headers, body = call_bytes(route, accept_encoding="gzip, deflate, br")
+        self.assertEqual(status, "200 OK")
+        self.assertEqual(headers["Content-Encoding"], "gzip")
+        self.assertEqual(headers["Vary"], "Accept-Encoding")
+        self.assertEqual(headers["Content-Length"], str(len(body)))
+        self.assertLess(len(body), len(original) // 2)
+        self.assertEqual(gzip.decompress(body), original)
+        self.assertEqual(headers["Cache-Control"], "no-store")  # compression does not change what the browser may keep
+        self.assertTrue(headers["Content-Type"].startswith("text/javascript"))
+
+        again = call_bytes(route, accept_encoding="gzip")[2]
+        self.assertEqual(again, body)  # the same bytes every time, so a cache or a hash can rely on them
+
+    def test_text_assets_are_sent_as_they_are_when_the_client_does_not_allow_gzip(self):
+        scripts = sorted((Path(main._UI_DIR) / "assets").glob("index-*.js"))
+        route = "/ui/assets/" + scripts[0].name
+        for accept in ("", "identity", "gzip;q=0", "br, deflate"):
+            with self.subTest(accept=accept):
+                _, headers, body = call_bytes(route, accept_encoding=accept)
+                self.assertNotIn("Content-Encoding", headers)
+                self.assertEqual(headers["Vary"], "Accept-Encoding")
+                self.assertEqual(body, scripts[0].read_bytes())
+
+    def test_files_that_are_already_compressed_are_never_compressed_again(self):
+        fonts = sorted((Path(main._UI_DIR) / "assets").glob("*.woff2"))
+        self.assertTrue(fonts, "the build includes the body font")
+        _, headers, body = call_bytes("/ui/assets/" + fonts[0].name, accept_encoding="gzip")
+        self.assertNotIn("Content-Encoding", headers)
+        self.assertNotIn("Vary", headers)
+        self.assertEqual(body, fonts[0].read_bytes())
+
+    def test_a_head_request_describes_the_compressed_body_and_sends_none(self):
+        scripts = sorted((Path(main._UI_DIR) / "assets").glob("index-*.js"))
+        route = "/ui/assets/" + scripts[0].name
+        _, get_headers, get_body = call_bytes(route, accept_encoding="gzip")
+        _, head_headers, head_body = call_bytes(route, method="HEAD", accept_encoding="gzip")
+        self.assertEqual(head_body, b"")
+        self.assertEqual(head_headers["Content-Length"], get_headers["Content-Length"])
+        self.assertEqual(head_headers["Content-Encoding"], "gzip")
+
+    def test_small_files_and_byte_ranges_are_left_alone(self):
+        with tempfile.TemporaryDirectory() as folder:
+            assets = Path(folder) / "assets"
+            assets.mkdir()
+            (assets / "big.svg").write_text("<svg>" + "<path d='M0 0L9 9'/>" * 200 + "</svg>", encoding="utf-8")
+            (assets / "tiny.svg").write_text("<svg/>", encoding="utf-8")
+            with mock.patch.object(main, "_STATIC_DIR", Path(folder)):
+                _, headers, body = call_bytes("/assets/big.svg", accept_encoding="gzip")
+                self.assertEqual(headers["Content-Encoding"], "gzip")
+                self.assertEqual(gzip.decompress(body), (assets / "big.svg").read_bytes())
+
+                status, headers, body = call_bytes("/assets/big.svg", byte_range="bytes=0-9", accept_encoding="gzip")
+                self.assertEqual(status, "206 Partial Content")
+                self.assertNotIn("Content-Encoding", headers)
+                self.assertEqual(body, (assets / "big.svg").read_bytes()[:10])
+
+                _, headers, body = call_bytes("/assets/tiny.svg", accept_encoding="gzip")
+                self.assertNotIn("Content-Encoding", headers)
+                self.assertEqual(body, b"<svg/>")
+
+    def test_accept_encoding_is_read_the_way_browsers_write_it(self):
+        accepted = ["gzip", "gzip, deflate, br", "br;q=1.0, gzip;q=0.5", "GZIP", "x-gzip", "deflate, gzip;q=1"]
+        refused = ["", "identity", "gzip;q=0", "gzip; q=0.0", "br, deflate", "gzip;q=nope", "gzipped"]
+        for header in accepted:
+            self.assertTrue(main._accepts_gzip(header), header)
+        for header in refused:
+            self.assertFalse(main._accepts_gzip(header), header)
+        self.assertFalse(main._accepts_gzip(None))
 
     def test_public_frontend_bundle_names_only_the_reviewer_services_and_the_sign_in_host(self):
         # The Explore environment page opens the four reviewer services directly (content/architecture.ts, SERVICE_CARDS),

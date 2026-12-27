@@ -8,6 +8,113 @@ Notable changes to this project are documented here. This changelog follows
 
 ### Added
 
+- Add a small lit 3D object beside each row of the home page's ledger, each built from the numbers on its own row: a ship's wheel
+  with one spoke and knob for each of the 7 nodes (3 control planes in brass, 4 workers in steel), a stopwatch at 1 hour 46 minutes,
+  a plate with four locks of which 2 are red for refused, a tower for each of the 3 signals, the wire globe for the live cluster
+  and two stacks of discs for the restore drill (the original in steel, the restored copy in brass). Moving over a row turns its
+  object to follow the pointer and keeps it slowly turning; leaving lets it come home by the short way round. Tab turns it too,
+  so keyboard focus is not left out. One graphics context serves all six, only rows on screen are drawn, and nothing is drawn once
+  every object is at rest. The objects are decoration (`aria-hidden`), the words and links are unchanged, and the objects are off
+  on a phone (700px and under), on a slow connection or low memory, with no WebGL and after a lost context: the rows are then
+  exactly the plain ledger. With reduced motion the object is one composed pose that does not turn. They load as a separate
+  3.6 kB (gzip) chunk after the page is up and share the 3D library with the cluster scene.
+- Add a small "Scroll" and a chevron at the foot of the home page's first screen, there until the first scroll and gone with it (and
+  not drawn at all without the flight: reduced motion, no graphics). It arrives a moment after the headline and its chevron bobs
+  slowly, both only for motion that was not turned down.
+- Add a one-line note under the cluster that says what the translucent pane is, "The pane marks where solid points become wire."
+  It is there while the pane is, and in the still pose with reduced motion.
+- Add a footer scrim and a test that holds it: the footer's text stays above 4.5:1 over even a white sky.
+- Add a short arrival to the home page headline: its three lines come in one after another, each rising a little and fading in
+  110 ms after the one above. It is the same single heading to a screen reader, it only fades on a narrow screen, and with reduced
+  motion it is simply there.
+- Add a fade between pages. Every link is a full page load, so this uses the browser's own cross-document view transitions, with
+  no script: the page being left fades out over 170 ms and the new page's content fades in over 260 ms. A browser without view
+  transitions, and anyone who asked for reduced motion, loads the page as before. The opt-in is inline in the HTML head on
+  purpose: in the stylesheet the browser decided before it had been applied, dropped the transition and logged an uncaught
+  error on every page change. Checked in a browser against the real app with its real security headers: the transition runs and
+  the console stays empty.
+- Add a turning globe at the foot of the home page, under the closing call to action: latitude and longitude lines in champagne,
+  dots where they cross, turning once in 120 seconds and looping without a seam (the angle is a pure function of time, so there is
+  nothing to cut or rewind). A 2D canvas, so it downloads nothing and adds no graphics context; it draws only while on screen and
+  while the tab shows, and with reduced motion it is one still pose. It shows no place and claims nothing.
+- Add a sound switch to the home page, off until pressed: the quiet wind the site already makes in the browser, with no audio file.
+- Add a cursor ring for a mouse that can hover: a thin ring that trails the pointer and swells over links and buttons, inverted by
+  what is under it so it reads on the cream wall and on the sky. It sits beside the real cursor, is not drawn for touch, reduced
+  motion or forced colours, and asks for frames only while it is catching up.
+- Add a cluster section to the home page, after the run window: the live cluster's cloud, solid and then wire, as the page scrolls.
+  The cloud is the live page's own (every application Argo CD runs, coloured by health) drawn from the status feed the page
+  already holds. A pinned stage moves one front across it: on the far side each application is a shaded sphere, behind it the same
+  point is wire (the application's mesh and a dot at its centre, three crossed rings round each project, and a faint line from
+  each application to its project), with a thin bright sheet on the front and the cloud turning as it crosses. The caption swaps
+  from "12 applications, 11 healthy" to "12 applications in 4 projects", both counted from the feed, and a short note says that
+  where a point stands means nothing but its project. With no feed it says "The live feed is not reachable" and draws nothing.
+  The scene is a lazily loaded react-three-fiber canvas that draws only when the page scrolls, is mounted within about a screen
+  and a half of the window and gives its graphics context back after, and is replaced by a list (one row for each project, one dot
+  for each application) on a phone, with Save-Data or a slow connection, without WebGL, or if the context is lost; with reduced
+  motion it holds one pose, half solid and half wire. Measured: title and live line 19.4:1 against the sky's own pixels, the gold
+  line and link 11.6:1, the note 10.7:1; in the preview pane, 148 scroll frames through the morph averaged 6.9 ms and none took
+  longer than 8 ms (not a phone: phones get the list). The idea of a solid form that becomes a wireframe came from a design brief
+  the owner supplied, which used a plane; the owner chose the cluster instead, and the shaders, geometry and layout are this
+  site's own.
+- Add `/interview`: the questions an interviewer would ask about this platform, laid out as eight books on a shelf under three headings
+  (Platform: Kubernetes, Architecture, Observability; Delivery: CI/CD & GitOps, DevSecOps; Records: One real run, Backup & restore,
+  Argo CD inventory), a filter, and a list of questions that open onto their answers. The same questions can be read three ways,
+  chosen with a switch: as the books, as one flat list that names each question's book, or as flashcards (one question at a time,
+  the answer hidden until asked for, Next going round from the last card to the first). Three filters narrow all three views: words
+  (every word must match), one book, and "only questions that state a limit". Flashcards have no addresses, so a link to a
+  question takes the page back to the books. The layout
+  follows a learning site's interview page; none of that site's questions, answers, diagrams or counts are used. The questions are
+  the only new words. Each answer is a string imported from the content file of the page it comes from (`platform.ts`,
+  `architecture.ts`, `infrastructure.ts`, `run.ts`, `admission.ts`, `drill.ts`, `inventory.ts`), with that page's own limit, the public files that back it and a link to the page
+  that shows it, so an answer cannot say more than its page does and a changed page changes its answer. The counts on the
+  page (110 questions, 8 topics, 107 sources) are counted from the content. A link such as `/interview#devsecops-privileged`
+  opens and scrolls to that question, also when the address changes while the page is open. It is linked from the footer
+  and from the line under the tiles on the home page, has its own title, and is in the server's page list.
+- Add a "Watch the run" control to the departures board on `/ci-cd/run`. It plays the run back on its own clock, about 1
+  hour 46 minutes in 12 seconds: each step lights when the clock reaches the time the page already gives for it (CI build
+  #24, which has no time of its own, lights with the pull request that follows it), the refused rollout is picked out, and
+  the clock, a progress line and the steps still to come show where the run is. Nothing is added to the run: no step, time
+  or figure. The board is whole until someone presses the button, so reading it needs no waiting; with reduced motion there
+  is no button. The clock and line move by their own style, and the page re-renders only when a step lights. The idea came
+  from a learning site that lets you watch a recorded lab; the code, wording and look are this site's own.
+- Put the proof pages in the navigation. Both headers (the home bar and the inner pages') gain an "Evidence" group between
+  Architecture and About, with six links: Kubernetes, CI/CD & GitOps, DevSecOps, Observability, The cluster live and A restore
+  drill. They were all reachable before, but one or two clicks deep. On a wide screen it is a disclosure button with a panel
+  under it (Escape, an outside click and tabbing away close it; the section is marked by an underline, not colour alone). On a
+  phone there is no second toggle: the links sit in the folded menu under an "Evidence" heading. The home bar shows the Sound
+  button as an icon between 1200 and 1360px so the extra link does not wrap the "Explore environment" pill. This ends
+  the "five ways in, and no more" rule that `SiteHeader.tsx` used to state.
+- Give the home page a plain headline and live numbers. "Watch from altitude" is replaced by "I run a seven-node Kubernetes
+  platform with GitOps delivery." and a one-line summary, over a strip of three figures counted from `/api/public/status`:
+  the platform state, how many applications are synced and how many are healthy, each "N of M". The strip links to
+  `/kubernetes/inventory`, where the list is. A feed that is unavailable, errored or older than 60 seconds shows one muted line
+  and no number. The public feed has no node readiness and no last-deploy time, so the strip does not show them; adding either
+  would be a server change to what the public site exposes. The eagle stays. The home page now asks for the status feed (it
+  made no request before).
+- Add a saved-copy build for a host with no cluster behind it: `npm run build:snapshot -- <status.json> [outDir]`
+  (`web/scripts/build-snapshot.mjs`, Vite mode `snapshot`). It writes a folder and uploads nothing. The numbers come from one
+  saved copy of the public status, reduced to the approved fields and refused if it holds a tailnet name, a node address, an
+  in-cluster name or any lab host. Each page says so ("A saved copy ... taken 26 Dec 2026"), the home strip gives the date and
+  never says live, the four service cards on Explore environment are named but not linked, the private dashboard is "not
+  found", and nothing calls an API. The folder has a page for every browser route in `_SPA_ROUTES` (minus the dashboard), a
+  `404.html`, and the clips copied in, and is scanned for private names before it is reported done. It must be served from the
+  root of its host. The normal build is unchanged.
+- Add a walkthrough page, `/walkthrough` ("Inside the consoles"), for visitors who have no login: screenshots of the Argo CD,
+  Jenkins and Grafana consoles, each with a caption and the date it was taken. It is dormant: until an approved image is added
+  under `web/src/walkthrough/`, the address is "not found" and nothing links to it. Adding an image fails the tests until its
+  caption, alt text and date are filled in and `/walkthrough` is added to `_SPA_ROUTES`. No screenshot has been taken.
+- Make the eagle look at the pointer. Its head and eyes follow the mouse through a small WebGL2 warp of one picture (a
+  single texture, no model), and the whole bird drifts a little against the sky. The head stays a still picture for
+  reduced motion, on phones, on devices that report 4 GB of memory or less, and where WebGL2 is missing; touch input
+  does not move either effect.
+- Add an optional ambient sound to the home page: a synthesised wind (Web Audio, no file), off until the visitor presses
+  the Sound button, quiet (about -38 dB), fading in and out, and switched off when the tab is hidden. The button is hidden where
+  `AudioContext` is missing.
+- Give every page its own title and description (`content/pageMeta.ts`), set as the visitor moves between pages, and add a
+  Contact link to both headers.
+- Leave the large clips out on phones, with Save-Data on, or on a slow connection: the still shows and the words arrive at
+  once.
+
 - Add the machines and the network to `/architecture`. A stack at the top of the page runs from the invited device down to the
   one Dell PowerEdge R740 (outside, ways in, API front door, Kubernetes, Proxmox, hardware), joined by one flowing line, and its
   Kubernetes band links each capability to its row on the services map below. A "Who can do what" table gives the four
@@ -138,6 +245,89 @@ Notable changes to this project are documented here. This changelog follows
 
 ### Changed
 
+- Ease the home page's flight and the cluster's front for a mouse or trackpad. Both are drawn from the scroll position, and a wheel
+  moves that position in steps, so the camera and the front stepped with each notch. The position is now eased (exponential, about
+  a tenth of a second to cover most of the distance, no frame asked for once it has arrived) before the sky, the words, the header's
+  switch and the front are drawn from it, so they all glide together. The page still scrolls natively, so keys, anchors, find in page
+  and a screen reader are untouched; a touch screen, which has its own momentum, is left direct, as is reduced motion. The words on
+  the wall now also come toward the glass as the camera goes at them (a perspective push of up to 240px), and the line in the sky
+  arrives from the same distance, where before the words only slid left and the line rose 24px.
+- Make the first scroll on the home page land sooner. The window needed about 1000px of scrolling at 1440×900 before the sky was
+  open, and its first 200px looked almost still, because the camera's growth started slowly and ran over 62% of the flight. It now
+  grows over the first 45% (starting gently, then quickening, a power of 1.5) and its middle reaches the centre of the screen by 34%,
+  so at 1440×900 200px of scrolling shows the window almost twice its size on the wall, 450px has it filling the screen with its
+  frame at the edges and 700px is open sky. The header turns into the site's bar at 10% of the flight instead of 16%, as the window's top
+  edge passes it, and the camera and the header use the same two figures (`sky/flight.ts`) as the shader, held by a test. The line
+  in the sky, the words' timings, the 280svh stage, the cue and every fallback are as they were; from 62% of the flight the picture
+  is the same as before. Where the line comes to rest it is 4.98:1 or better at its worst pixel and 6.9:1 on average at 1440×900.
+  What was taken from the study of a copied site's scroll (a window that fills the screen within a few hundred pixels) is the
+  timing only: the shader, the layout, the words and the code are this site's own.
+- Set the whole site in one type scale. There were over 400 font-size declarations and about a hundred one-off sizes: card and
+  step titles came in six sizes between 21 and 40px, labels from 9 to 13px, running text from 13.5 to 19px, and the CI/CD run
+  page used 14 sizes on one page. They now come from ten named steps (label 12, meta 13, small 14, body-small 15, body 16, lede
+  17 to 20, title 20 to 24, heading 26 to 36, figure 30 to 44, display 46 to 92px) and `styles/typeScale.test.ts` holds it: nothing
+  under 12px, every card, step and row title on one step, every page headline on one step. Nothing on the site is under 12px now
+  (it was 9px in places). The inner-page headline is capped at 92px, down from 115px at 1440 wide, and the questions page uses a
+  36 to 72px step so its first question stays on the first screen. Paragraphs of prose that were 14px are 15px.
+- Close up the wide spaces. The foot of an inner page stacked four paddings (the row's own, the frame's, the footer's margin and
+  the footer's top), which left 270 to 290px between the last row and the footer. They now come from three shared steps
+  (`--space-page`, `--space-section`, `--space-block`) and the gap is about 140px. Gaps between sections of a record page, the
+  "Checked against" line, the chapters on About and the rail on the restore drill use the same steps.
+- Move the home page's sound switch out of the corner of the page and into the site's bar, as a round icon button beside Menu.
+  The fixed pill covered the first letters of "See the architecture" on 375 and 390 px phones (a tap at the button's left edge
+  switched the sound on), overlapped it on a tablet, and hid the start of the cluster caption on a laptop. The bar leaves one empty
+  place at its end for a page's one tool; the switch renders into it, so the keyboard order is the visual order.
+- Shorten the home page's flight from 340svh to 280svh and bring the line in the sky forward to 52-70% of it (it was 62-82%): the
+  run's figure is read within a screen and a half of scrolling instead of three, and the frame has left by then.
+- Turn the home page's six tiles into a ledger on the run window's own dark panel: one row for each page of evidence with its
+  figure first (as the departures board puts its time first), then the page and what it counts, then the way in; Interview Q&A is
+  one row of the same kind under it. The six equal cards were the page's one generic moment.
+- Keep the departures board's "by" out of the flaps: "by 23:32" had seven flaps where every other time has five, so its title
+  started 78 px to the right of the others. The word now stands in the margin; the times and titles line up on every row, and
+  a screen reader still hears "by 23:32".
+- Rename the status strip's "Apps synced" to "Apps synced to Git", so it is not read as a second word for Healthy.
+- Make the home page's smallest type larger: labels that were 12px are 13px, and the notes under the run board and the cluster, and
+  the footer's links, are 14px.
+- Make the footer globe smaller (300px, 220px on a phone) and trim the closing section's bottom padding, which left about 700 px
+  of globe and footer after the last call to action.
+- Send the site's text files (script, style, SVG and JSON) gzip-compressed when the browser allows it, from the app itself. The
+  main script goes from 527 KB to 170 KB and the 3D scene's chunk from 916 KB to 237 KB; images, fonts and video are sent as they
+  are. Measured against the real app with its real headers, through a throttle that shares one pipe between all requests: on slow 3G
+  (400 kbps, 400 ms) a phone's first paint goes from 14.2 s to 5.0 s and the page from 709 KB to 239 KB; at 1.6 Mbps, 150 ms the
+  first paint goes from 4.0 s to 1.6 s and the 3D scene appears in 2.0 s instead of 6.3 s. Range requests and files under 1 KB are
+  left alone, the compressed copy is made once per file, and the security headers are unchanged. `Cache-Control: no-store` is
+  unchanged too, so every visit is still a cold load; whether the hashed files may be cached is left to the owner, because the delivery pipeline's security scan reads these headers.
+- Replace the starfield with a sky that is drawn, not downloaded, and turn the home page's first screen into a flight through a
+  window. One fixed WebGL canvas (`web/src/sky/`) sits behind every public page: a deep-blue dome over a cloud deck seen from
+  above, pulled down to a deeper blue on pages that are read rather than watched, so white type keeps its contrast. The home
+  page opens in a cabin: a warm-white wall and an oval window with a frame and a shade, and the same headline, summary and live
+  strip as before, in ink on the wall. Scrolling is the camera. The shade rises, the words slide away, the camera goes through
+  the glass, the frame leaves, and one line is read in open sky ("Merge to a scanned staging in 1 hour 46 minutes", the CI/CD
+  tile's own figure, built from the same field and checked by a test). Then the sky settles for reading under the run window,
+  the tiles and the way in. The flight is the scroll position of a 340svh pinned stage, so it plays backwards and can be stopped
+  anywhere. It is one shader (about 7 KB of source): no image, clip or frame sequence, and the page's content-security policy is
+  unchanged. The header is bare ink on the wall and becomes the site's own dark bar once the window has grown under it (a switch
+  with a 220 ms transition, not a fade). With reduced motion, with no WebGL, or if the graphics context is lost, there is no
+  flight: the home page is an ordinary page over the still sky, or over the old starfield where nothing can be drawn. Clouds drift
+  at about 30 frames a second on the home page while it is being watched, not on a phone or with reduced motion; a phone still
+  redraws as the page scrolls. The tagline "A homelab run like production" moves from a label above the headline into the first
+  words of the summary. On the wall the headline's gold line is a deeper champagne (4.9 to 6.1:1; the dusk champagne would be
+  1.3 to 1.6:1 on cream). Measured on the shader's own pixels, white type on the line in the sky is at least 5.2:1 at 1440×900,
+  1280×720 and 375×812. In the preview pane, 61 scroll frames through the flight averaged 6.9 ms and none took longer than
+  9 ms; that is not a phone. Not yet checked: real phones, Safari and Firefox, a screen reader. The idea of a window that
+  becomes open sky came from a design brief the owner supplied; the shader, layout and code are this site's own, and no other
+  site was copied.
+- Replace the home page, and the photograph behind every page, with a night sky. The home page is now an ordinary page in
+  the site's frame (header, sections, footer) and no longer the full-window Eagle hero: the same headline and live strip, then
+  a window with the real pipeline run in it (the "Watch the run" control from `/ci-cd/run`, with its step links pointing
+  into that page), one tile for each of the six Evidence pages with the one figure that page already publishes (read from
+  the same source file, and checked by a test), and the way in for a recruiter. Every public page now sits on one starfield,
+  a canvas drawn from a fixed seed behind the content, in place of the eagle photograph that used to fade in at the top; it
+  twinkles on the home page only, about 24 frames a second, and stays still with reduced motion or on a phone (a slow
+  connection does not stop it: it downloads nothing). This supersedes the eagle's intro, eye-following, wind sound and the
+  bar's Sound button described above: that code stays in `web/src/eagle/`, no longer routed, so the Eagle home can be put
+  back by routing it again. The status feed is asked for once per visit, by the app, and handed to the strip. The idea of
+  a framed live demo under a plain opening came from a learning site; the code, wording and look are this site's own.
 - Final retouch after a page-by-page walk at desktop and phone size. The foot of every page now ends in a dusk horizon
   glow (the page's sky, turned over) above one line of text; blocks on the inner pages settle into place as they scroll
   into view (CSS view timelines, so browsers without them, and anyone who asks for less motion, simply see the block);

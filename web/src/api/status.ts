@@ -1,3 +1,5 @@
+import { isSnapshot, snapshotStatusUrl } from "../snapshot";
+
 export type PlatformStatus = "healthy" | "degraded" | "unavailable";
 
 export type SyncState = "Synced" | "OutOfSync" | "Unknown";
@@ -68,7 +70,8 @@ export async function getPublicStatus(fetcher?: StatusFetcher): Promise<PublicSt
     const request = fetcher ?? (typeof fetch === "function" ? fetch.bind(globalThis) : undefined);
     if (!request) return UNAVAILABLE;
 
-    const response = await request("/api/public/status", {
+    // A snapshot build reads its saved copy, which has the same shape and goes through the same checks below.
+    const response = await request(isSnapshot() ? snapshotStatusUrl() : "/api/public/status", {
       headers: { Accept: "application/json" },
       cache: "no-store",
     });

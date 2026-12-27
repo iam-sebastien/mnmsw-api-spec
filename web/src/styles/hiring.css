@@ -24,9 +24,9 @@
 }
 .hiring-map li:first-child { padding-top: 0; border-top: 0; }
 .hiring-map li:last-child { padding-bottom: 0; }
-.hiring-map__label { padding-top: 2px; color: var(--gold); font-size: 12px; font-weight: 600; letter-spacing: .04em; line-height: 1.4; }
-.hiring-map strong { display: block; margin-bottom: 4px; color: var(--ink); font-size: 15px; font-weight: 600; letter-spacing: -.015em; }
-.hiring-map p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.55; }
+.hiring-map__label { padding-top: 2px; color: var(--gold); font-size: var(--fs-meta); font-weight: 600; letter-spacing: .04em; line-height: 1.4; }
+.hiring-map strong { display: block; margin-bottom: 4px; color: var(--ink); font-size: var(--fs-body-sm); font-weight: 600; letter-spacing: -.015em; }
+.hiring-map p { margin: 0; color: var(--muted); font-size: var(--fs-body-sm); line-height: 1.55; }
 
 .hiring-section-head { margin-bottom: 30px; }
 .hiring-resource-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
@@ -45,16 +45,16 @@
 }
 .hiring-resource:hover, .hiring-resource:focus-visible { border-color: rgba(203, 181, 141, .6); background: rgba(203, 181, 141, .055); }
 .hiring-resource:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
-.hiring-resource__index { color: var(--gold); font-size: 12px; font-weight: 600; letter-spacing: .12em; }
-.hiring-resource h3 { margin: 2px 0 0; font-size: clamp(22px, 2vw, 28px); line-height: 1.1; letter-spacing: -.03em; }
-.hiring-resource p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
-.hiring-resource__action { margin-top: auto; padding-top: 12px; color: var(--gold); font-size: 13px; font-weight: 600; }
+.hiring-resource__index { color: var(--gold); font-size: var(--fs-meta); font-weight: 600; letter-spacing: .12em; }
+.hiring-resource h3 { margin: 2px 0 0; font-size: var(--fs-title); line-height: 1.1; letter-spacing: -.03em; }
+.hiring-resource p { margin: 0; color: var(--muted); font-size: var(--fs-body-sm); line-height: 1.6; }
+.hiring-resource__action { margin-top: auto; padding-top: 12px; color: var(--gold); font-size: var(--fs-meta); font-weight: 600; }
 
 .hiring-tour__more { margin-top: 24px; }
 
 .hiring-private { border-top: 1px solid var(--line); }
 .hiring-private__grid { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: clamp(32px, 6vw, 84px); align-items: start; }
-.hiring-private h2 { margin: 0 0 18px; font-size: clamp(32px, 4.5vw, 56px); line-height: 1.02; letter-spacing: -.05em; }
+.hiring-private h2 { margin: 0 0 18px; font-size: var(--fs-heading); line-height: 1.02; letter-spacing: -.05em; }
 .hiring-private .section-lede { margin-bottom: 26px; }
 .hiring-access-steps { margin: 0; padding: 0; list-style: none; counter-reset: access; border-top: 1px solid var(--line); }
 .hiring-access-steps li {
@@ -65,10 +65,10 @@
   border-bottom: 1px solid var(--line);
   counter-increment: access;
 }
-.hiring-access-steps li::before { content: "0" counter(access); padding-top: 3px; color: var(--gold); font-size: 12px; letter-spacing: .13em; }
-.hiring-access-steps h3 { margin: 0 0 6px; font-size: 19px; letter-spacing: -.02em; }
-.hiring-access-steps p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.65; }
-.hiring-access-steps code { color: #d8dcdb; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; overflow-wrap: anywhere; }
+.hiring-access-steps li::before { content: "0" counter(access); padding-top: 3px; color: var(--gold); font-size: var(--fs-meta); letter-spacing: .13em; }
+.hiring-access-steps h3 { margin: 0 0 6px; font-size: var(--fs-title); letter-spacing: -.02em; }
+.hiring-access-steps p { margin: 0; color: var(--muted); font-size: var(--fs-body-sm); line-height: 1.65; }
+.hiring-access-steps code { color: #d8dcdb; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: var(--fs-meta); overflow-wrap: anywhere; }
 
 .hiring-access-details {
   display: grid;
@@ -78,11 +78,11 @@
   padding-top: clamp(28px, 4vw, 44px);
   border-top: 1px solid var(--line);
 }
-.hiring-access-details h3 { margin: 0 0 12px; font-size: clamp(24px, 2.4vw, 32px); line-height: 1.08; letter-spacing: -.035em; }
-.hiring-access-details__lede { margin: 0 0 18px; color: var(--muted); font-size: 14px; line-height: 1.65; }
+.hiring-access-details h3 { margin: 0 0 12px; font-size: var(--fs-title); line-height: 1.08; letter-spacing: -.035em; }
+.hiring-access-details__lede { margin: 0 0 18px; color: var(--muted); font-size: var(--fs-body-sm); line-height: 1.65; }
 
 .hiring-access-table tbody th { width: 25%; color: var(--ink); font-family: var(--font-serif); font-size: 19px; font-weight: 400; line-height: 1.25; }
-.hiring-access-table tbody th small { display: block; margin-top: 4px; color: var(--muted); font-family: var(--font-display); font-size: 12px; font-weight: 500; line-height: 1.4; letter-spacing: 0; }
+.hiring-access-table tbody th small { display: block; margin-top: 4px; color: var(--muted); font-family: var(--font-display); font-size: var(--fs-meta); font-weight: 500; line-height: 1.4; letter-spacing: 0; }
 .hiring-cell-label { display: none; }
 .hiring-groups { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .hiring-groups code {
@@ -92,13 +92,13 @@
   background: rgba(203, 181, 141, .06);
   color: #d8dcdb;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 12px;
+  font-size: var(--fs-meta);
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
-.hiring-groups__plus { color: var(--gold); font-size: 12px; }
-.hiring-grant-note { margin: 18px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.65; }
-.hiring-grant-note code { color: #d8dcdb; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; overflow-wrap: anywhere; }
+.hiring-groups__plus { color: var(--gold); font-size: var(--fs-meta); }
+.hiring-grant-note { margin: 18px 0 0; color: var(--muted); font-size: var(--fs-meta); line-height: 1.65; }
+.hiring-grant-note code { color: #d8dcdb; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: var(--fs-meta); overflow-wrap: anywhere; }
 
 .hiring-boundaries {
   padding: clamp(20px, 2.4vw, 28px);
@@ -109,8 +109,8 @@
 .hiring-boundaries__list { margin: 20px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
 .hiring-boundaries__list li { padding: 16px 0; border-bottom: 1px solid var(--line); }
 .hiring-boundaries__list li:last-child { padding-bottom: 0; border-bottom: 0; }
-.hiring-boundaries__list h4 { margin: 0 0 6px; color: var(--ink); font-size: 15px; font-weight: 600; line-height: 1.35; letter-spacing: -.015em; }
-.hiring-boundaries__list p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.65; }
+.hiring-boundaries__list h4 { margin: 0 0 6px; color: var(--ink); font-size: var(--fs-body-sm); font-weight: 600; line-height: 1.35; letter-spacing: -.015em; }
+.hiring-boundaries__list p { margin: 0; color: var(--muted); font-size: var(--fs-meta); line-height: 1.65; }
 
 @media (hover: hover) and (pointer: fine) {
   .hiring-resource:hover { transform: translateY(-2px); }
@@ -136,7 +136,7 @@
   .hiring-access-table tbody th small { margin-top: 2px; }
   .hiring-access-table tbody td { display: block; margin: 0 0 10px; }
   .hiring-access-table tbody td:last-child { margin-bottom: 0; }
-  .hiring-cell-label { display: block; margin-bottom: 4px; color: var(--gold); font-size: 10px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+  .hiring-cell-label { display: block; margin-bottom: 4px; color: var(--gold); font-size: var(--fs-label); font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
 }
 
 @media (max-width: 620px) {

@@ -16,6 +16,7 @@ Routes
   GET /kubernetes/restore-drill  the first Velero backup and restore, recorded
   GET /ci-cd       CI/CD and GitOps delivery
   GET /ci-cd/run   one real pipeline run, from merge to staging, with its timestamps
+  GET /interview   questions an interviewer would ask about the platform, each answered from the page that says it
   GET /devsecops   security controls (/security is the older address of the same page)
   GET /devsecops/admission  what the cluster's admission checks refused or warned about, in recorded dry-runs
   GET /observability monitoring, logs and traces
@@ -31,10 +32,12 @@ Routes
 Every response carries the usual hardening headers, which is what a dynamic scan looks for first.
 """
 
+import gzip
 import json
 import os
 import re
 import threading
+from functools import lru_cache
 from pathlib import Path
 from datetime import datetime
 from urllib.error import HTTPError, URLError
@@ -71,7 +74,7 @@ _SPA_ROUTES = (
     "/architecture", "/environment", "/resume", "/work", "/work/platform", "/work/delivery", "/work/observability",
     "/portfolio", "/live", "/about", "/hiring", "/kubernetes", "/ci-cd", "/devsecops", "/security", "/observability",
     "/ci-cd/run", "/devsecops/admission", "/kubernetes/inventory", "/kubernetes/restore-drill",
-    "/projects", "/docs", "/dashboard", "/ops",
+    "/interview", "/projects", "/docs", "/dashboard", "/ops",
 )
 _ROUTES = ("/",) + _SPA_ROUTES + (
     "/healthz", "/api/greet", "/api/version", "/api/public/status", "/api/config", "/metrics",
@@ -92,6 +95,45 @@ _ASSET_TYPES = {
     ".woff": "font/woff",
     ".woff2": "font/woff2",
 }
+
+# Text shrinks to about a third when it is sent compressed (the main script of the site goes from 527 KB to 170 KB), and the
+# first paint of a client-rendered page waits for that script, so on a slow connection this is most of the wait. Images,
+# fonts and video are already compressed and are sent as they are.
+_COMPRESSIBLE = {".css", ".js", ".svg", ".json"}
+_MIN_COMPRESS_BYTES = 1024
+
+
+def _accepts_gzip(header):
+    """Whether an Accept-Encoding header allows gzip: named, and not refused with q=0."""
+    for part in (header or "").split(","):
+        name, _, params = part.strip().partition(";")
+        if name.strip().lower() not in ("gzip", "x-gzip"):
+            continue
+        quality = re.search(r"q\s*=\s*([^;\s]*)", params)
+        try:
+            return float(quality.group(1)) > 0 if quality else True
+        except ValueError:
+            return False
+    return False
+
+
+@lru_cache(maxsize=64)
+def _gzipped(path, mtime_ns, size):
+    """One compressed copy per file and version, made on first request (mtime=0 keeps the bytes the same every time)."""
+    return gzip.compress(Path(path).read_bytes(), compresslevel=9, mtime=0)
+
+
+def _encoded(file_path, body, accept_encoding):
+    """The body to send and the headers that describe it: gzip when the client allows it and the file is text worth shrinking."""
+    if file_path.suffix not in _COMPRESSIBLE:
+        return body, []
+    headers = [("Vary", "Accept-Encoding")]
+    if len(body) >= _MIN_COMPRESS_BYTES and _accepts_gzip(accept_encoding):
+        stat = file_path.stat()
+        body = _gzipped(str(file_path), stat.st_mtime_ns, stat.st_size)
+        headers.append(("Content-Encoding", "gzip"))
+    return body, headers
+
 
 # Request counts by (route, status code). Unknown paths all count as "other", so a scanner probing random URLs
 # cannot grow the label set without limit. One gunicorn worker with threads (see the Dockerfile) keeps this
@@ -181,7 +223,7 @@ def _byte_range(header, size):
     return (start, min(int(last), size - 1) if last else size - 1) if start < size else False
 
 
-def _asset(start_response, path, head=False, byte_range=None):
+def _asset(start_response, path, head=False, byte_range=None, accept_encoding=""):
     """Serve the small, source-controlled portfolio assets from the assets directory."""
     relative = path.removeprefix("/assets/")
     if not relative or "/" in relative or "\\" in relative or relative in (".", ".."):
@@ -210,7 +252,8 @@ def _asset(start_response, path, head=False, byte_range=None):
         status, body = "206 Partial Content", body[first:last + 1]
     else:
         _count("assets", "200")
-        headers.append(("Content-Length", str(len(body))))
+        body, encoding = _encoded(file_path, body, accept_encoding)
+        headers += encoding + [("Content-Length", str(len(body)))]
         status = "200 OK"
     start_response(status, headers + SECURITY_HEADERS)
     return [] if head else [body]
@@ -221,7 +264,7 @@ class _NoRedirect(HTTPRedirectHandler):
         return None
 
 
-def _ui_asset(start_response, path, head=False):
+def _ui_asset(start_response, path, head=False, accept_encoding=""):
     """Serve nested Vite bundle files without allowing traversal outside the build directory."""
     relative = path.removeprefix("/ui/")
     parts = Path(relative).parts
@@ -238,8 +281,9 @@ def _ui_asset(start_response, path, head=False):
         _count("ui", "404")
         return _json(start_response, "404 Not Found", {"error": "not found"}, head)
     _count("ui", "200")
+    body, encoding = _encoded(file_path, body, accept_encoding)
     headers = [("Content-Type", _ASSET_TYPES[file_path.suffix]), ("Content-Length", str(len(body)))]
-    headers += SECURITY_HEADERS
+    headers += encoding + SECURITY_HEADERS
     start_response("200 OK", headers)
     return [] if head else [body]
 
@@ -329,10 +373,10 @@ def app(environ, start_response):
     head = method == "HEAD"
 
     if path.startswith("/assets/"):
-        return _asset(start_response, path, head, environ.get("HTTP_RANGE"))
+        return _asset(start_response, path, head, environ.get("HTTP_RANGE"), environ.get("HTTP_ACCEPT_ENCODING", ""))
 
     if path.startswith("/ui/"):
-        return _ui_asset(start_response, path, head)
+        return _ui_asset(start_response, path, head, environ.get("HTTP_ACCEPT_ENCODING", ""))
 
     if path in _PAGE_ROUTES:
         _count(route, "200")

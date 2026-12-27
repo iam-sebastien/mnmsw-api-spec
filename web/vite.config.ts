@@ -6,7 +6,7 @@ import { defineConfig } from "vitest/config";
 // repository root). When it is not running, the live panels say "unavailable"; they never show sample data.
 const PYTHON_APP = "http://127.0.0.1:8080";
 
-export default defineConfig(({ command }) => ({
+export default defineConfig(({ command, mode }) => ({
   plugins: [react(), tailwindcss()],
   // The Python image serves the built bundle under /ui/. The dev server serves the SPA from / so every route works.
   base: command === "build" ? "/ui/" : "/",
@@ -18,6 +18,10 @@ export default defineConfig(({ command }) => ({
   },
   server: {
     proxy: { "/api": PYTHON_APP },
+    // Three tests read app/main.py as text (`?raw`) to check the page list against the server's. Vite only reads files inside
+    // web/ unless told otherwise, and a cached copy used to hide that until main.py changed. Tests only: `npm run dev` still
+    // serves nothing outside web/.
+    ...(mode === "test" ? { fs: { allow: [".."] } } : {}),
   },
   build: {
     outDir: "../app/static/ui",

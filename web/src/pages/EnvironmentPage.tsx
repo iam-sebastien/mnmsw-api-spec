@@ -1,5 +1,6 @@
 import { ReviewerAccess } from "@/pages/environment/ReviewerAccess";
 import { SolisHero } from "@/pages/environment/SolisHero";
+import { isSnapshot } from "@/snapshot";
 import "@/styles/record.css";
 import "@/styles/hiring.css";
 import "@/styles/pages.css";
@@ -18,10 +19,13 @@ export function EnvironmentPage() {
         <details className="fold">
           <summary>How reviewer access works</summary>
           <ReviewerAccess />
-          <p className="hiring-grant-note">
-            <a className="text-link" href="/dashboard">Open the reviewer overview <span aria-hidden="true">→</span></a>
-            {" "}for the live read-only operations view, with source health.
-          </p>
+          {/* The reviewer overview is the private dashboard, which a saved copy (snapshot.ts) does not have. */}
+          {isSnapshot() ? null : (
+            <p className="hiring-grant-note">
+              <a className="text-link" href="/dashboard">Open the reviewer overview <span aria-hidden="true">→</span></a>
+              {" "}for the live read-only operations view, with source health.
+            </p>
+          )}
         </details>
       </div>
     </main>

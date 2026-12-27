@@ -1,0 +1,19 @@
+/*
+  Moving between pages: the part that lives in the stylesheet. The opt-in itself, and the fade-out of the page being left, are
+  inline in index.html, because the browser decides on a transition before this file has been applied (see the note there).
+
+  Each page's content fades in as it is drawn. The old page is on top and fading out; the new one is a blank background with
+  the header, and its content arrives a moment later. The home page is left out: it does its own arrival (its headline comes in
+  a line at a time, and its first screen is flown through). Opacity only: a transform here would make this box the container of
+  everything fixed inside it, such as the sound switch. And only for visitors who have not asked for less motion.
+*/
+
+@keyframes page-enter {
+  from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .site-frame:not([data-page="/"]) .site-content {
+    animation: page-enter 260ms var(--ease-out) backwards;
+  }
+}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getPublicStatus, isStatusStale, type PublicStatus } from "../api/status";
+import { isSnapshot } from "../snapshot";
 
 export function usePublicStatus(enabled = true) {
   const [status, setStatus] = useState<PublicStatus>({ status: "unavailable", checked_at: null });
@@ -17,15 +18,17 @@ export function usePublicStatus(enabled = true) {
       const current = await getPublicStatus();
       if (!active) return;
       setStatus(current);
-      setStale(isStatusStale(current.checked_at));
+      // A saved copy is old by design and says so on the page: it is not "out of date" in the sense of a live feed gone quiet.
+      setStale(isSnapshot() ? false : isStatusStale(current.checked_at));
       setLoading(false);
     };
 
     void refresh();
-    const interval = window.setInterval(() => { void refresh(); }, 30_000);
+    // A saved copy does not change while the page is open.
+    const interval = isSnapshot() ? undefined : window.setInterval(() => { void refresh(); }, 30_000);
     return () => {
       active = false;
-      window.clearInterval(interval);
+      if (interval !== undefined) window.clearInterval(interval);
     };
   }, [enabled]);
 

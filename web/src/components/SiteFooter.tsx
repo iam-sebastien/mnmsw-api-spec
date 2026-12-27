@@ -7,6 +7,7 @@ export function SiteFooter() {
         <nav className="footer-links" aria-label="Secondary navigation">
           <a href="/about#contact">Get in touch</a>
           <a href="/environment">Explore environment</a>
+          <a href="/interview">Interview Q&amp;A</a>
           <a href="https://github.com/iam-sebastien/mnmsw-api-spec" rel="noreferrer">Source <span aria-hidden="true">↗</span></a>
         </nav>
       </div>

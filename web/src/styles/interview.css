@@ -1,0 +1,336 @@
+/* The interview page (/interview): the topics as books on a shelf under three headings, a filter, and the questions that open onto their answers.
+   The view switch, the filter row, the flat list and the flashcards are in interview-views.css. */
+
+.qa {
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  padding-block: clamp(40px, 8vh, 88px) clamp(64px, 10vh, 112px);
+}
+
+.qa-head {
+  display: grid;
+  gap: 18px;
+  margin-bottom: clamp(32px, 5vh, 56px);
+}
+
+.qa-eyebrow {
+  margin: 0;
+  color: var(--gold);
+  font: 500 12px/1.4 var(--mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.qa h1 {
+  max-width: 18ch;
+  margin: 0;
+  font-size: var(--fs-display-sm);
+  font-weight: 520;
+  line-height: 1.04;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+.qa-lede {
+  max-width: 40rem;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-lede);
+}
+
+.qa-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 40px;
+  margin: 8px 0 0;
+  padding-block: 16px;
+  border-block: 1px solid var(--line);
+}
+
+.qa-stats div {
+  display: grid;
+  gap: 2px;
+}
+
+.qa-stats dt {
+  color: var(--muted);
+  font-size: var(--fs-meta);
+  letter-spacing: 0.02em;
+}
+
+.qa-stats dd {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 520;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The shelf: a heading for each group, and one book for each topic under it, with a spine. */
+.qa-shelf {
+  display: grid;
+  gap: clamp(28px, 4vh, 44px);
+  margin-bottom: clamp(32px, 5vh, 56px);
+}
+
+.qa-group__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 20px;
+  margin-bottom: 14px;
+}
+
+.qa-group__head p {
+  margin: 0;
+}
+
+.qa-group__label {
+  font-size: 1.125rem;
+  font-weight: 520;
+  letter-spacing: -0.02em;
+}
+
+.qa-group__line {
+  flex: 1 1 16rem;
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+
+.qa-group__count {
+  color: var(--muted);
+  font: 500 12px/1.4 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.qa-shelf ul {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A label that wraps makes its card taller; the cards beside it fill the row instead of stopping short. */
+.qa-shelf li {
+  display: grid;
+}
+
+.qa-shelf a {
+  position: relative;
+  display: grid;
+  align-content: end;
+  gap: 2px;
+  min-height: 148px;
+  padding: 18px 18px 16px 30px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 4px 12px 12px 4px;
+  background: linear-gradient(160deg, rgba(23, 35, 48, 0.9), rgba(15, 24, 32, 0.7));
+  transition: border-color 180ms ease, transform 180ms var(--ease-out);
+}
+
+.qa-shelf a::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 12px;
+  content: "";
+  background: linear-gradient(180deg, rgba(214, 189, 145, 0.85), rgba(214, 189, 145, 0.35));
+}
+
+.qa-shelf a:hover {
+  border-color: rgba(214, 189, 145, 0.55);
+  transform: translateY(-2px);
+}
+
+.qa-shelf__label {
+  font-size: 1.125rem;
+  font-weight: 520;
+  letter-spacing: -0.02em;
+}
+
+.qa-shelf__count {
+  margin-top: 10px;
+  font-size: 2rem;
+  font-weight: 520;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.qa-shelf__unit {
+  color: var(--muted);
+  font: 500 12px/1.4 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* A topic and its questions. */
+.qa-topic {
+  margin-bottom: clamp(36px, 6vh, 64px);
+  scroll-margin-top: 96px;
+}
+
+.qa-topic__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.qa-topic h2 {
+  margin: 0;
+  font-size: var(--fs-heading);
+  letter-spacing: -0.03em;
+}
+
+.qa-topic__head p {
+  margin: 0;
+  color: var(--muted);
+  font: 500 12px/1.4 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.qa-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.qa-list > li + li {
+  border-top: 1px solid rgba(214, 228, 240, 0.08);
+}
+
+.qa-item {
+  scroll-margin-top: 96px;
+}
+
+.qa-item summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 56px;
+  padding: 14px 8px;
+  border-radius: 8px;
+  font-size: var(--fs-lede);
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  list-style: none;
+  transition: background-color 160ms ease;
+}
+
+.qa-item summary::-webkit-details-marker {
+  display: none;
+}
+
+.qa-item summary::after {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-right: 2px solid var(--gold);
+  border-bottom: 2px solid var(--gold);
+  content: "";
+  transform: rotate(45deg);
+  transition: transform 180ms var(--ease-out);
+}
+
+.qa-item[open] summary::after {
+  transform: rotate(-135deg);
+}
+
+.qa-item summary:hover {
+  background: rgba(214, 189, 145, 0.07);
+}
+
+.qa-answer {
+  display: grid;
+  gap: 12px;
+  max-width: 46rem;
+  padding: 4px 8px 24px;
+  color: #d3d5d1;
+  font-size: var(--fs-body);
+}
+
+.qa-answer p {
+  margin: 0;
+}
+
+.qa-limit {
+  padding-left: 12px;
+  border-left: 2px solid var(--gold);
+  color: var(--ink);
+}
+
+.qa-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-small);
+}
+
+.qa-sources a,
+.qa-follow,
+.qa-page {
+  color: var(--gold);
+  transition: color 160ms ease;
+}
+
+.qa-sources a:hover,
+.qa-follow:hover,
+.qa-page:hover {
+  color: var(--ink);
+}
+
+.qa-follow {
+  justify-self: start;
+  font-size: var(--fs-small);
+}
+
+.qa-page {
+  display: inline-block;
+  margin: 14px 8px 0;
+  font-size: var(--fs-small);
+}
+
+@media (max-width: 900px) {
+  .qa-shelf ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .qa-shelf a {
+    min-height: 120px;
+  }
+
+  .qa-item summary {
+    padding-inline: 4px;
+  }
+
+  .qa-answer {
+    padding-inline: 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qa-shelf a,
+  .qa-item summary,
+  .qa-item summary::after {
+    transition: none;
+  }
+
+  .qa-shelf a:hover {
+    transform: none;
+  }
+}

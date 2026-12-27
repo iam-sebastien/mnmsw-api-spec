@@ -1,0 +1,298 @@
+/* The interview page's controls and its two other ways of reading: the view switch, the filter row, the flat list and the flashcards. */
+
+.qa-views {
+  display: inline-flex;
+  gap: 4px;
+  margin-bottom: clamp(24px, 4vh, 36px);
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(13, 21, 29, 0.6);
+}
+
+.qa-views button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--fs-body-sm);
+  cursor: pointer;
+  transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease;
+}
+
+.qa-views button:hover {
+  color: var(--ink);
+}
+
+.qa-views button[aria-pressed="true"] {
+  border-color: rgba(214, 189, 145, 0.45);
+  background: var(--gold-soft);
+  color: var(--ink);
+}
+
+.qa-views button:focus-visible,
+.qa-clear:focus-visible,
+.qa-cards button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+/* The filter row: words, one book, and the limit switch. */
+.qa-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px 20px;
+  margin-bottom: clamp(24px, 4vh, 40px);
+}
+
+.qa-field {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.qa-field label {
+  color: var(--muted);
+  font-size: var(--fs-meta);
+}
+
+.qa-field input,
+.qa-field select {
+  min-height: 48px;
+  width: 100%;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: rgba(13, 21, 29, 0.8);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-body);
+}
+
+.qa-field input:focus-visible,
+.qa-field select:focus-visible,
+.qa-check input:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.qa-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  color: var(--ink);
+  font-size: var(--fs-body-sm);
+  cursor: pointer;
+}
+
+.qa-check input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--gold);
+}
+
+.qa-count {
+  grid-column: 1 / -1;
+  min-height: 1.5em;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-meta);
+}
+
+.qa-clear {
+  grid-column: 1 / -1;
+  justify-self: start;
+  min-height: 44px;
+  margin-top: -8px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--gold);
+  font: inherit;
+  font-size: var(--fs-small);
+  cursor: pointer;
+}
+
+.qa-clear:hover {
+  color: var(--ink);
+}
+
+/* In the flat list each question says which book it is from. */
+.qa-item summary > span:first-child {
+  min-width: 0;
+}
+
+.qa-tag {
+  flex: none;
+  margin-left: auto;
+  color: var(--muted);
+  font: 500 11px/1.4 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.qa-item summary:has(.qa-tag) {
+  gap: 16px;
+}
+
+/* Flashcards: controls above, so they stay put when the answer opens; then the card. */
+.qa-cards {
+  display: grid;
+  gap: 20px;
+  max-width: 48rem;
+}
+
+.qa-cards__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.qa-cards button {
+  min-width: 96px;
+  min-height: 48px;
+  padding: 0 20px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: rgba(13, 21, 29, 0.8);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-body-sm);
+  cursor: pointer;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.qa-cards button:hover {
+  border-color: rgba(214, 189, 145, 0.55);
+}
+
+.qa-cards .qa-cards__flip {
+  min-width: 148px;
+  border-color: rgba(214, 189, 145, 0.45);
+  background: var(--gold-soft);
+}
+
+.qa-cards__position {
+  margin: 0 0 0 auto;
+  color: var(--muted);
+  font: 500 12px/1.4 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+
+.qa-card {
+  position: relative;
+  display: grid;
+  gap: 14px;
+  padding: 28px 28px 24px 40px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 4px 12px 12px 4px;
+  background: linear-gradient(160deg, rgba(23, 35, 48, 0.9), rgba(15, 24, 32, 0.7));
+}
+
+.qa-card::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 12px;
+  content: "";
+  background: linear-gradient(180deg, rgba(214, 189, 145, 0.85), rgba(214, 189, 145, 0.35));
+}
+
+.qa-card__tag {
+  margin: 0;
+  color: var(--gold);
+  font: 500 12px/1.4 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.qa-card__question {
+  margin: 0;
+  font-size: clamp(1.375rem, 3vw, 1.875rem);
+  font-weight: 520;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.qa-card .qa-answer {
+  padding: 8px 0 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .qa-card [id]:not([hidden]) {
+    animation: qa-reveal 200ms var(--ease-out);
+  }
+}
+
+@keyframes qa-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (max-width: 900px) {
+  .qa-filters {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .qa-check {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 520px) {
+  .qa-views {
+    display: flex;
+  }
+
+  .qa-views button {
+    flex: 1;
+    padding-inline: 8px;
+  }
+
+  .qa-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .qa-card {
+    padding: 22px 18px 20px 28px;
+  }
+
+  .qa-cards__position {
+    flex-basis: 100%;
+    margin: 0;
+  }
+
+  .qa-cards button {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .qa-item summary:has(.qa-tag) {
+    flex-wrap: wrap;
+  }
+
+  .qa-tag {
+    order: 3;
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qa-views button,
+  .qa-cards button {
+    transition: none;
+  }
+}
