@@ -1,0 +1,395 @@
+/* The home page: a first screen, a window with one real run in it, one tile for each page of evidence, and a way in.
+   It sits on the site's own colours; the sky is behind it (sky/), and the first screen is a flight through a window (sky/flight.css). */
+
+.night-home {
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  padding-bottom: 8px;
+}
+
+.night-hero {
+  padding-block: clamp(48px, 10vh, 104px) clamp(48px, 8vh, 88px);
+}
+
+.night-title {
+  margin: 0;
+  font-size: clamp(2.25rem, 6.4vw, 5.5rem);
+  font-weight: 520;
+  line-height: 1.02;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+.night-summary {
+  margin: 22px 0 0;
+  color: var(--muted);
+  font-size: var(--fs-lede);
+}
+
+.night-status {
+  width: 100%;
+  max-width: 28rem;
+  margin-top: 32px;
+}
+
+.night-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 36px;
+}
+
+@media (min-width: 700px) {
+  .night-line {
+    display: block;
+  }
+}
+
+/* The headline arrives a line at a time: each line rises a little and fades in, a beat after the one above it. The lines are
+   the three spans of the one heading (so it reads as one sentence to a screen reader), numbered in the markup. On a narrow screen
+   they run together as inline text, which cannot be moved, so there they only fade. With reduced motion they are simply there. */
+@keyframes night-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.45em);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .night-line {
+    animation: night-rise 820ms var(--ease-out) backwards;
+    animation-delay: calc(80ms + var(--line, 0) * 110ms);
+  }
+}
+
+/* The status strip comes from the feed the page already holds; its classes keep their old names, so they are styled here. */
+.night-home .eh-status {
+  display: block;
+  min-height: 4.25rem;
+  margin: 0;
+  padding: 0.875rem 0;
+  border-block: 1px solid var(--line);
+  color: var(--ink);
+  transition: border-color 160ms ease-out;
+}
+
+.night-home a.eh-status:hover {
+  border-color: rgba(214, 189, 145, 0.7);
+}
+
+.night-home .eh-status-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  margin: 0;
+}
+
+.night-home .eh-status-cell {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.night-home .eh-status dt {
+  color: var(--muted);
+  font-size: var(--fs-meta);
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+}
+
+.night-home .eh-status dd {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+
+.night-home .eh-status--off {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+
+/* The state is always written out beside the dot: the colour is a second signal, never the only one. */
+.night-home .eh-dot {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: rgba(244, 246, 248, 0.45);
+}
+
+.night-home .eh-dot[data-state="healthy"] {
+  background: #7fc29b;
+  box-shadow: 0 0 0 3px rgba(127, 194, 155, 0.2);
+}
+
+.night-home .eh-dot[data-state="degraded"] {
+  background: #e3b062;
+  box-shadow: 0 0 0 3px rgba(227, 176, 98, 0.2);
+}
+
+.night-home .eh-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The window: one real run, played on the same board as its own page. The window is the frame, so the board's own card is flattened. */
+.night-run {
+  padding-bottom: clamp(64px, 10vh, 112px);
+  scroll-margin-top: 96px;
+}
+
+.night-window {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(13, 21, 29, 0.9);
+  box-shadow: 0 30px 80px rgba(5, 10, 15, 0.45);
+}
+
+.night-window__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font: 500 13px/1.4 var(--mono);
+  letter-spacing: 0.06em;
+}
+
+.night-window__title,
+.night-window__bar a {
+  white-space: nowrap;
+}
+
+.night-window__bar a {
+  min-height: 24px;
+  color: var(--gold);
+  transition: color 180ms ease;
+}
+
+.night-window__bar a:hover {
+  color: var(--ink);
+}
+
+.night-window .run-board {
+  margin: 0;
+  padding: 18px;
+}
+
+.night-window .run-board ol {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.night-window__caption {
+  margin: 0;
+  padding: 14px 18px 18px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+
+/* The ledger: one row for each page of evidence, on the same dark panel as the run above it. A row is the page's one figure, what it
+   counts, and the way in. It is laid out as the departures board is (the figure first, as the board puts its time first), because the
+   six cards it replaced were the page's one generic moment. In the markup the name comes first, so a link reads "Kubernetes, 7
+   nodes, ..."; the grid puts the figure ahead of it for the eye. */
+.night-tiles {
+  padding-bottom: clamp(64px, 10vh, 112px);
+}
+
+.night-tiles h2 {
+  margin: 0 0 28px;
+  font-size: var(--fs-heading);
+  letter-spacing: -0.03em;
+}
+
+.night-ledger {
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(13, 21, 29, 0.9);
+  box-shadow: 0 30px 80px rgba(5, 10, 15, 0.45);
+}
+
+.night-ledger + .night-ledger {
+  margin-top: 12px;
+}
+
+.night-ledger li + li {
+  border-top: 1px solid rgba(214, 228, 240, 0.08);
+}
+
+.night-ledger a {
+  display: grid;
+  grid-template-columns: minmax(10rem, 17rem) minmax(0, 1fr) auto;
+  grid-template-areas:
+    "figure label go"
+    "figure caption go";
+  align-items: center;
+  gap: 2px clamp(16px, 3vw, 40px);
+  min-height: 76px;
+  padding: 14px clamp(16px, 2.4vw, 28px);
+  transition: background-color 180ms ease;
+}
+
+.night-ledger a:hover {
+  background: rgba(214, 189, 145, 0.07);
+}
+
+.night-ledger a:focus-visible {
+  outline-offset: -4px;
+}
+
+.night-ledger__figure {
+  grid-area: figure;
+  color: var(--ink);
+  font-size: clamp(1.25rem, 2.1vw, 1.625rem);
+  font-weight: 520;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.night-ledger__label {
+  grid-area: label;
+  color: var(--ink);
+  font-size: var(--fs-body);
+  font-weight: 520;
+  letter-spacing: -0.01em;
+}
+
+.night-ledger__caption {
+  grid-area: caption;
+  color: var(--muted);
+  font-size: var(--fs-small);
+  line-height: 1.5;
+}
+
+.night-ledger__go {
+  grid-area: go;
+  color: var(--gold);
+  transition: transform 180ms var(--ease-out);
+}
+
+.night-ledger a:hover .night-ledger__go {
+  transform: translateX(3px);
+}
+
+/* Where there is room and a graphics context, each row has a small lit object in its own column (objects/). The canvas is decoration
+   (aria-hidden, and it takes no clicks, so the row is still one link), drawn at a fixed size so nothing moves when it arrives. */
+.night-ledger[data-objects] a {
+  grid-template-columns: 96px minmax(9rem, 15rem) minmax(0, 1fr) auto;
+  grid-template-areas:
+    "object figure label go"
+    "object figure caption go";
+  align-content: center;
+  min-height: 96px;
+  padding-block: 6px;
+}
+
+.night-ledger__object {
+  grid-area: object;
+  width: 96px;
+  height: 84px;
+  align-self: center;
+  /* The picture is taller than the two lines of words, and a grid would share the extra height between those lines; the negative margin keeps it out of that sum. */
+  margin-block: -22px;
+  pointer-events: none;
+}
+
+.night-ledger--more[data-objects] a {
+  grid-template-columns: 96px minmax(9rem, 15rem) minmax(0, 1fr) auto;
+  grid-template-areas: ". label caption go";
+  min-height: 64px;
+  padding-block: 14px;
+}
+
+/* The questions, one row under the ledger: the same pages, asked as questions. It has no figure, so its name stands where the figures do. */
+.night-ledger--more a {
+  grid-template-areas: "label caption go";
+  min-height: 64px;
+}
+
+.night-ledger--more .night-ledger__label {
+  font-size: clamp(1.125rem, 1.8vw, 1.25rem);
+}
+
+/* The way in. */
+.night-close {
+  padding-block: clamp(8px, 2vh, 24px) clamp(40px, 8vh, 72px);
+  text-align: center;
+}
+
+.night-close h2 {
+  margin: 0 0 12px;
+  font-size: var(--fs-heading);
+  letter-spacing: -0.035em;
+}
+
+.night-close p {
+  max-width: 36rem;
+  margin: 0 auto;
+  color: var(--muted);
+}
+
+.night-close .night-actions {
+  justify-content: center;
+}
+
+@media (max-width: 700px) {
+  /* The figure, then its name, then what it counts, with the arrow beside them. */
+  .night-ledger a,
+  .night-ledger--more a {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "figure go"
+      "label go"
+      "caption go";
+    gap: 2px 16px;
+    padding-block: 16px;
+  }
+
+  .night-ledger--more a {
+    grid-template-areas:
+      "label go"
+      "caption go";
+  }
+}
+
+@media (max-width: 620px) {
+  .night-window .run-board {
+    padding: 12px;
+  }
+
+  .night-window__bar {
+    padding-inline: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .night-home a,
+  .night-ledger__go {
+    transition: none;
+  }
+}

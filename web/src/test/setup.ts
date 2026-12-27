@@ -8,4 +8,8 @@ import { afterEach } from "vitest";
 // succeeds returns at once, so a longer limit costs a passing run nothing.
 configure({ asyncUtilTimeout: 10_000 });
 
+// jsdom has no canvas, and prints "Not implemented: getContext" on every call. Every public page now has the starfield on it,
+// so by default a canvas simply cannot draw (as in jsdom itself, which answers null); a test that draws installs its own.
+Object.defineProperty(HTMLCanvasElement.prototype, "getContext", { configurable: true, writable: true, value: () => null });
+
 afterEach(cleanup);

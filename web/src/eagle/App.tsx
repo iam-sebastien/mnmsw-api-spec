@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { motion } from 'motion/react'
-import { useReducedMotion } from '@/hooks/useMotion'
+import { useLiteMedia, useReducedMotion } from '@/hooks/useMotion'
 import CardBookmark from './components/CardBookmark/CardBookmark'
 import { Masthead } from './Masthead'
 import { Scene } from './Scene'
+import { StatusStrip } from './StatusStrip'
 import { CARDS, HEADLINE, PRIMARY_ACTION, PROOF, SECONDARY_ACTION, SUMMARY } from './content'
 
 /*
@@ -81,24 +82,26 @@ function Arrow({ external = false }: { external?: boolean }) {
 
 function Hero() {
   const reduced = useReducedMotion()
+  // On a phone, with Save-Data on or on a slow connection the flight clip (2 to 3.5 MB) is not downloaded at all.
+  const lite = useLiteMedia()
   const [revealed, setRevealed] = useState(false)
   const [handedOff, setHandedOff] = useState(false)
   const [skipped, setSkipped] = useState(false)
   const video = useRef<HTMLVideoElement>(null)
 
   useEffect(() => {
-    if (reduced) return
+    if (reduced || lite) return
     const reveal = setTimeout(() => setRevealed(true), REVEAL_AT * 1000)
     const handoff = setTimeout(() => setHandedOff(true), HANDOFF_AT * 1000)
     return () => {
       clearTimeout(reveal)
       clearTimeout(handoff)
     }
-  }, [reduced])
+  }, [reduced, lite])
 
-  // Reduced motion, or a visitor who skips, goes straight to the finished page.
-  const play = reduced || skipped || revealed
-  const word = reduced || skipped || handedOff
+  // Reduced motion, no clip, or a visitor who skips, goes straight to the finished page.
+  const play = reduced || lite || skipped || revealed
+  const word = reduced || lite || skipped || handedOff
 
   const skip = () => {
     video.current?.pause()
@@ -112,7 +115,7 @@ function Hero() {
         Skip to content
       </a>
 
-      <Scene word={word} reduced={reduced} videoRef={video} />
+      <Scene word={word} reduced={reduced} clip={!lite} videoRef={video} />
       <Masthead />
 
       <main id="hero-main" className="eh-main" tabIndex={-1}>
@@ -121,13 +124,20 @@ function Hero() {
             <Reveal as="span" play={play} reduced={reduced} from={{ x: -560 }} className="eh-line">
               {HEADLINE[0]}
             </Reveal>{' '}
-            <Reveal as="span" play={play} reduced={reduced} from={{ x: -460 }} className="eh-line">
+            <Reveal as="span" play={play} reduced={reduced} from={{ x: -500 }} className="eh-line">
               <em>{HEADLINE[1]}</em>
+            </Reveal>{' '}
+            <Reveal as="span" play={play} reduced={reduced} from={{ x: -440 }} className="eh-line">
+              {HEADLINE[2]}
             </Reveal>
           </h1>
 
           <Reveal play={play} reduced={reduced} from={{ x: -360, fade: true }}>
             <p className="eh-summary">{SUMMARY}</p>
+          </Reveal>
+
+          <Reveal play={play} reduced={reduced} from={{ x: -320, fade: true, delay: 0.03 }} className="eh-status-row">
+            <StatusStrip />
           </Reveal>
 
           <Reveal play={play} reduced={reduced} from={{ x: -280, fade: true, delay: 0.06 }}>

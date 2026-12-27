@@ -40,7 +40,7 @@ The cluster is real and running, not a diagram or a demo. Public proof comes fir
 
 ## Brand Commitments
 
-The name is "Sebastien", role "Platform engineer", GitHub user `iam-sebastien`. The home wordmark reads PLATFORM LAB and the hero line stays "Watch from altitude"; the footer reads "Platform Engineering Lab". The visual system itself lives in DESIGN.md.
+The name is "Sebastien", role "Platform engineer", GitHub user `iam-sebastien`. The home wordmark reads PLATFORM LAB and the home headline reads "I run a seven-node Kubernetes platform with GitOps delivery." (it replaced "Watch from altitude" on 2026-12-26, at the owner's request, so the first screen reads as something a DevOps engineer built) over a status strip of three numbers counted from the public status feed; the footer reads "Platform Engineering Lab". The visual system itself lives in DESIGN.md.
 
 ## Evidence on Hand
 

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { motion, useMotionValue, useSpring, useTransform } from 'motion/react'
+import { Bird } from './Bird'
 import { WORDMARK } from './content'
 
 export const STAGE_W = 1920
@@ -27,12 +28,15 @@ const box = (x: number, y: number, w?: number, h?: number): CSSProperties => ({
 export function Scene({
   word,
   reduced,
+  clip = true,
   videoRef,
 }: {
   /** The still, wordmark and bird are showing and the clip has finished. */
   word: boolean
   /** Reduced motion: no clip at all, straight to the still. */
   reduced: boolean
+  /** False on a phone, with Save-Data on or on a slow connection: the clip is not downloaded. */
+  clip?: boolean
   videoRef: RefObject<HTMLVideoElement | null>
 }) {
   const frame = useRef<HTMLDivElement>(null)
@@ -40,7 +44,8 @@ export function Scene({
 
   /* Depth. Once the still is showing, the pointer moves the layers by different amounts (far ground least, bird most)
      and tilts the group a little, so the photograph reads as stacked planes. Touch has no pointer to follow, and a visitor
-     who asked for less motion gets none of it; the bird still breathes on a slow loop unless they did. */
+     who asked for less motion gets none of it; the bird still breathes on a slow loop unless they did. The bird also
+     turns its head and eyes toward the pointer, on top of this (see Bird). */
   const pointerX = useMotionValue(0)
   const pointerY = useMotionValue(0)
   const x = useSpring(pointerX, { stiffness: 70, damping: 16, mass: 0.7 })
@@ -116,7 +121,7 @@ export function Scene({
           transition={{ duration: 1.2, ease: 'easeOut' }}
           style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', x: groundX, y: groundY }}
         />
-        {reduced ? null : (
+        {reduced || !clip ? null : (
           <motion.video
             ref={videoRef}
             autoPlay
@@ -166,12 +171,7 @@ export function Scene({
             style={{ ...box(212, -74, 1283, 1589), objectFit: 'fill', filter: 'blur(86px)', x: hazeX, y: hazeY }}
           />
           <motion.div style={{ ...box(205, -75, 1290, 1596), x: birdX, y: birdY }}>
-            <img
-              className={word && !reduced ? 'eh-float' : undefined}
-              src="/assets/eagle.webp"
-              alt=""
-              style={{ display: 'block', width: '100%', height: '100%', objectFit: 'cover' }}
-            />
+            <Bird active={word && !reduced} cover={cover} />
           </motion.div>
         </motion.div>
       </div>

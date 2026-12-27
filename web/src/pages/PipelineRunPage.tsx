@@ -1,5 +1,5 @@
-import type { CSSProperties } from "react";
 import { EvidenceLinks } from "@/components/EvidenceLinks";
+import { RunBoard } from "@/components/RunBoard";
 import { VERIFIED_ON } from "@/content/platform";
 import {
   DIGEST_CHANGES, PRODUCTION_PATH, RUN_CHANGES, RUN_FACTS, RUN_SOURCES, RUN_STEPS, RUN_TIMING,
@@ -27,24 +27,7 @@ export function PipelineRunPage() {
         </dl>
       </section>
 
-      <section className="run-board" aria-labelledby="run-board-title">
-        <h2 id="run-board-title" className="sr-only">The run, as a departures board</h2>
-        <ol>
-          {RUN_STEPS.map((step) => (
-            <li key={step.id}>
-              <a href={"#" + step.id} className={step.refused ? "is-refused" : undefined}>
-                <span className="run-board__time" aria-label={step.time}>
-                  {[...step.time].map((char, index) => (
-                    <span key={index} className="run-board__flap" style={{ "--d": index } as CSSProperties} aria-hidden="true">{char}</span>
-                  ))}
-                </span>
-                <span className="run-board__title">{step.title}</span>
-                {step.refused ? <span className="run-board__flag">Refused</span> : <span className="run-board__go" aria-hidden="true">↓</span>}
-              </a>
-            </li>
-          ))}
-        </ol>
-      </section>
+      <RunBoard />
 
       <section id="timeline"  aria-label="Timeline">
         <ol className="run-timeline">

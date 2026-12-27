@@ -1,0 +1,14 @@
+/* Inside the consoles (pages/WalkthroughPage.tsx): a heading, a line, and a screenshot in a fixed 16:10 frame per service. */
+.walkthrough { padding-block: clamp(48px, 8vw, 112px) clamp(64px, 9vw, 128px); }
+.walkthrough h1 { margin-bottom: 20px; font-size: clamp(40px, 6vw, 76px); line-height: 1; letter-spacing: -.04em; }
+.walkthrough-lede { max-width: 38rem; margin-bottom: clamp(40px, 6vw, 72px); color: var(--muted); font-size: clamp(16px, 1.5vw, 19px); text-wrap: pretty; }
+.walkthrough-service { margin-top: clamp(40px, 6vw, 72px); scroll-margin-top: 104px; }
+.walkthrough-service h2 { margin-bottom: 8px; font-size: clamp(26px, 3vw, 38px); letter-spacing: -.03em; }
+.walkthrough-sees { margin-bottom: 20px; color: var(--muted); }
+.walkthrough-figure { margin: 0 0 28px; }
+/* A fixed frame, so the page does not shift when an image arrives, whatever size the screenshot is. */
+.walkthrough-frame { aspect-ratio: 16 / 10; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: #0a1118; }
+.walkthrough-frame img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.walkthrough-figure figcaption { max-width: 46rem; margin-top: 12px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.walkthrough-figure figcaption span { color: color-mix(in srgb, var(--muted) 72%, transparent); }
+.walkthrough-more { margin-top: clamp(40px, 6vw, 72px); color: var(--muted); }

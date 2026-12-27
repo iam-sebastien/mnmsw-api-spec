@@ -4,9 +4,35 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0f1820" />
-    <meta name="description" content="Sebastien's platform engineering portfolio. Explore Kubernetes architecture, GitOps delivery and observability case studies." />
+    <meta name="description" content="A platform engineer's homelab, run like production: Kubernetes on Proxmox, GitOps delivery and observability, each a click from its source." />
     <link rel="icon" type="image/svg+xml" href="/assets/platform-mark.svg" />
     <title>Sebastien | Platform Engineer</title>
+    <!--
+      Moving between pages (the rest, the fade-in of each page's content, is in src/styles/transitions.css).
+      Every link is a full page load, so the browser's own cross-document view transitions do the work: the old page fades out
+      and the new one is already there under it. This is inline, and not in the stylesheet, on purpose: the browser decides on a
+      transition when the new document is first shown, which is before its script has run and before a linked stylesheet has
+      been applied. Left in the stylesheet, the opt-in was not yet seen, the transition was abandoned and the console logged an
+      uncaught error on every page change. Only for visitors who have not asked for less motion.
+    -->
+    <style>
+      @media (prefers-reduced-motion: no-preference) {
+        @view-transition { navigation: auto; }
+
+        @keyframes page-leave { to { opacity: 0; } }
+
+        ::view-transition-old(root) {
+          z-index: 2;
+          mix-blend-mode: normal;
+          animation: page-leave 170ms cubic-bezier(0.23, 1, 0.32, 1) both;
+        }
+
+        ::view-transition-new(root) {
+          mix-blend-mode: normal;
+          animation: none;
+        }
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>

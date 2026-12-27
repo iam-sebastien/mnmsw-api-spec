@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App, resolveRoute } from "./App";
+import { pageMeta } from "./content/pageMeta";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -9,6 +10,26 @@ afterEach(() => {
 
 
 describe("Platform Lab application routes", () => {
+  it("gives each page its own tab title and description, also when it is reached through an older address", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false }));
+    const description = () => document.head.querySelector('meta[name="description"]')?.getAttribute("content");
+
+    for (const [path, title, sentence] of [
+      ["/resume", "Resume | Sebastien", /resume: experience/i],
+      ["/hiring", "Explore environment | Sebastien", /real services/i],
+      ["/kubernetes", "Kubernetes | Sebastien", /^Kubeadm on Proxmox/],
+      ["/not-a-page", "Page not found | Sebastien", /not part of the lab/],
+    ] as const) {
+      window.history.replaceState({}, "", path);
+      const { unmount } = render(<App />);
+      expect(document.title, path).toBe(title);
+      expect(description(), path).toMatch(sentence);
+      unmount();
+    }
+    // One description tag is kept up to date, not one added per page.
+    expect(document.head.querySelectorAll('meta[name="description"]')).toHaveLength(1);
+  });
+
   it("shows explicit live unavailability rather than a fabricated healthy state", async () => {
     window.history.replaceState({}, "", "/observability");
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false }));
@@ -18,7 +39,7 @@ describe("Platform Lab application routes", () => {
     expect(await screen.findByRole("img", { name: "Live health is not available" })).toBeInTheDocument();
   });
 
-  it("serves the Eagle home at the home address and its old alias, with its own bar and nothing under the hero, and asks for no status", async () => {
+  it("serves the home page at the home address and its old alias, in the same frame as every other page, and asks for the status once per visit", async () => {
     const fetcher = vi.fn().mockResolvedValue({ ok: false });
     vi.stubGlobal("fetch", fetcher);
 
@@ -27,15 +48,47 @@ describe("Platform Lab application routes", () => {
       const { container, unmount } = render(<App />);
 
       const headings = await screen.findAllByRole("heading", { level: 1 });
-      expect(headings.map((heading) => heading.textContent), path).toEqual(["Watch from altitude"]);
-      expect(container.querySelector(".site-header"), path).toBeNull();
-      expect(screen.getByRole("navigation", { name: "Primary" }), path).toBeInTheDocument();
-      expect(screen.queryByRole("heading", { level: 2 }), path).toBeNull();
-      expect(container.querySelector("footer"), path).toBeNull();
+      expect(headings.map((heading) => heading.textContent), path).toEqual(["I run a seven-node Kubernetes platform with GitOps delivery."]);
+      expect(container.querySelector(".site-header"), path).not.toBeNull();
+      expect(screen.getByRole("navigation", { name: "Primary navigation" }), path).toBeInTheDocument();
+      expect(screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent), path).toEqual([
+        "The run, as a departures board",
+        "The cluster, live.",
+        "Six pages, each a click from its source",
+        "Open the real platform",
+      ]);
+      expect(container.querySelector("footer"), path).not.toBeNull();
+      // The sky is behind the page, once, and it is not announced.
+      expect(container.querySelectorAll("canvas.night-sky--fixed"), path).toHaveLength(1);
       unmount();
     }
-    // The hero shows no live data, so the home page makes no request for it.
-    expect(fetcher).not.toHaveBeenCalled();
+    // One request per visit, made by the app for the whole page: the status strip is handed the answer, it does not ask again.
+    expect(fetcher.mock.calls.map(([url]) => url)).toEqual(["/api/public/status", "/api/public/status"]);
+  });
+
+  it("puts the same sky behind the other public pages, and no photograph", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false }));
+    window.history.replaceState({}, "", "/about");
+
+    const { container } = render(<App />);
+
+    expect(await screen.findByRole("heading", { level: 1 })).toBeInTheDocument();
+    expect(container.querySelectorAll("canvas.night-sky--fixed")).toHaveLength(1);
+    expect(container.innerHTML).not.toMatch(/eagle-ground|eagle-flight|haze\.webp/);
+  });
+
+  it("serves the interview page at /interview, in the same frame as every other page, with its own title", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false }));
+    window.history.replaceState({}, "", "/interview");
+
+    const { container } = render(<App />);
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Questions an interviewer would ask about this platform" })).toBeInTheDocument();
+    expect(container.querySelector(".site-header")).not.toBeNull();
+    expect(container.querySelector(".site-footer")).not.toBeNull();
+    expect(container.querySelectorAll("canvas.night-sky--fixed")).toHaveLength(1);
+    expect(container.querySelectorAll("details").length).toBeGreaterThan(30);
+    expect(document.title).toBe(pageMeta("/interview").title);
   });
 
   it("does not start private dashboard authentication on the public host", async () => {
@@ -87,18 +140,39 @@ describe("Platform Lab application routes", () => {
     }
   }, 120_000);
 
-  it("offers four ways in from the primary navigation, and Explore environment and source from the footer", () => {
+  it("offers five ways in from the primary navigation, and Explore environment and source from the footer", () => {
     window.history.replaceState({}, "", "/architecture");
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false }));
     render(<App />);
 
     const navigation = screen.getByRole("navigation", { name: "Primary navigation" });
     const links = within(navigation).getAllByRole("link").map((link) => link.getAttribute("href"));
-    expect(links).toEqual(["/", "/architecture", "/about", "/resume", "/environment"]);
+    expect(links).toEqual(["/", "/architecture", "/about", "/resume", "/about#contact", "/environment"]);
+    // And one group, closed until asked for: the pages that show the platform working.
+    expect(within(navigation).getByRole("button", { name: "Evidence" })).toHaveAttribute("aria-expanded", "false");
     const footer = screen.getByRole("navigation", { name: "Secondary navigation" });
     expect(within(footer).getByRole("link", { name: "Explore environment" })).toHaveAttribute("href", "/environment");
+    expect(within(footer).getByRole("link", { name: "Interview Q&A" })).toHaveAttribute("href", "/interview");
     expect(within(footer).getByRole("link", { name: "Get in touch" })).toHaveAttribute("href", "/about#contact");
-    expect(within(footer).getAllByRole("link")).toHaveLength(3);
+    expect(within(footer).getAllByRole("link")).toHaveLength(4);
+  });
+
+  it("lands the Contact link in the header on the Get in touch block, which lists only what the owner published", () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false }));
+    window.history.replaceState({}, "", "/architecture");
+    const inner = render(<App />);
+    const contact = within(screen.getByRole("navigation", { name: "Primary navigation" })).getByRole("link", { name: "Contact" });
+    expect(contact).toHaveAttribute("href", "/about#contact");
+    inner.unmount();
+
+    const [path, id] = contact.getAttribute("href")!.split("#");
+    window.history.replaceState({}, "", path);
+    const about = render(<App />);
+    const block = about.container.querySelector(`#${id}`);
+    expect(block).not.toBeNull();
+    expect(within(block as HTMLElement).getByRole("heading", { name: "Get in touch" })).toBeInTheDocument();
+    // No phone number: the page offers the published email and LinkedIn, and nothing else to dial or write to.
+    expect(block?.querySelector('a[href^="tel:"]')).toBeNull();
   });
 
   it("lets keyboard users skip the navigation, on public pages and on the private dashboard", () => {

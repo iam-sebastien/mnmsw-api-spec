@@ -9,6 +9,7 @@
     "lint": "oxlint --deny-warnings",
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit && vite build",
+    "build:snapshot": "node scripts/build-snapshot.mjs",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage"
   },

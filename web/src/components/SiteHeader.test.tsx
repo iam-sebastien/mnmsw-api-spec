@@ -27,6 +27,18 @@ describe("current page in the navigation", () => {
   });
 });
 
+describe("the slot for one page's own tool", () => {
+  it("is the last thing in the bar and empty on every page that has no tool, so the keyboard order is the visual order", () => {
+    vi.stubGlobal("matchMedia", undefined);
+    const handed: (HTMLElement | null)[] = [];
+    const { container } = render(<SiteHeader activePath="/architecture" reducedMotion toolsRef={(element) => handed.push(element)} />);
+    const slot = container.querySelector(".nav-tools");
+    expect(slot).toBeEmptyDOMElement();
+    expect(slot?.parentElement?.lastElementChild).toBe(slot);
+    expect(handed).toContain(slot); // the page is handed the place, to put its tool in
+  });
+});
+
 describe("mobile site navigation", () => {
   it("discloses the ways in and closes on Escape with focus returned", () => {
     mobile();
@@ -39,8 +51,12 @@ describe("mobile site navigation", () => {
     expect(toggle).toHaveAttribute("aria-expanded", "true");
     const explore = within(navigation).getByRole("link", { name: "Explore environment" });
     expect(explore).toHaveAttribute("href", "/environment");
+    // On a phone the Evidence links are part of the folded menu, under their own heading, right after Architecture.
     expect(within(navigation).getAllByRole("link").map((link) => link.getAttribute("href")))
-      .toEqual(["/", "/architecture", "/about", "/resume", "/environment"]);
+      .toEqual(["/", "/architecture", "/kubernetes", "/ci-cd", "/devsecops", "/observability", "/live",
+        "/kubernetes/restore-drill", "/about", "/resume", "/about#contact", "/environment"]);
+    expect(within(navigation).getByRole("group", { name: "Evidence" })).toBeInTheDocument();
+    expect(within(navigation).queryByRole("button", { name: "Evidence" })).toBeNull();
     explore.focus();
     fireEvent.keyDown(explore, { key: "Escape" });
     expect(toggle).toHaveAttribute("aria-expanded", "false");

@@ -1,12 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatedBackground } from "./ui/animated-background";
+import { EvidenceMenu } from "./EvidenceMenu";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 
-/** Four ways in, and no more. Every other page is reached from one of these, or from the page before it. */
+/**
+ * Five ways in, and one group. The group is Evidence, between Architecture and About: the six pages that show the platform
+ * working (content/evidence.ts), one click from every page. Every other page is reached from one of these, or from the page
+ * before it. Contact is the "Get in touch" block on About, so a visitor who has decided can reach the owner from any page
+ * in one click.
+ */
 export const NAVIGATION = [
   ["/architecture", "Architecture"],
   ["/about", "About"],
   ["/resume", "Resume"],
+  ["/about#contact", "Contact"],
   ["/environment", "Explore environment"],
 ] as const;
 
@@ -15,14 +22,24 @@ function navCurrent(path: string, href: string): "page" | "true" | undefined {
   return path === href ? "page" : path.startsWith(`${href}/`) ? "true" : undefined;
 }
 
-export function SiteHeader({ activePath, reducedMotion, privateView = false }: {
-  activePath: string; reducedMotion: boolean; privateView?: boolean;
+/**
+ * `toolsRef` is given the empty place at the end of the bar (components/navTools.ts): the last thing in it, so the keyboard
+ * order is the visual order, and nothing at all on a page that puts no tool there.
+ */
+export function SiteHeader({ activePath, reducedMotion, privateView = false, toolsRef }: {
+  activePath: string; reducedMotion: boolean; privateView?: boolean; toolsRef?: (element: HTMLDivElement | null) => void;
 }) {
   const compact = useMediaQuery("(max-width: 980px)");
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
   const header = useRef<HTMLElement>(null);
   const selected = NAVIGATION.find(([href]) => navCurrent(activePath, href))?.[0];
+  const [first, ...rest] = NAVIGATION;
+  const link = ([href, label]: (typeof NAVIGATION)[number]) => (
+    <a key={href} data-id={href} href={href} onClick={compact ? () => setOpen(false) : undefined}
+      aria-current={navCurrent(activePath, href)}>{label}</a>
+  );
+  const highlight = { enableHover: !compact, reducedMotion: compact || reducedMotion, value: selected };
 
   useEffect(() => {
     if (!open) return;
@@ -72,14 +89,15 @@ export function SiteHeader({ activePath, reducedMotion, privateView = false }: {
         <div id="site-navigation" className={`nav-links${compact && !privateView ? " nav-links--mobile" : ""}`}
           hidden={compact && !privateView && !open}>
           {privateView ? <a href="/">Public portfolio</a> : (
-            <AnimatedBackground enableHover={!compact} reducedMotion={compact || reducedMotion} value={selected}>
-              {NAVIGATION.map(([href, label]) => (
-                <a key={href} data-id={href} href={href} onClick={compact ? () => setOpen(false) : undefined}
-                  aria-current={navCurrent(activePath, href)}>{label}</a>
-              ))}
-            </AnimatedBackground>
+            <>
+              <AnimatedBackground {...highlight}>{[link(first)]}</AnimatedBackground>
+              <EvidenceMenu activePath={activePath} compact={compact} variant="site"
+                onNavigate={compact ? () => setOpen(false) : undefined} />
+              <AnimatedBackground {...highlight}>{rest.map(link)}</AnimatedBackground>
+            </>
           )}
         </div>
+        <div ref={toolsRef} className="nav-tools" />
       </nav>
     </header>
   );

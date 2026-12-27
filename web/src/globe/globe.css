@@ -1,0 +1,26 @@
+/* The globe at the foot of the home page: a square, centred under the way in, never wider than the column. It is decoration, so it is
+   kept small: about 300px, where it first stood at 440px and took most of a screen after the last thing the page has to say. */
+.globe {
+  width: min(100%, 300px);
+  aspect-ratio: 1;
+  margin: clamp(24px, 4vh, 40px) auto 0;
+  pointer-events: none;
+}
+
+.globe__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+@media (max-width: 600px) {
+  .globe {
+    width: min(64%, 220px);
+  }
+}
+
+@media print {
+  .globe {
+    display: none;
+  }
+}

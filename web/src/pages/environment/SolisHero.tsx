@@ -2,7 +2,9 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { SERVICE_CARDS } from "@/content/architecture";
 import { mailtoHref } from "@/content/profile";
-import { useReducedMotion } from "@/hooks/useMotion";
+import { useLiteMedia, useReducedMotion } from "@/hooks/useMotion";
+import { WALKTHROUGH_PATH, walkthroughSteps } from "@/content/walkthrough";
+import { isSnapshot } from "@/snapshot";
 import "@fontsource/instrument-serif/400-italic.css";
 import "@/styles/solis.css";
 
@@ -51,13 +53,19 @@ const back = { duration: 0.4, ease: [0.68, -0.55, 0.27, 1.55] as const };
 
 export function SolisHero() {
   const reduced = useReducedMotion();
-  const [cut, setCut] = useState(false);
+  // In a saved copy (see snapshot.ts) the services are named but not linked: their addresses only work on the private network.
+  const saved = isSnapshot();
+  const withScreenshots = saved ? new Set(walkthroughSteps().map((step) => step.service)) : new Set<string>();
+  // On a phone, with Save-Data on or on a slow connection the clip is left out: the still shows and the words arrive at once.
+  const lite = useLiteMedia();
+  const [clipCut, setCut] = useState(false);
   const [still, setStill] = useState(false);
   const video = useRef<HTMLVideoElement | null>(null);
+  const cut = clipCut || lite;
   const shown = reduced || cut;
 
   useEffect(() => {
-    if (reduced) return;
+    if (reduced || lite) return;
     const clip = video.current;
     // A never-played video paints nothing; nudge it so the first frame is on screen if autoplay is refused.
     // Browsers return a promise that rejects when autoplay is refused; the test DOM returns nothing.
@@ -66,7 +74,7 @@ export function SolisHero() {
     const a = setTimeout(() => setCut(true), CUT_AT * 1000);
     const b = setTimeout(() => setStill(true), HANDOFF_AT * 1000);
     return () => { clearTimeout(a); clearTimeout(b); };
-  }, [reduced]);
+  }, [reduced, lite]);
 
   const rise = (delay: number, from: object) => ({
     initial: reduced ? false as const : { opacity: 0, ...from },
@@ -78,7 +86,7 @@ export function SolisHero() {
     <section className="solis" aria-label="Explore environment">
       <div className="solis__scene" aria-hidden="true">
         <img className="solis__fill" src="/assets/solis-still.webp" alt="" />
-        {!reduced && (
+        {!reduced && !lite && (
           <motion.video ref={video} className="solis__fill" autoPlay muted playsInline preload="auto"
             initial={{ opacity: 1 }} animate={{ opacity: still ? 0 : 1 }} transition={{ duration: 0.5, ease: "easeIn" }}>
             <source src="/assets/solis-clip.webm" type="video/webm" />
@@ -113,20 +121,38 @@ export function SolisHero() {
         </h1>
 
         <motion.p className="solis__copy" {...rise(0.9, { y: 22 })}>
-          Each opens the real service and asks for the temporary Keycloak login you were sent, from a device on the invited tailnet. No login?{" "}
+          {saved
+            ? "Each is a real service on a private network, and opens only for an invited reviewer with a temporary Keycloak login. No login? "
+            : "Each opens the real service and asks for the temporary Keycloak login you were sent, from a device on the invited tailnet. No login? "}
           <a href={mailtoHref("Access to the live environment")}>Ask for one</a>.
         </motion.p>
 
-        <motion.ul className="solis__options" aria-label="Services you can open after signing in" {...rise(1.05, { y: 30 })}>
+        <motion.ul className="solis__options" aria-label={saved ? "Services behind the sign-in" : "Services you can open after signing in"} {...rise(1.05, { y: 30 })}>
           {SERVICE_CARDS.map((service) => (
             <li key={service.id}>
-              <a href={service.href} target="_blank" rel="noopener noreferrer">
-                <strong>{service.name}<span className="sr-only"> (opens in a new tab)</span></strong>
-                <span aria-hidden="true">{service.tag}</span>
-                <svg width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true">
-                  <path d="M2 11L11 2M11 2H4.5M11 2v6.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-                </svg>
-              </a>
+              {saved ? (
+                // A saved copy is hosted outside the private network, so these addresses lead nowhere from here. A service with
+                // screenshots links to them instead (content/walkthrough.ts); the others are named, not linked.
+                withScreenshots.has(service.id) ? (
+                  <a href={`${WALKTHROUGH_PATH}#${service.id}`}>
+                    <strong>{service.name}<span className="sr-only">: see the screenshots</span></strong>
+                    <span aria-hidden="true">{service.tag}</span>
+                  </a>
+                ) : (
+                  <div>
+                    <strong>{service.name}</strong>
+                    <span aria-hidden="true">{service.tag}</span>
+                  </div>
+                )
+              ) : (
+                <a href={service.href} target="_blank" rel="noopener noreferrer">
+                  <strong>{service.name}<span className="sr-only"> (opens in a new tab)</span></strong>
+                  <span aria-hidden="true">{service.tag}</span>
+                  <svg width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true">
+                    <path d="M2 11L11 2M11 2H4.5M11 2v6.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+                  </svg>
+                </a>
+              )}
             </li>
           ))}
         </motion.ul>

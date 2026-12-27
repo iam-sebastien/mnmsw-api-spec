@@ -1,4 +1,30 @@
 import { useEffect, useState } from "react";
+import { useMediaQuery } from "./useMediaQuery";
+
+/** Where the site stops treating the window as a desktop: the 3D objects and the large clips both start from here. */
+export const PHONE_QUERY = "(max-width: 600px)";
+
+interface NetworkInformation {
+  saveData?: boolean;
+  effectiveType?: string;
+}
+
+/** The visitor asked for less data, or the connection is slow enough that a clip of several megabytes would not arrive in time. */
+export function slowConnection(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const connection = (navigator as Navigator & { connection?: NetworkInformation }).connection;
+  if (!connection) return false;
+  return connection.saveData === true || ["slow-2g", "2g", "3g"].includes(connection.effectiveType ?? "");
+}
+
+/**
+ * Whether to leave out the large background clips: on a phone, with Save-Data on, or on a slow connection. The still
+ * picture each clip starts from stays, and the words arrive at once, so the page reads the same without the motion.
+ */
+export function useLiteMedia(): boolean {
+  const phone = useMediaQuery(PHONE_QUERY);
+  return phone || slowConnection();
+}
 
 export function useReducedMotion(): boolean {
   const [reduced, setReduced] = useState(() => {
@@ -30,7 +56,7 @@ export function webgl2Available(): boolean {
 
 export function webglAvailable(): boolean {
   if (typeof window === "undefined" || typeof document === "undefined") return false;
-  if (typeof window.matchMedia === "function" && window.matchMedia("(max-width: 600px)").matches) return false;
+  if (typeof window.matchMedia === "function" && window.matchMedia(PHONE_QUERY).matches) return false;
 
   const memory = (window.navigator as Navigator & { deviceMemory?: number }).deviceMemory;
   if (typeof memory === "number" && memory <= 4) return false;
