@@ -7,11 +7,11 @@
   "guard": true,
   "calls": 0,
   "blocked": 0,
-  "startedAt": 1797171724711,
-  "startedMs": 1797171724711,
-  "updatedAt": 1797171750829,
-  "updatedMs": 1797171750829,
-  "summary": "Project Anatole · learn · 0 open alerts · 0 blocked · baseline learning 60%",
+  "startedAt": 1797102587639,
+  "startedMs": 1797102587639,
+  "updatedAt": 1798219287006,
+  "updatedMs": 1798219287006,
+  "summary": "Project Anatole · learn · 0 open alerts · 0 blocked · baseline learning 44%",
   "alerts": {
     "open": 0,
     "critical": 0,
@@ -22,9 +22,9 @@
   },
   "baseline": {
     "state": "learning",
-    "maturity": 60,
+    "maturity": 44,
     "events": 0,
-    "sessions": 5,
+    "sessions": 1,
     "firstSeenAt": 1797102587639
   },
   "rules": {
