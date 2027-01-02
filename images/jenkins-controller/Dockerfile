@@ -24,7 +24,7 @@
 # core named here. The image tag in platform/jenkins/values.yaml is derived from this file and plugins.txt
 # (scripts/jenkins-image-tag.sh). scripts/validate.sh in mnmsw-k8s checks only that the tag is well formed;
 # that it matches this script's output is checked by hand.
-FROM docker.io/jenkins/jenkins:2.595-jdk21@sha256:df460d09a5c7d2f4a5756900992c88a437e3e39dfbc727a9a2d6f445a6c71260
+FROM docker.io/jenkins/jenkins:2.596-jdk21@sha256:53c188531242e1dcb685b5ba7cc7989bef20dd1e799137433c18e47b3c795350
 COPY plugins.txt /usr/share/jenkins/ref/plugins.txt
 # Installs into /usr/share/jenkins/ref/plugins; the image's entrypoint copies them into JENKINS_HOME on start.
 RUN jenkins-plugin-cli --war /usr/share/jenkins/jenkins.war --plugin-file /usr/share/jenkins/ref/plugins.txt
