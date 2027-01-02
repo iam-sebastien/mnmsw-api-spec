@@ -1,5 +1,5 @@
 # Build the browser bundle in an isolated, pinned Node stage. The final image contains only the generated assets.
-FROM docker.io/library/node:26.7.0-bookworm-slim@sha256:ee507d1bb1ba6902cbe0fe1e618610146dbb1b350708cbf41f7a300f1ec7396e AS web-build
+FROM docker.io/library/node:26.15.1-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214 AS web-build
 WORKDIR /web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci
