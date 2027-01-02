@@ -6,6 +6,10 @@ RUN npm ci
 COPY web/ ./
 # Three tests read the server's own source (the routes it serves, the status allowlist); it sits beside web/ in the repository.
 COPY app/main.py /app/main.py
+# The tests of the signed-in pages read the files the server sends them (the interview questions, the Explore environment addresses) from the
+# same place, beside web/.
+COPY app/study_data /app/study_data
+COPY app/environment_data /app/environment_data
 RUN npm run lint \
  && npm test \
  && npm run build
