@@ -23,7 +23,7 @@
     "clsx": "2.1.1",
     "keycloak-js": "26.2.5",
     "liquid-glass-react": "1.1.1",
-    "mermaid": "11.17.2",
+    "mermaid": "13.0.0",
     "motion": "15.0.4",
     "pdfjs-dist": "6.5.438",
     "react": "19.3.1",
