@@ -362,6 +362,12 @@ Notable changes to this project are documented here. This changelog follows
 
 ### Fixed
 
+- Let the image build's front-end stage run the tests of the signed-in pages (2027-01-02). The Dockerfile's `web-build` stage copied only `web/` and
+  `app/main.py`, but those tests read the interview questions and the Explore environment addresses from `app/study_data` and
+  `app/environment_data` (moved out of `web/` when they left the public script), so `npm test` failed there (12 files, 50 tests) and no image could be
+  built from `main`. The stage now copies both folders beside `web/`; lint, all 818 tests and the build pass in a sandbox that holds only what the
+  stage copies.
+
 - Bring `main`'s front-end install and type check back to green (2027-01-02). `npm ci` refused the repository: `web/package.json` asked for
   `@fontsource/instrument-serif` 5.3.1 while the lockfile (after Dependabot's bump) resolved 6.0.1 and recorded 5.3.1 as its own request; both now
   say 6.0.1, the only file the site imports from it (`400-italic.css`) is in that release, and the build still bundles the italic. Behind it, the
