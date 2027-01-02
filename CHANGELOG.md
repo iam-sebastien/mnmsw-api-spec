@@ -8,6 +8,10 @@ Notable changes to this project are documented here. This changelog follows
 
 ### Added
 
+- Add CodeQL code scanning (`.github/workflows/codeql.yml`) for the Python server and the TypeScript front end, on every pull request
+  and weekly, with the `security-extended` queries; add the front end (`web/`) to Dependabot, which watched only Python, Docker and
+  GitHub Actions; add a `SECURITY.md` that sends reports to GitHub's private vulnerability reporting. Dependabot alerts and security
+  updates and private vulnerability reporting were switched on in the repository settings.
 - Add a small lit 3D object beside each row of the home page's ledger, each built from the numbers on its own row: a ship's wheel
   with one spoke and knob for each of the 7 nodes (3 control planes in brass, 4 workers in steel), a stopwatch at 1 hour 46 minutes,
   a plate with four locks of which 2 are red for refused, a tower for each of the 3 signals, the wire globe for the live cluster

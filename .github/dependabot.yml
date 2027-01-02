@@ -12,6 +12,17 @@ updates:
     directory: /
     schedule:
       interval: monthly
+  # The front end (web/): React, Vite, three.js and the test tooling. The Jenkins and GitHub builds run `npm ci`, the
+  # linter and the whole test suite on every pull request, so a bump that breaks something fails there before it merges.
+  # Minor and patch bumps come as one pull request a week; a major version is always its own pull request.
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      web-minor-and-patch:
+        update-types: [minor, patch]
   # The CI tools image tag is derived from images/ci-tools/Dockerfile, so any edit to it (even the base digest) changes
   # the tag, and the pins in every Jenkinsfile must change in the same pull request. Dependabot cannot edit the
   # Jenkinsfiles, so its bump fails the ci-tools-image check and leaves main with pins that disagree with the
