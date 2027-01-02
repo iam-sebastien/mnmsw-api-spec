@@ -640,6 +640,12 @@ Notable changes to this project are documented here. This changelog follows
 
 ### Removed
 
+- Remove files the site and its pipeline do not use (2027-01-02): nine planning notes at the top level (`task.md`, `implementation_plan.md`,
+  `system_architecture.md`, the `platform-lab-live-dashboard-*` set and three others), nine diagrams in `docs/` that nothing linked to (among them
+  a 2.4 MB `cluster-architecture.png.png`), the committed AI-tool state (`.claude-flow/`, `.agents/`, `skills-lock.json`, `opencode.json`) and
+  `open-studio`, a link to another repository with no `.gitmodules` entry. The tool folders and files are now in `.gitignore`. Nothing the
+  Jenkinsfiles, the workflows, the Dockerfile, `scripts/` or the tests read was touched; `docs/runbooks`, `docs/licenses` and
+  `docs/ui-component-attribution.md` stay. The eagle videos stay too: `tests/test_app.py` serves them.
 - Remove the home page's sound switch and the wind it played, at the owner's word ("remove the sound"; 2027-01-02): the round Sound button in the bar, `night/SoundSwitch.tsx`, its stylesheet, the
   browser-made wind (`eagle/ambience.ts`) and the Web Audio stand-in only its tests used. The bar keeps its empty place for a page's one tool. The book reader's page-turn click is a different feature and stays.
 - Delete eight pages and the Evidence group, at the owner's word ("Deleted from the site completely", "not moved elsewhere", "do not backup"; 2027-01-02):

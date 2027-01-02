@@ -15,3 +15,10 @@ web/dist-snapshot/
 # The books' files (PDFs and cheatsheet pictures) are other authors' work: kept on the owner's machine, never committed. They are meant
 # for a private library on the server, not for this public repository or the image.
 app/static/assets/book-*
+# Local AI-tool state and skills (and a stray clone): kept on the owner's machine, never committed. They are not part of the site or its pipeline.
+/.claude-flow/
+/.agents/
+/.swarm/
+/skills-lock.json
+/opencode.json
+/open-studio/
