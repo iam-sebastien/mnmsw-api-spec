@@ -62,7 +62,7 @@ export function InterviewPage() {
   return (
     <main className="qa shell">
       <header className="qa-head">
-        <p className="qa-eyebrow">Interview Q&amp;A</p>
+        <p className="qa-eyebrow">Platform Q&amp;A</p>
         <h1>{INTERVIEW_TITLE}</h1>
         <p className="qa-lede">{INTERVIEW_LEDE}</p>
         <dl className="qa-stats">
@@ -86,7 +86,6 @@ export function InterviewPage() {
             <ul className="qa-list">
               {listed.map((question) => <Fold key={question.id} question={question} open={opened(question.id)} />)}
             </ul>
-            <a className="qa-page" href={topic.href}>{topic.page} <span aria-hidden="true">→</span></a>
           </section>
         ),
       ) : null}

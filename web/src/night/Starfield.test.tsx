@@ -1,7 +1,7 @@
 import { act, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Starfield } from "./Starfield";
-import { starCount } from "./stars";
+import { makeStars, starCount } from "./stars";
 
 const SIZE = { width: 800, height: 600 };
 const STARS = starCount(SIZE.width, SIZE.height);
@@ -97,6 +97,52 @@ describe("Starfield", () => {
     expect(frames).toBeLessThanOrEqual(26);
     expect(context.arc.mock.calls.length).toBe((first + frames) * STARS);
     expect(new Set(alphas.map((value) => value.toFixed(4))).size).toBeGreaterThan(STARS);
+  });
+
+  it("drifts: the same stars are drawn in different places a little later, and the sky does not jump when it starts", () => {
+    render(<Starfield moving />);
+    const starts = context.arc.mock.calls.slice(0, STARS).map(([x, y]) => [x, y]);
+    const base = makeStars(STARS).map((star) => [star.x * SIZE.width, star.y * SIZE.height]);
+    expect(starts).toEqual(base);
+
+    advance(5000);
+    const later = context.arc.mock.calls.slice(-STARS).map(([x, y]) => [x, y]);
+
+    expect(later).not.toEqual(base);
+    for (const [index, [x, y]] of later.entries()) {
+      expect(y).toBeCloseTo(base[index]![1]!, 6);
+      expect(x).not.toBeCloseTo(base[index]![0]!, 3);
+    }
+  });
+
+  it("follows the page's scroll on every frame while it scrolls, and goes back to 24 a second when it stops", () => {
+    render(<Starfield moving />);
+    advance(1000);
+    const before = context.clearRect.mock.calls.length;
+    const first = context.arc.mock.calls.slice(-STARS).map(([, y]) => y);
+
+    Object.defineProperty(window, "scrollY", { configurable: true, value: 300 });
+    advance(16);
+    expect(context.clearRect.mock.calls.length).toBe(before + 1);
+    const scrolled = context.arc.mock.calls.slice(-STARS).map(([, y]) => y);
+    expect(scrolled).not.toEqual(first);
+
+    const settled = context.clearRect.mock.calls.length;
+    advance(1000);
+    const frames = context.clearRect.mock.calls.length - settled;
+    expect(frames).toBeGreaterThanOrEqual(20);
+    expect(frames).toBeLessThanOrEqual(26);
+    Reflect.deleteProperty(window, "scrollY");
+  });
+
+  it("ignores the scroll when it holds still", () => {
+    media({ reduce: true });
+    Object.defineProperty(window, "scrollY", { configurable: true, value: 500 });
+    render(<Starfield moving />);
+    const drawn = context.arc.mock.calls.map(([x, y]) => [x, y]);
+
+    expect(drawn).toEqual(makeStars(STARS).map((star) => [star.x * SIZE.width, star.y * SIZE.height]));
+    Reflect.deleteProperty(window, "scrollY");
   });
 
   it.each([

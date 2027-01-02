@@ -23,7 +23,7 @@ describe("the interview page", () => {
 
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Questions an interviewer would ask about this platform");
-    expect(screen.getByText("Interview Q&A")).toBeInTheDocument();
+    expect(screen.getByText("Platform Q&A")).toBeInTheDocument();
     const stats = interviewStats();
     const row = (label: string) => screen.getByText(label).closest("div");
     expect(row("Questions")).toHaveTextContent(`Questions${stats.questions}`);
@@ -43,7 +43,7 @@ describe("the interview page", () => {
     });
   });
 
-  it("lists every question under its topic, closed, in the order of the content, and links each topic to its page", () => {
+  it("lists every question under its topic, closed, in the order of the content", () => {
     render(<InterviewPage />);
 
     for (const topic of TOPICS) {
@@ -51,10 +51,6 @@ describe("the interview page", () => {
       const asked = within(section).getAllByRole("listitem").filter((entry) => entry.querySelector(":scope > details"));
 
       expect(asked.map((entry) => entry.querySelector("summary")?.textContent)).toEqual(questionsFor(topic.id).map((question) => question.question));
-      // Answers link to pages too (the map's, for one), so the link at the foot of the book is the one after the list.
-      const foot = section.querySelector(":scope > a.qa-page");
-      expect(foot).toHaveTextContent(new RegExp(`^${topic.page}`));
-      expect(foot).toHaveAttribute("href", topic.href);
     }
     expect(document.querySelectorAll("details")).toHaveLength(QUESTIONS.length);
     expect(document.querySelectorAll("details[open]")).toHaveLength(0);
@@ -75,8 +71,10 @@ describe("the interview page", () => {
     for (const link of sources) expect(link).toHaveAttribute("rel", "noreferrer");
     expect(sources[0]).toHaveTextContent(/\(external site\)$/);
 
+    const tailnet = QUESTIONS.find((question) => question.id === "architecture-tailnet")!;
+    expect(within(item(tailnet.question)).getByRole("link", { name: /^How a reviewer gets in/ })).toHaveAttribute("href", "/environment");
     const run = QUESTIONS.find((question) => question.id === "ci-cd-merge-to-staging")!;
-    expect(within(item(run.question)).getByRole("link", { name: /^Follow one real run, from merge to staging/ })).toHaveAttribute("href", "/ci-cd/run");
+    expect(within(item(run.question)).queryByRole("link", { name: /^Follow/ })).toBeNull();
   });
 
   it("says no limit where the page states none, and never adds one", () => {
@@ -221,7 +219,7 @@ describe("the shelf's headings", () => {
     render(<InterviewPage />);
 
     const groups = within(screen.getByRole("navigation", { name: "Topics" })).getAllByRole("group");
-    expect(groups.map((group) => within(group).getByText(/^(Platform|Delivery|Records)$/).textContent)).toEqual(GROUPS.map((group) => group.label));
+    expect(groups.map((group) => within(group).getByText(/^(Platform|Delivery)$/).textContent)).toEqual(GROUPS.map((group) => group.label));
     groups.forEach((group, index) => {
       const books = GROUPS[index].topics.map((id) => TOPICS.find((topic) => topic.id === id)!);
       const total = books.reduce((sum, book) => sum + questionsFor(book.id).length, 0);
@@ -315,7 +313,7 @@ describe("the three views", () => {
   it("stay in the list when an address points at a question, and clear the filters that hid it", () => {
     render(<InterviewPage />);
     view("List");
-    choose("run");
+    choose("ci-cd");
 
     act(() => {
       window.history.replaceState({}, "", "/interview#devsecops-privileged");
@@ -334,12 +332,12 @@ describe("the filters beyond the words", () => {
     const select = screen.getByRole("combobox", { name: "Book" });
     expect(within(select).getAllByRole("option").map((option) => option.textContent)).toEqual(["All books", ...TOPICS.map((topic) => topic.label)]);
 
-    choose("backup");
+    choose("observability");
 
     expect(screen.getAllByRole("region")).toHaveLength(1);
-    expect(screen.getByRole("region", { name: "Backup & restore" })).toBeInTheDocument();
-    const count = questionsFor("backup").length;
-    expect(within(screen.getByRole("region", { name: "Backup & restore" })).getByText(`${count} of ${count}`)).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Observability" })).toBeInTheDocument();
+    const count = questionsFor("observability").length;
+    expect(within(screen.getByRole("region", { name: "Observability" })).getByText(`${count} of ${count}`)).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent(`${count} of ${QUESTIONS.length} questions`);
     expect(document.querySelectorAll("details[open]")).toHaveLength(0);
   });
@@ -359,7 +357,8 @@ describe("the filters beyond the words", () => {
     render(<InterviewPage />);
     expect(screen.queryByRole("button", { name: "Clear filters" })).toBeNull();
 
-    choose("run");
+    // No question in the CI/CD book states a limit, so the book and the limit together leave nothing.
+    choose("ci-cd");
     fireEvent.click(screen.getByRole("checkbox", { name: "Only questions that state a limit" }));
     expect(screen.getByRole("status")).toHaveTextContent("No question matches these filters.");
 
@@ -402,9 +401,9 @@ describe("the flashcards", () => {
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(screen.getByText(`Card 2 of ${QUESTIONS.length}`)).toBeInTheDocument();
 
-    choose("inventory");
+    choose("observability");
 
-    const deck = questionsFor("inventory");
+    const deck = questionsFor("observability");
     expect(screen.getByText(`Card 1 of ${deck.length}`)).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(deck[0].question);
   });

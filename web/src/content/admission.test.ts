@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  ADMISSION_LAYERS, ADMISSION_REQUESTS, ADMISSION_SECTIONS, ADMISSION_SOURCES,
-} from "./admission";
-import { RUN_DIGEST, RUN_PATH } from "./run";
+import { ADMISSION_LAYERS, ADMISSION_REQUESTS, ADMISSION_SOURCES } from "./admission";
+import { RUN_DIGEST } from "./run";
 
 const PUBLIC_REPOSITORY = /^https:\/\/github\.com\/iam-sebastien\/(mnmsw-api-spec|mnmsw-k8s)\//;
 
@@ -26,10 +24,9 @@ describe("the admission requests", () => {
     expect(production?.answer.join(" ")).toContain("Found: 0, Expected 1");
   });
 
-  it("sends production and dev the same image: the one the run page follows", () => {
+  it("sends production and dev the same image: the one the recorded run built", () => {
     const signed = ADMISSION_REQUESTS.filter((request) => request.id !== "public-latest");
     for (const request of signed) expect(request.sent[0], request.id).toContain(RUN_DIGEST.slice(0, 19));
-    expect(ADMISSION_REQUESTS[0].evidence.map((item) => item.href)).toContain(RUN_PATH);
   });
 
   it("hides the private registry and the webhook's internal name", () => {
@@ -38,15 +35,11 @@ describe("the admission requests", () => {
     expect(text).toContain("<private registry>");
   });
 
-  it("gives every request its own anchor and links only public sources or this site", () => {
+  it("gives every request its own id and links only public sources", () => {
     const ids = ADMISSION_REQUESTS.map((request) => request.id);
     expect(new Set(ids).size).toBe(ids.length);
-    for (const id of ids) expect(ADMISSION_SECTIONS as readonly string[]).not.toContain(id);
     const links = [...ADMISSION_REQUESTS.flatMap((request) => request.evidence), ...ADMISSION_SOURCES];
-    for (const item of links) {
-      if (item.href.startsWith("/")) expect(item.href).toBe(RUN_PATH);
-      else expect(item.href).toMatch(PUBLIC_REPOSITORY);
-    }
+    for (const item of links) expect(item.href).toMatch(PUBLIC_REPOSITORY);
   });
 
   it("lists exactly three checks that deny", () => {

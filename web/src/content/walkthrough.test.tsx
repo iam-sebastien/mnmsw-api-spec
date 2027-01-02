@@ -1,8 +1,7 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import mainPy from "../../../app/main.py?raw";
 import { App } from "@/App";
-import { EvidenceMenu } from "@/components/EvidenceMenu";
 import { SERVICE_CARDS } from "./architecture";
 import { STEPS, WALKTHROUGH_IMAGES, WALKTHROUGH_PATH, walkthroughReady, walkthroughSteps } from "./walkthrough";
 
@@ -58,13 +57,5 @@ describe("while there are no screenshots", () => {
     render(<App />);
 
     expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("This route is not part of the lab.");
-  });
-
-  it("is not in the Evidence menu", () => {
-    render(<EvidenceMenu activePath="/" compact={false} variant="site" />);
-    fireEvent.click(screen.getByRole("button", { name: "Evidence" }));
-
-    expect(screen.getAllByRole("link")).toHaveLength(6);
-    expect(screen.queryByRole("link", { name: "Inside the consoles" })).toBeNull();
   });
 });

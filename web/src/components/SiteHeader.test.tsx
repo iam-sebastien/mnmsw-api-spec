@@ -10,7 +10,7 @@ function mobile() {
   }));
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false }));
   // The home page is the Eagle hero, which has no site header, so the header is exercised on an inner page.
-  window.history.replaceState({}, "", "/architecture");
+  window.history.replaceState({}, "", "/skills");
 }
 
 afterEach(() => {
@@ -21,9 +21,42 @@ afterEach(() => {
 describe("current page in the navigation", () => {
   it("marks a page under a link's address as that section, without calling it the current page", () => {
     vi.stubGlobal("matchMedia", undefined);
-    render(<SiteHeader activePath="/architecture/anything" reducedMotion />);
-    expect(screen.getByRole("link", { name: "Architecture" })).toHaveAttribute("aria-current", "true");
-    expect(screen.getByRole("link", { name: "About" })).not.toHaveAttribute("aria-current");
+    render(<SiteHeader activePath="/skills/anything" reducedMotion />);
+    expect(screen.getByRole("link", { name: "Skills" })).toHaveAttribute("aria-current", "true");
+    expect(screen.getByRole("link", { name: "Books" })).not.toHaveAttribute("aria-current");
+  });
+
+  it("puts Home first in the bar, ahead of Skills, and marks it only on the home page", () => {
+    vi.stubGlobal("matchMedia", undefined);
+    const home = render(<SiteHeader activePath="/" reducedMotion />);
+    const labels = within(screen.getByRole("navigation", { name: "Primary navigation" })).getAllByRole("link").map((link) => link.textContent);
+    expect(labels.slice(labels.indexOf("Home"), labels.indexOf("Home") + 2)).toEqual(["Home", "Skills"]);
+    expect(screen.getByRole("link", { name: "Home" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
+    home.unmount();
+    render(<SiteHeader activePath="/skills" reducedMotion />);
+    expect(screen.getByRole("link", { name: "Home" })).not.toHaveAttribute("aria-current");
+    expect(screen.getByRole("link", { name: "Skills" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("puts Books right after Interview Q&A and marks it on its own page", () => {
+    vi.stubGlobal("matchMedia", undefined);
+    const own = render(<SiteHeader activePath="/books" reducedMotion />);
+    const labels = within(screen.getByRole("navigation", { name: "Primary navigation" })).getAllByRole("link").map((link) => link.textContent);
+    expect(labels.slice(labels.indexOf("Interview Q&A"), labels.indexOf("Interview Q&A") + 2)).toEqual(["Interview Q&A", "Books"]);
+    expect(screen.getByRole("link", { name: "Books" })).toHaveAttribute("href", "/books");
+    expect(screen.getByRole("link", { name: "Books" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Interview Q&A" })).not.toHaveAttribute("aria-current");
+    own.unmount();
+  });
+
+  it("marks Interview Q&A on its own page and on a book's page under it", () => {
+    vi.stubGlobal("matchMedia", undefined);
+    const own = render(<SiteHeader activePath="/study" reducedMotion />);
+    expect(screen.getByRole("link", { name: "Interview Q&A" })).toHaveAttribute("aria-current", "page");
+    own.unmount();
+    render(<SiteHeader activePath="/study/kubernetes" reducedMotion />);
+    expect(screen.getByRole("link", { name: "Interview Q&A" })).toHaveAttribute("aria-current", "true");
   });
 });
 
@@ -31,7 +64,7 @@ describe("the slot for one page's own tool", () => {
   it("is the last thing in the bar and empty on every page that has no tool, so the keyboard order is the visual order", () => {
     vi.stubGlobal("matchMedia", undefined);
     const handed: (HTMLElement | null)[] = [];
-    const { container } = render(<SiteHeader activePath="/architecture" reducedMotion toolsRef={(element) => handed.push(element)} />);
+    const { container } = render(<SiteHeader activePath="/skills" reducedMotion toolsRef={(element) => handed.push(element)} />);
     const slot = container.querySelector(".nav-tools");
     expect(slot).toBeEmptyDOMElement();
     expect(slot?.parentElement?.lastElementChild).toBe(slot);
@@ -51,11 +84,11 @@ describe("mobile site navigation", () => {
     expect(toggle).toHaveAttribute("aria-expanded", "true");
     const explore = within(navigation).getByRole("link", { name: "Explore environment" });
     expect(explore).toHaveAttribute("href", "/environment");
-    // On a phone the Evidence links are part of the folded menu, under their own heading, right after Architecture.
+    // The same five ways in as the wide bar: no Evidence group, no Contact link and no About, and Books sits right after Interview Q&A.
     expect(within(navigation).getAllByRole("link").map((link) => link.getAttribute("href")))
-      .toEqual(["/", "/architecture", "/kubernetes", "/ci-cd", "/devsecops", "/observability", "/live",
-        "/kubernetes/restore-drill", "/about", "/resume", "/about#contact", "/environment"]);
-    expect(within(navigation).getByRole("group", { name: "Evidence" })).toBeInTheDocument();
+      .toEqual(["/", "/", "/skills", "/study", "/books", "/environment"]);
+    expect(within(navigation).queryByRole("link", { name: "About" })).toBeNull();
+    expect(within(navigation).queryByRole("group", { name: "Evidence" })).toBeNull();
     expect(within(navigation).queryByRole("button", { name: "Evidence" })).toBeNull();
     explore.focus();
     fireEvent.keyDown(explore, { key: "Escape" });
@@ -68,7 +101,7 @@ describe("mobile site navigation", () => {
     render(<App />);
     const toggle = screen.getByRole("button", { name: "Open navigation" });
     fireEvent.click(toggle);
-    const link = within(screen.getByRole("navigation", { name: "Primary navigation" })).getByRole("link", { name: "About" });
+    const link = within(screen.getByRole("navigation", { name: "Primary navigation" })).getByRole("link", { name: "Skills" });
     expect(fireEvent.click(link)).toBe(true);
     expect(toggle).toHaveAttribute("aria-expanded", "false");
   });

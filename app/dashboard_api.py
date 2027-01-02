@@ -1,4 +1,4 @@
-"""Private, read-only API for live Platform Lab operations data."""
+"""Private, read-only API for live bashdojo operations data."""
 
 import base64
 import hashlib

@@ -29,8 +29,8 @@ function OrbitNodes({ nodes, selected, onSelect }: TopologyCanvasProps) {
           <mesh key={node.name} position={positions[index]} onClick={() => onSelect(node.name)}>
             <sphereGeometry args={[active ? 0.31 : 0.2, 24, 24]} />
             <meshStandardMaterial
-              color={node.ready ? "#d8c7a6" : "#a46672"}
-              emissive={node.ready ? "#76654b" : "#4e1823"}
+              color={node.ready ? "#7fe0ac" : "#a46672"}
+              emissive={node.ready ? "#2f7a57" : "#4e1823"}
               emissiveIntensity={active ? 0.6 : 0.18}
               metalness={0.62}
               roughness={0.28}
@@ -52,7 +52,7 @@ export default function TopologyCanvas(props: TopologyCanvasProps) {
       gl={{ alpha: true, antialias: false, powerPreference: "low-power" }}
     >
       <ambientLight intensity={0.75} />
-      <pointLight position={[4, 5, 5]} intensity={1.8} color="#e9d8b8" />
+      <pointLight position={[4, 5, 5]} intensity={1.8} color="#b6f0d2" />
       <OrbitNodes {...props} />
     </Canvas>
   );

@@ -1,3 +1,4 @@
+import { BRAND } from "@/brand/brand";
 import { GetInTouch } from "@/components/page/GetInTouch";
 import { Fold, Next, PageHead } from "@/components/page/parts";
 import { SKILLS, SUMMARY } from "@/content/hiring";
@@ -33,11 +34,11 @@ export function AboutPage() {
       </Fold>
 
       <p className="about-by">
-        Built and operated by the GitHub user iam-sebastien.{" "}
+        {BRAND.authorLine}.{" "}
         <a href="https://github.com/iam-sebastien" rel="noreferrer">github.com/iam-sebastien <span aria-hidden="true">↗</span></a>
       </p>
       <GetInTouch />
-      <Next href="/resume" label="Read the resume" />
+      <Next href="/environment" label="Explore the environment" />
     </main>
   );
 }

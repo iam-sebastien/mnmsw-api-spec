@@ -1,5 +1,5 @@
 /**
- * One real pipeline run, from a merge to a scanned staging environment, for /ci-cd/run. Same rules as platform.ts.
+ * One real pipeline run, from a merge to a scanned staging environment: the recorded run the home page plays and the Platform Q&A quotes. Same rules as platform.ts.
  *
  * Checked on 2026-12-20 against three sources:
  * - the pull requests on GitHub, where every time given to the minute comes from;
@@ -9,31 +9,13 @@
  */
 import type { Evidence } from "./platform";
 
-export const RUN_PATH = "/ci-cd/run";
-
-/** The page's sections, in order: each is an anchor other pages may link to. */
-export const RUN_SECTIONS = ["timeline", "one-line", "timing", "production", "since"] as const;
-
 const API = "https://github.com/iam-sebastien/mnmsw-api-spec";
 const K8S = "https://github.com/iam-sebastien/mnmsw-k8s";
-export const RUN_COMMIT = "30901508ff2fef47679128a8406a7cb262381521";
+const RUN_COMMIT = "30901508ff2fef47679128a8406a7cb262381521";
 const AT_COMMIT = `${API}/blob/${RUN_COMMIT}`;
 
-export const RUN_VERSION = "0.1.0-30901508ff2f-24";
+const RUN_VERSION = "0.1.0-30901508ff2f-24";
 export const RUN_DIGEST = "sha256:729f35fd1846c7332188fa24be906fa5f15bedf09c56c0ff134672577f80e5c7";
-
-export interface RunFact {
-  label: string;
-  value: string;
-  href?: string;
-}
-
-export const RUN_FACTS: RunFact[] = [
-  { label: "Commit", value: "30901508ff2f", href: `${API}/commit/${RUN_COMMIT}` },
-  { label: "CI build", value: "#24" },
-  { label: "Image", value: RUN_VERSION },
-  { label: "Reached", value: "dev and staging; not production yet" },
-];
 
 export interface RunStep {
   id: string;
@@ -131,29 +113,6 @@ export const RUN_STEPS: RunStep[] = [
   },
 ];
 
-export interface DigestChange {
-  environment: string;
-  pullRequest: Evidence;
-  before: string;
-  after: string;
-}
-
-/** The whole deploy, as the two pull requests changed it. */
-export const DIGEST_CHANGES: DigestChange[] = [
-  {
-    environment: "dev",
-    pullRequest: { label: "#149", href: `${K8S}/pull/149/files` },
-    before: "digest: sha256:84e3204e216915ae5903b3cc30e5350a54fe50c81fabf3c8c764576ae7f2ec75 # 0.1.0-7326809cecc3-15",
-    after: `digest: ${RUN_DIGEST} # ${RUN_VERSION}`,
-  },
-  {
-    environment: "staging",
-    pullRequest: { label: "#151", href: `${K8S}/pull/151/files` },
-    before: `digest: sha256:${"0".repeat(64)}`,
-    after: `digest: ${RUN_DIGEST} # ${RUN_VERSION}`,
-  },
-];
-
 export interface RunTiming {
   span: string;
   took: string;
@@ -166,51 +125,6 @@ export const RUN_TIMING: RunTiming[] = [
   { span: "ZAP scan of staging", took: "13 minutes" },
   { span: "Merge to a scanned staging", took: "1 hour 46 minutes" },
   { span: "Images built", took: "One. Dev and staging run the same digest." },
-];
-
-export const PRODUCTION_PATH = {
-  body: "On 20 December production had no image at all: its overlay still held the placeholder digest. The path is built and enforced. A QA sign-off job records a signed attestation on this exact digest, with a key of its own. The release job checks the signature, the SBOM attestation and the sign-off, waits for an approval in Jenkins, then opens the production pull request, which a person merges. Kyverno refuses a production pod whose image has no QA attestation.",
-  evidence: [
-    { label: "Jenkinsfile.signoff", href: `${API}/blob/main/Jenkinsfile.signoff` },
-    { label: "Jenkinsfile.release", href: `${API}/blob/main/Jenkinsfile.release` },
-    { label: "Kyverno policies", href: `${K8S}/blob/main/platform/kyverno/extras/policies.yaml` },
-  ] satisfies Evidence[],
-  follow: { label: "The cluster refusing this image in production", href: "/devsecops/admission#production-without-qa" },
-};
-
-export interface RunChange {
-  title: string;
-  body: string;
-  evidence: Evidence[];
-}
-
-export const RUN_CHANGES: RunChange[] = [
-  {
-    title: "Kyverno can check the pipeline's signatures",
-    body: "The fix from this run. The policy notes now name both things the check needs, so the next person does not find them the same way.",
-    evidence: [{ label: "#150", href: `${K8S}/pull/150` }],
-  },
-  {
-    title: "Dev promotions merge themselves",
-    body: "A workflow approves a promotion only if it is exactly what the pipeline makes (its App, its branch name, one changed digest line), then turns on auto-merge. Staging and production still need a person. GitHub blocked its first trigger, and #154 changed it; no promotion has gone through it yet.",
-    evidence: [
-      { label: "#152", href: `${K8S}/pull/152` },
-      { label: "#154", href: `${K8S}/pull/154` },
-    ],
-  },
-  {
-    title: "QA signs with its own key",
-    body: "The QA sign-off and the build signature use separate keys, and production admission requires the QA attestation.",
-    evidence: [
-      { label: "mnmsw-api-spec #72", href: `${API}/pull/72` },
-      { label: "mnmsw-k8s #153", href: `${K8S}/pull/153` },
-    ],
-  },
-  {
-    title: "A push can start the build",
-    body: "GitHub's push webhook reaches Jenkins through one public path, and Jenkins accepts only calls signed with a shared secret. It was added on 20 December and is not switched on yet, so a person still starts each build.",
-    evidence: [{ label: "#155", href: `${K8S}/pull/155` }],
-  },
 ];
 
 export const RUN_SOURCES: Evidence[] = [

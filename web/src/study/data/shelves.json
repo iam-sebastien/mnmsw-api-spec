@@ -1,0 +1,103 @@
+[
+  {
+    "name": "DevOps",
+    "tone": "green",
+    "blurb": "Questions on the tools a DevOps engineer uses every day.",
+    "books": [
+      {
+        "slug": "linux",
+        "title": "Linux",
+        "count": 79
+      },
+      {
+        "slug": "scripting",
+        "title": "Scripting",
+        "count": 67
+      },
+      {
+        "slug": "networking",
+        "title": "Networking",
+        "count": 68
+      },
+      {
+        "slug": "git",
+        "title": "Git",
+        "count": 51
+      },
+      {
+        "slug": "docker",
+        "title": "Docker",
+        "count": 107
+      },
+      {
+        "slug": "kubernetes",
+        "title": "Kubernetes",
+        "count": 585
+      },
+      {
+        "slug": "terraform",
+        "title": "Terraform & IaC",
+        "count": 234
+      },
+      {
+        "slug": "ci-cd",
+        "title": "CI/CD",
+        "count": 323
+      },
+      {
+        "slug": "observability-sre",
+        "title": "Observability & SRE",
+        "count": 116
+      },
+      {
+        "slug": "security",
+        "title": "Security",
+        "count": 68
+      },
+      {
+        "slug": "ansible",
+        "title": "Ansible",
+        "count": 74
+      },
+      {
+        "slug": "databases",
+        "title": "Databases",
+        "count": 29
+      }
+    ]
+  },
+  {
+    "name": "Cloud",
+    "tone": "cyan",
+    "blurb": "Questions on AWS, Azure and GCP.",
+    "books": [
+      {
+        "slug": "aws",
+        "title": "AWS",
+        "count": 417
+      },
+      {
+        "slug": "azure",
+        "title": "Azure",
+        "count": 85
+      },
+      {
+        "slug": "gcp",
+        "title": "GCP",
+        "count": 7
+      }
+    ]
+  },
+  {
+    "name": "Managerial",
+    "tone": "amber",
+    "blurb": "Questions about you, your projects and your team.",
+    "books": [
+      {
+        "slug": "behavioral",
+        "title": "Behavioral & projects",
+        "count": 220
+      }
+    ]
+  }
+]

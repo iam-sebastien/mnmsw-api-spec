@@ -1,33 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { ADMISSION_LAYERS, ADMISSION_LIMITS, ADMISSION_REQUESTS, ADMISSION_SOURCES } from "./admission";
-import { DRILL_FACTS } from "./drill";
-import { EVIDENCE } from "./evidence";
 import { GROUPS, INTERVIEW_PATH, NO_FILTERS, QUESTIONS, TOPICS, filtered, interviewStats, matching, overview, questionsFor, topicOf } from "./interview";
+import { PAGE_TOPIC } from "./interviewPlatform";
 import { PLATFORM_PAGES } from "./platform";
-import { RUN_PATH, RUN_STEPS, RUN_TIMING } from "./run";
+import { RUN_STEPS, RUN_TIMING } from "./run";
 
 describe("the questions", () => {
-  it("are asked in eight books, in the shelf's order, and each platform page's book carries that page's name and address", () => {
-    expect(TOPICS.map((topic) => topic.href)).toEqual([
-      "/kubernetes", "/architecture", "/observability", "/ci-cd", "/devsecops", "/ci-cd/run", "/kubernetes/restore-drill", "/kubernetes/inventory",
-    ]);
-    for (const page of PLATFORM_PAGES) expect(TOPICS.find((topic) => topic.href === page.path)?.label).toBe(page.navLabel);
-    expect(EVIDENCE.slice(0, 4).map((link) => link.href).sort()).toEqual(PLATFORM_PAGES.map((page) => page.path).sort());
+  it("are asked in five books, in the shelf's order, and each platform topic carries its name", () => {
+    for (const page of PLATFORM_PAGES) expect(TOPICS.find((topic) => topic.id === PAGE_TOPIC[page.path])?.label).toBe(page.navLabel);
     expect(new Set(TOPICS.map((topic) => topic.id)).size).toBe(TOPICS.length);
     for (const topic of TOPICS) expect(questionsFor(topic.id).length, topic.label).toBeGreaterThan(5);
     expect(TOPICS.flatMap((topic) => questionsFor(topic.id))).toHaveLength(QUESTIONS.length);
   });
 
-  it("name the link at the foot of each book for what it leads to", () => {
-    expect(TOPICS.map((topic) => topic.page)).toEqual([
-      "The Kubernetes page", "The architecture map", "The Observability page", "The CI/CD & GitOps page",
-      "The DevSecOps page", "The pipeline run", "The restore drill", "The application list",
-    ]);
-  });
-
-  it("are shelved under three headings, each book under exactly one, and are listed in that order", () => {
-    expect(GROUPS.map((group) => group.label)).toEqual(["Platform", "Delivery", "Records"]);
-    expect(GROUPS.map((group) => group.topics)).toEqual([["kubernetes", "architecture", "observability"], ["ci-cd", "devsecops"], ["run", "backup", "inventory"]]);
+  it("are shelved under two headings, each book under exactly one, and are listed in that order", () => {
+    expect(GROUPS.map((group) => group.label)).toEqual(["Platform", "Delivery"]);
+    expect(GROUPS.map((group) => group.topics)).toEqual([["kubernetes", "architecture", "observability"], ["ci-cd", "devsecops"]]);
     expect(GROUPS.flatMap((group) => group.topics)).toEqual(TOPICS.map((topic) => topic.id));
     for (const group of GROUPS) expect(group.line.length, group.id).toBeGreaterThan(10);
     // Every question follows the shelf: its book's questions together, books in order.
@@ -71,10 +59,9 @@ describe("the questions", () => {
       expect(lede.slice(1), page.path).toBe(kept.join(" ").slice(1));
       expect(lede.charAt(0)).toBe(kept.join(" ").charAt(0).toUpperCase());
       for (const fact of page.facts) expect(facts).toContain(`${fact.label}: ${fact.value}`);
-      const first = questionsFor(TOPICS.find((topic) => topic.href === page.path)!.id)[0];
+      const first = questionsFor(PAGE_TOPIC[page.path])[0];
       expect(first.answer).toEqual([lede, facts]);
-      expect(first.follow?.href).toBe(page.path);
-      expect(first.follow?.label, page.path).toBe(page.title.replace(/\.$/, ""));
+      expect(first.follow, page.path).toBeUndefined();
     }
   });
 
@@ -88,41 +75,41 @@ describe("the questions", () => {
     expect(overview("/kubernetes")[0]).toBe("Kubeadm on Proxmox virtual machines, managed through Argo CD.");
   });
 
-  it("answer the four admission requests with the cluster's verdict and the page's reason, and say what admission does not cover", () => {
+  it("answer the four admission requests with the cluster's verdict and the recorded reason, and say what admission does not cover", () => {
     for (const request of ADMISSION_REQUESTS) {
       const asked = QUESTIONS.filter((question) => question.answer[0] === `${request.verdict}. ${request.why}`);
       expect(asked, request.id).toHaveLength(1);
       expect(asked[0].sources).toEqual(request.evidence);
-      expect(asked[0].follow?.href).toBe("/devsecops/admission");
+      expect(asked[0].follow).toBeUndefined();
     }
     const layers = QUESTIONS.find((question) => question.id === "devsecops-admission-layers")!;
     expect(layers.answer).toHaveLength(ADMISSION_LAYERS.length);
     for (const layer of ADMISSION_LAYERS) expect(layers.answer).toContain(`${layer.check}. ${layer.action}. Runs in: ${layer.runs}. Applies to: ${layer.scope}.`);
     expect(layers.limit).toBe(ADMISSION_LIMITS.find((limit) => limit.title === "Kyverno fails open")!.body);
     expect(layers.sources).toEqual(ADMISSION_SOURCES);
-    expect(layers.follow?.href).toBe("/devsecops/admission#layers");
+    expect(layers.follow).toBeUndefined();
     const limits = QUESTIONS.find((question) => question.id === "devsecops-admission-limits")!;
     expect(limits.answer).toHaveLength(ADMISSION_LIMITS.length);
     for (const limit of ADMISSION_LIMITS) expect(limits.answer.join(" ")).toContain(limit.body);
   });
 
-  it("take the run's figures from the run and the restore drill's from the drill", () => {
+  it("take the run's figures from the run", () => {
     const merge = QUESTIONS.find((question) => question.id === "ci-cd-merge-to-staging")!;
     const refused = QUESTIONS.find((question) => question.id === "ci-cd-refused-rollout")!;
-    const restore = QUESTIONS.find((question) => question.id === "kubernetes-restore-drill")!;
 
     expect(merge.answer[0]).toContain(RUN_TIMING.find((timing) => timing.span === "Merge to a scanned staging")!.took);
     expect(merge.answer[0]).toBe(RUN_STEPS.find((step) => step.id === "scan")!.outcome);
     expect(refused.answer).toEqual([RUN_STEPS.find((step) => step.id === "refused")!.outcome, RUN_STEPS.find((step) => step.id === "fix")!.outcome]);
-    expect(refused.follow?.href).toBe(`${RUN_PATH}#refused`);
-    for (const fact of DRILL_FACTS) expect(restore.answer[0]).toContain(`${fact.label}: ${fact.value}`);
-    expect(restore.answer[0]).toContain("11 objects in 16 s");
+    expect(refused.follow).toBeUndefined();
   });
 
-  it("each link somewhere that backs them, and only to the public repositories or to this site", () => {
+  it("each link somewhere that backs them (but for a book's opening summary, the four paths across the map and what is not public), and only to the public repositories or to pages this site still has", () => {
+    // Those answers are the map's own words (content/architecture.ts) or say that there is no file: the page that showed them is gone, so no link is left.
+    const unlinked = (id: string) => id.endsWith("-overview") || id.startsWith("architecture-path-") || id === "architecture-undocumented";
     for (const question of QUESTIONS) {
       const links = [...question.sources, ...(question.follow ? [question.follow] : [])];
-      expect(links.length, question.id).toBeGreaterThan(0);
+      if (!unlinked(question.id)) expect(links.length, question.id).toBeGreaterThan(0);
+      for (const link of links) expect(link.href, question.id).not.toMatch(/^\/(kubernetes|ci-cd|devsecops|observability|live|search|learn)(\/restore-drill)?([#?]|$)/);
       for (const link of links) {
         expect(link.href, question.id).toMatch(/^(https:\/\/github\.com\/iam-sebastien\/[\w.-]+\/(blob|tree|pull|commit)\/|\/[a-z])/);
         expect(link.label.length, question.id).toBeGreaterThan(0);
@@ -183,7 +170,7 @@ describe("filtered", () => {
     expect(withLimit.every((question) => question.limit !== undefined)).toBe(true);
     expect(withLimit).toEqual(QUESTIONS.filter((question) => question.limit));
     expect(filtered({ search: "kyverno", topic: "all", limitOnly: true }).every((question) => question.limit && matching("kyverno", [question]).length === 1)).toBe(true);
-    expect(filtered({ search: "", topic: "run", limitOnly: true })).toEqual([]);
+    expect(filtered({ search: "zxqv", topic: "devsecops", limitOnly: true })).toEqual([]);
   });
 
   it("looks up the book of a question", () => {
@@ -196,7 +183,7 @@ describe("the figures the page shows", () => {
     const stats = interviewStats();
     const links = new Set(QUESTIONS.flatMap((question) => [...question.sources, ...(question.follow ? [question.follow] : [])].map((link) => link.href)));
 
-    expect(stats).toEqual({ questions: QUESTIONS.length, topics: 8, sources: links.size });
+    expect(stats).toEqual({ questions: QUESTIONS.length, topics: 5, sources: links.size });
     expect(stats.sources).toBeGreaterThan(50);
   });
 

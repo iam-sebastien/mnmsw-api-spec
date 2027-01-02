@@ -10,6 +10,8 @@ from wsgiref.util import setup_testing_defaults
 
 from app import main
 
+BRAND = json.loads((Path(__file__).resolve().parent.parent / "web" / "src" / "brand" / "brand.json").read_text())
+
 
 def call(path="/", query="", method="GET", accept=""):
     """Run one request through the WSGI app; return (status, headers dict, body text)."""
@@ -75,7 +77,8 @@ class AppTest(unittest.TestCase):
         self.assertEqual(status, "200 OK")
         self.assertIn("text/html", headers["Content-Type"])
         self.assertIn("<div id=\"root\"></div>", body)
-        self.assertIn("<title>Sebastien | Platform Engineer</title>", body)
+        self.assertIn(f"<title>{BRAND['name']} | {BRAND['tagline']}</title>", body)
+        self.assertIn('href="/ui/favicon.svg"', body)
 
     def test_version_api_keeps_the_machine_contract(self):
         with mock.patch.dict(os.environ, {"APP_VERSION": "1.2.3"}):
@@ -161,14 +164,50 @@ class AppTest(unittest.TestCase):
         self.assertEqual(headers["Content-Length"], "10")
         self.assertEqual(body, b"")
 
+    def test_a_pdf_is_served_as_a_pdf_and_a_range_of_it_is_read_from_the_file(self):
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / "assets").mkdir()
+            book = bytes(range(256)) * 40
+            (Path(folder) / "assets" / "book-test.pdf").write_bytes(book)
+            with mock.patch.object(main, "_STATIC_DIR", Path(folder)):
+                status, headers, body = call_bytes("/assets/book-test.pdf")
+                self.assertEqual((status, headers["Content-Type"], body), ("200 OK", "application/pdf", book))
+                self.assertEqual(headers["Accept-Ranges"], "bytes")
+                self.assertNotIn("Content-Encoding", headers)
+                # Chrome draws a blank page for a PDF sent with require-corp; every other protection stays.
+                self.assertNotIn("Cross-Origin-Embedder-Policy", headers)
+                for name in ("Content-Security-Policy", "X-Content-Type-Options", "X-Frame-Options", "Cross-Origin-Resource-Policy"):
+                    self.assertIn(name, headers, name)
+
+                status, headers, body = call_bytes("/assets/book-test.pdf", byte_range="bytes=300-399")
+                self.assertEqual(status, "206 Partial Content")
+                self.assertEqual(headers["Content-Range"], f"bytes 300-399/{len(book)}")
+                self.assertEqual(body, book[300:400])
+
+                status, _, body = call_bytes("/assets/book-test.pdf", byte_range="bytes=-16")
+                self.assertEqual((status, body), ("206 Partial Content", book[-16:]))
+
+                status, headers, body = call_bytes("/assets/book-test.pdf", byte_range=f"bytes={len(book)}-")
+                self.assertEqual((status, body), ("416 Range Not Satisfiable", b""))
+                self.assertEqual(headers["Content-Range"], f"bytes */{len(book)}")
+
+    def test_a_jpeg_cheatsheet_is_served_as_an_image(self):
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / "assets").mkdir()
+            (Path(folder) / "assets" / "book-test.jpg").write_bytes(b"\xff\xd8\xff" + bytes(2000))
+            with mock.patch.object(main, "_STATIC_DIR", Path(folder)):
+                status, headers, body = call_bytes("/assets/book-test.jpg")
+                self.assertEqual((status, headers["Content-Type"], len(body)), ("200 OK", "image/jpeg", 2003))
+                self.assertEqual(headers["Cross-Origin-Embedder-Policy"], "require-corp")
+
     def test_content_security_policy_allows_same_origin_media_only(self):
-        for path in ("/assets/eagle-flight.mp4", "/architecture"):
+        for path in ("/assets/eagle-flight.mp4", "/about"):
             policy = call_bytes(path)[1]["Content-Security-Policy"]
             self.assertIn("media-src 'self';", policy, path)
             self.assertTrue(policy.startswith("default-src 'none';"), path)
 
     def test_removed_pages_are_not_served(self):
-        for path in ("/explore", "/decisions", "/journal"):
+        for path in ("/explore", "/decisions", "/journal", "/resume"):
             self.assertEqual(call(path)[0], "404 Not Found", path)
 
     def test_legacy_static_html_files_are_not_public_routes(self):
@@ -176,13 +215,21 @@ class AppTest(unittest.TestCase):
             self.assertEqual(call(path)[0], "404 Not Found", path)
 
     def test_public_and_private_routes_use_the_react_application_shell(self):
-        for path in ("/portfolio", "/architecture", "/environment", "/resume", "/work", "/work/platform", "/work/delivery", "/work/observability", "/live", "/about", "/hiring", "/kubernetes", "/ci-cd", "/ci-cd/run", "/devsecops",
-                     "/devsecops/admission", "/kubernetes/inventory", "/kubernetes/restore-drill", "/security",
-                     "/observability", "/interview", "/projects", "/docs", "/dashboard", "/ops"):
+        for path in ("/portfolio", "/environment", "/skills", "/about", "/hiring",
+                     "/interview", "/dashboard", "/ops"):
             status, headers, body = call(path)
             self.assertEqual(status, "200 OK", path)
             self.assertIn("text/html", headers["Content-Type"], path)
             self.assertIn('<div id="root"></div>', body, path)
+
+    def test_the_pages_that_were_deleted_are_a_404_and_are_not_sent_the_shell(self):
+        for path in ("/live", "/kubernetes", "/ci-cd", "/devsecops", "/observability", "/search", "/learn/kubernetes-services",
+                     "/kubernetes/restore-drill", "/security", "/work/platform", "/work/delivery", "/work/observability",
+                     "/ci-cd/run", "/devsecops/admission", "/kubernetes/inventory", "/interview-qa",
+                     "/architecture", "/flow", "/work", "/projects", "/docs"):
+            status, headers, body = call(path, accept="text/html")
+            self.assertEqual(status, "404 Not Found", path)
+            self.assertNotIn('<div id="root"></div>', body, path)
 
     def test_public_web_process_does_not_mount_private_operations_api(self):
         status, _, body = call("/api/ops/overview")
@@ -261,7 +308,7 @@ class AppTest(unittest.TestCase):
         self.assertEqual(headers["Content-Length"], str(len(body)))
         self.assertLess(len(body), len(original) // 2)
         self.assertEqual(gzip.decompress(body), original)
-        self.assertEqual(headers["Cache-Control"], "no-store")  # compression does not change what the browser may keep
+        self.assertEqual(headers["Cache-Control"], "public, max-age=31536000, immutable")  # a file named by its hash; compression does not change what the browser may keep
         self.assertTrue(headers["Content-Type"].startswith("text/javascript"))
 
         again = call_bytes(route, accept_encoding="gzip")[2]
@@ -372,6 +419,18 @@ class AppTest(unittest.TestCase):
         self.assertEqual(status, "200 OK")
         self.assertEqual(body, "ok\n")
         self.assertTrue(headers["Content-Type"].startswith("text/plain"))
+
+    def test_robots_txt_lets_crawlers_read_the_public_pages_and_names_no_host_or_sitemap(self):
+        status, headers, body = call("/robots.txt")
+        self.assertEqual(status, "200 OK")
+        self.assertTrue(headers["Content-Type"].startswith("text/plain"))
+        self.assertEqual(body, "User-agent: *\nAllow: /\n")
+        for forbidden in ("Sitemap", "Host", "http", "bashdojo", "dashboard", "/ops", "Disallow"):
+            self.assertNotIn(forbidden, body)
+        self.assertEqual(headers["Cache-Control"], "no-cache")
+        self.assertEqual(headers["X-Content-Type-Options"], "nosniff")
+        self.assertEqual(call("/robots.txt", method="HEAD")[2], "")
+        self.assertEqual(call("/robots.txt", method="POST")[0], "405 Method Not Allowed")
 
     def test_greet_default_and_named(self):
         self.assertEqual(json.loads(call("/api/greet")[2]), {"message": "Hello, world!"})

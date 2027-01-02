@@ -14,19 +14,19 @@
 
 .qa-eyebrow {
   margin: 0;
-  color: var(--gold);
+  color: var(--accent);
   font: 500 12px/1.4 var(--mono);
   letter-spacing: 0.16em;
   text-transform: uppercase;
 }
 
 .qa h1 {
-  max-width: 18ch;
+  max-width: 12.2em;
   margin: 0;
   font-size: var(--fs-display-sm);
   font-weight: 520;
-  line-height: 1.04;
-  letter-spacing: -0.045em;
+  line-height: var(--lh-display);
+  letter-spacing: var(--ls-display);
   text-wrap: balance;
 }
 
@@ -127,7 +127,7 @@
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 4px 12px 12px 4px;
-  background: linear-gradient(160deg, rgba(23, 35, 48, 0.9), rgba(15, 24, 32, 0.7));
+  background: linear-gradient(160deg, rgba(17, 29, 51, 0.9), rgba(10, 19, 34, 0.7));
   transition: border-color 180ms ease, transform 180ms var(--ease-out);
 }
 
@@ -136,11 +136,11 @@
   inset: 0 auto 0 0;
   width: 12px;
   content: "";
-  background: linear-gradient(180deg, rgba(214, 189, 145, 0.85), rgba(214, 189, 145, 0.35));
+  background: linear-gradient(180deg, rgba(63, 214, 139, 0.85), rgba(63, 214, 139, 0.35));
 }
 
 .qa-shelf a:hover {
-  border-color: rgba(214, 189, 145, 0.55);
+  border-color: rgba(63, 214, 139, 0.55);
   transform: translateY(-2px);
 }
 
@@ -184,7 +184,8 @@
 .qa-topic h2 {
   margin: 0;
   font-size: var(--fs-heading);
-  letter-spacing: -0.03em;
+  letter-spacing: var(--ls-heading);
+  line-height: var(--lh-heading);
 }
 
 .qa-topic__head p {
@@ -235,8 +236,8 @@
   width: 8px;
   height: 8px;
   margin-right: 6px;
-  border-right: 2px solid var(--gold);
-  border-bottom: 2px solid var(--gold);
+  border-right: 2px solid var(--accent);
+  border-bottom: 2px solid var(--accent);
   content: "";
   transform: rotate(45deg);
   transition: transform 180ms var(--ease-out);
@@ -247,7 +248,7 @@
 }
 
 .qa-item summary:hover {
-  background: rgba(214, 189, 145, 0.07);
+  background: rgba(63, 214, 139, 0.07);
 }
 
 .qa-answer {
@@ -265,41 +266,38 @@
 
 .qa-limit {
   padding-left: 12px;
-  border-left: 2px solid var(--gold);
+  border-left: 2px solid var(--accent);
   color: var(--ink);
 }
 
 .qa-sources {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 16px;
+  gap: 0 16px;
   margin: 0;
   padding: 0;
   list-style: none;
   font-size: var(--fs-small);
 }
 
+/* A link that stands on a line of its own is a target: 44px tall, and at least as wide. */
 .qa-sources a,
-.qa-follow,
-.qa-page {
-  color: var(--gold);
+.qa-follow {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--hit);
+  min-width: var(--hit);
+  color: var(--accent);
   transition: color 160ms ease;
 }
 
 .qa-sources a:hover,
-.qa-follow:hover,
-.qa-page:hover {
+.qa-follow:hover {
   color: var(--ink);
 }
 
 .qa-follow {
   justify-self: start;
-  font-size: var(--fs-small);
-}
-
-.qa-page {
-  display: inline-block;
-  margin: 14px 8px 0;
   font-size: var(--fs-small);
 }
 

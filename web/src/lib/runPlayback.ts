@@ -1,6 +1,6 @@
 /**
- * Plays a recorded run back faster than it happened, for the board on /ci-cd/run. It only places the steps the page
- * already publishes on one clock: nothing here adds a step, a time or a figure.
+ * Plays a recorded run back faster than it happened, for the window on the home page (night/RunReel.tsx). It only places the steps
+ * content/run.ts already records on one clock: nothing here adds a step, a time or a figure.
  */
 import type { RunStep } from "@/content/run";
 

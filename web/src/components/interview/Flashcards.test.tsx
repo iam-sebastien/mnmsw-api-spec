@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { QUESTIONS, questionsFor } from "@/content/interview";
 import { Flashcards } from "./Flashcards";
 
-const DECK = [questionsFor("kubernetes")[8], questionsFor("architecture")[15], questionsFor("run")[2]];
+const DECK = [questionsFor("kubernetes")[7], questionsFor("architecture")[15], questionsFor("ci-cd")[2]];
 const [first, second, third] = DECK;
 
 const next = () => fireEvent.click(screen.getByRole("button", { name: "Next" }));

@@ -3,10 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0f1820" />
-    <meta name="description" content="A platform engineer's homelab, run like production: Kubernetes on Proxmox, GitOps delivery and observability, each a click from its source." />
-    <link rel="icon" type="image/svg+xml" href="/assets/platform-mark.svg" />
-    <title>Sebastien | Platform Engineer</title>
+    <meta name="theme-color" content="#0a1322" />
+    <meta name="description" content="%BRAND_DESCRIPTION%" />
+    <!-- Text-only social tags: a title, a description and the site's name. No address and no picture are named. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="%BRAND_NAME%" />
+    <meta property="og:title" content="%BRAND_TITLE%" />
+    <meta property="og:description" content="%BRAND_DESCRIPTION%" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="icon" type="image/svg+xml" href="%BRAND_FAVICON%" />
+    <title>%BRAND_TITLE%</title>
     <!--
       Moving between pages (the rest, the fade-in of each page's content, is in src/styles/transitions.css).
       Every link is a full page load, so the browser's own cross-document view transitions do the work: the old page fades out
@@ -36,6 +42,14 @@
   </head>
   <body>
     <div id="root"></div>
+    <!-- For a browser that runs no script: the pages are drawn by script, so this is all there is until it is turned on. -->
+    <noscript>
+      <div class="noscript-note">
+        <h1>%BRAND_NAME%</h1>
+        <p>This site draws its pages with JavaScript, so they stay blank until it is turned on. These are the ways in:</p>
+        <ul>%NOSCRIPT_LINKS%</ul>
+      </div>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

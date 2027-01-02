@@ -1,4 +1,4 @@
-# Platform Engineering Lab
+# bashdojo
 
 A production-minded engineering portfolio with a private, live operations dashboard.
 Current cluster state comes from read-only Kubernetes, Argo CD, and Prometheus integrations;
@@ -22,10 +22,10 @@ read-only collection for the private operations dashboard.
 
 | Endpoint | Purpose |
 |---|---|
-| `/` | Public Platform Engineering Lab portfolio with live aggregate status |
-| `/architecture`, `/about`, `/resume`, `/environment`, `/live`, `/kubernetes`, `/kubernetes/inventory`, `/kubernetes/restore-drill`, `/ci-cd`, `/ci-cd/run`, `/devsecops`, `/devsecops/admission`, `/observability`, `/interview` | Public engineering pages; `/about` is the evidence route for recruiters and hiring managers, `/environment` (older address `/hiring`) puts the four reviewer services on one picture, each opening the real service behind its own Keycloak login (those four addresses are the only private ones in the public bundle), `/architecture` draws the whole cluster as one map, `/ci-cd/run` follows one real pipeline run from merge to staging, `/devsecops/admission` shows what the cluster's admission checks refused or warned about, `/kubernetes/inventory` lists every Argo CD application with its live sync and health, `/kubernetes/restore-drill` records Velero's first backup and restore, `/interview` asks the questions an interviewer would ask about the platform and answers each in the words of the page that already says it, with its sources, `/decisions` holds the decisions and the lab's limits; `/projects` and `/docs` remain as secondary pages |
+| `/` | Public bashdojo portfolio with live aggregate status |
+| `/skills`, `/about`, `/environment`, `/interview` | Public engineering pages; `/about` is the evidence route for recruiters and hiring managers, `/environment` (older address `/hiring`) puts the four reviewer services on one picture, each opening the real service behind its own Keycloak login (those four addresses are the only private ones in the public bundle), `/interview` asks the questions an interviewer would ask about the platform and answers each in the words of the page that already says it, with its sources |
 | `/dashboard` | Operations interface; detailed data is available only on the Tailscale host after Keycloak authorization |
-| `/portfolio`, `/security`, `/ops`, `/work`, `/projects`, `/docs`, `/hiring` | Aliases for `/`, `/devsecops`, `/dashboard`, `/architecture` (three) and `/environment` |
+| `/portfolio`, `/ops`, `/hiring` | Aliases for `/`, `/dashboard` and `/environment` |
 | `/api/version` | Immutable build identity for delivery verification |
 | `/api/public/status` | Sanitized `healthy` / `degraded` / `unavailable` state and check time; in a live answer also each Argo CD application's name, project, namespace, sync and health states and sync setting, filtered by `app/public_inventory.py` in both the internal API and the public process |
 | `/api/config` | Non-secret OIDC issuer and public client ID for the browser |
@@ -88,9 +88,25 @@ environment promotion, Argo CD synchronization, admission and rollback.
 
 The platform runs Kubernetes on Proxmox virtual machines (three control-plane and four
 worker nodes) with Tailscale access, Longhorn storage, Traefik ingress, and platform
-observability. The public site's
-Kubernetes, CI/CD, DevSecOps and Observability pages explain the source-verified delivery, runtime, and access
-boundaries without publishing node identities, internal addresses, or live resource details.
+observability. The public site does not publish node identities, internal
+addresses, or live resource details.
+
+## Renaming the site
+
+The site's name, tagline, description, author and logo are in `web/src/brand/brand.json` and `web/src/brand/assets/`, and nowhere else
+in the code: the header, footer, page titles, the 404, `index.html` (title, description, favicon) and the favicon file the build emits
+all read from there. The approved logo files in `assets/` are used as drawn and never edited (`web/src/brand/BrandLogo.tsx` is tested
+against `bashdojo-mark-mono.svg`).
+
+`name` is what a visitor reads, as text, and today it is the same word as `slug`: "bashdojo". The pages call the site only that; the address
+it is reached at is not written on them. `slug` stays wherever a dot or a capital cannot go: the logo file names, the browser storage keys
+(`bashdojo:progress`), the notebook backup's `app` field. Those are identifiers, not the name, and are not renamed with it. Nothing links to
+an address, and no canonical URL, host name, CORS or CSP origin is set from the name.
+
+To rename: edit `name` (and `slug`, and `accentFrom`, the index in the slug where the accent colour starts), move the old name into
+`formerNames`, then run `npm run brand:sync` in `web/`. That rewrites the files listed in `namedIn` (this README, the Dockerfile label, `openapi.yaml`, the
+Python docstrings, `PRODUCT.md` and `DESIGN.md`); `tests/test_brand.py` fails if one of them still carries a former name. Old CHANGELOG
+entries and the Cosign and QA attestation documents in the GitOps repository are history or live elsewhere and are not rewritten.
 
 ## Local development
 
@@ -132,24 +148,13 @@ in `web/src/components/ui`. The visual effects are decorative and optional:
 
 | Effect | Library | Where |
 |---|---|---|
-| Layer orbit | `@react-three/fiber` and `three` | Home hero |
-| Gradient | `@shadergradient/react` | Home, closing section |
-| Glass panels | `liquid-glass-react` | Status, fact and layer panels |
-| Liquid-metal logo | Shader ported from [paper-design/liquid-logo](https://github.com/paper-design/liquid-logo) | Header and `/about` |
+| Topology view | `@react-three/fiber` and `three` | Private operations dashboard |
+| Glass panels | `liquid-glass-react` | Private operations dashboard |
 
 With reduced motion every effect holds still, and without WebGL each one falls back to plain
-CSS or SVG. The gradient, glass and 3D views also stay static on small or low-memory devices,
-and the layer orbit is drawn with CSS there. The orbit turns with its arrows, the layer names,
-the arrow keys, a drag or swipe, and a sideways trackpad scroll.
-The 3D code loads lazily and runs only while it is on screen, and nothing is fetched from
-another host.
+CSS or SVG. The 3D code loads lazily and runs only while it is on screen, and nothing is fetched
+from another host.
 
-- **Liquid logo license:** the port is under the PolyForm Shield License 1.0.0, not this
-  repository's license. Its terms ship with the code in
-  `web/src/effects/liquid-logo/LICENSE`, and each ported file names its source commit.
-- **ShaderGradient and three.js:** ShaderGradient 2.4.20 includes shader chunks that the
-  pinned three.js no longer has, which left the gradient blank.
-  `web/src/effects/shaderChunkCompat.ts` fills them in before the first frame.
 - **Content:** the platform pages read `web/src/content/platform.ts`. Every statement there
   links to a file in the public repositories or was checked read-only against the cluster on
   the date in `VERIFIED_ON`. Tests fail if public

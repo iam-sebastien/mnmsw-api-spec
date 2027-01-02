@@ -7,11 +7,11 @@
   padding: 4px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: rgba(13, 21, 29, 0.6);
+  background: rgba(9, 17, 31, 0.6);
 }
 
 .qa-views button {
-  min-height: 44px;
+  min-height: var(--hit);
   padding: 0 18px;
   border: 1px solid transparent;
   border-radius: 8px;
@@ -28,15 +28,15 @@
 }
 
 .qa-views button[aria-pressed="true"] {
-  border-color: rgba(214, 189, 145, 0.45);
-  background: var(--gold-soft);
+  border-color: rgba(63, 214, 139, 0.45);
+  background: var(--accent-soft);
   color: var(--ink);
 }
 
 .qa-views button:focus-visible,
 .qa-clear:focus-visible,
 .qa-cards button:focus-visible {
-  outline: 2px solid var(--gold);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -67,7 +67,7 @@
   padding: 0 16px;
   border: 1px solid var(--line);
   border-radius: 9px;
-  background: rgba(13, 21, 29, 0.8);
+  background: rgba(9, 17, 31, 0.8);
   color: var(--ink);
   font: inherit;
   font-size: var(--fs-body);
@@ -76,7 +76,7 @@
 .qa-field input:focus-visible,
 .qa-field select:focus-visible,
 .qa-check input:focus-visible {
-  outline: 2px solid var(--gold);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -90,13 +90,6 @@
   cursor: pointer;
 }
 
-.qa-check input {
-  flex: none;
-  width: 20px;
-  height: 20px;
-  accent-color: var(--gold);
-}
-
 .qa-count {
   grid-column: 1 / -1;
   min-height: 1.5em;
@@ -108,12 +101,12 @@
 .qa-clear {
   grid-column: 1 / -1;
   justify-self: start;
-  min-height: 44px;
+  min-height: var(--hit);
   margin-top: -8px;
   padding: 0 4px;
   border: 0;
   background: none;
-  color: var(--gold);
+  color: var(--accent);
   font: inherit;
   font-size: var(--fs-small);
   cursor: pointer;
@@ -161,7 +154,7 @@
   padding: 0 20px;
   border: 1px solid var(--line);
   border-radius: 9px;
-  background: rgba(13, 21, 29, 0.8);
+  background: rgba(9, 17, 31, 0.8);
   color: var(--ink);
   font: inherit;
   font-size: var(--fs-body-sm);
@@ -170,13 +163,13 @@
 }
 
 .qa-cards button:hover {
-  border-color: rgba(214, 189, 145, 0.55);
+  border-color: rgba(63, 214, 139, 0.55);
 }
 
 .qa-cards .qa-cards__flip {
   min-width: 148px;
-  border-color: rgba(214, 189, 145, 0.45);
-  background: var(--gold-soft);
+  border-color: rgba(63, 214, 139, 0.45);
+  background: var(--accent-soft);
 }
 
 .qa-cards__position {
@@ -196,7 +189,7 @@
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 4px 12px 12px 4px;
-  background: linear-gradient(160deg, rgba(23, 35, 48, 0.9), rgba(15, 24, 32, 0.7));
+  background: linear-gradient(160deg, rgba(17, 29, 51, 0.9), rgba(10, 19, 34, 0.7));
 }
 
 .qa-card::before {
@@ -204,12 +197,12 @@
   inset: 0 auto 0 0;
   width: 12px;
   content: "";
-  background: linear-gradient(180deg, rgba(214, 189, 145, 0.85), rgba(214, 189, 145, 0.35));
+  background: linear-gradient(180deg, rgba(63, 214, 139, 0.85), rgba(63, 214, 139, 0.35));
 }
 
 .qa-card__tag {
   margin: 0;
-  color: var(--gold);
+  color: var(--accent);
   font: 500 12px/1.4 var(--mono);
   letter-spacing: 0.12em;
   text-transform: uppercase;

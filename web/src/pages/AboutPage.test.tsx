@@ -1,3 +1,4 @@
+import { BRAND } from "@/brand/brand";
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { SKILLS, SUMMARY } from "@/content/hiring";
@@ -40,10 +41,10 @@ describe("AboutPage", () => {
     ]);
   });
 
-  it("names who runs the lab without inventing a biography, and goes on to the resume", () => {
+  it("names who runs the lab without inventing a biography, and goes on to the environment", () => {
     render(<AboutPage />);
 
-    expect(screen.getByText(/Built and operated by the GitHub user iam-sebastien\./)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Read the resume/ })).toHaveAttribute("href", "/resume");
+    expect(screen.getByText(new RegExp(`${BRAND.authorLine}\\.`))).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Explore the environment/ })).toHaveAttribute("href", "/environment");
   });
 });

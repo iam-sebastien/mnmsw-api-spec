@@ -1,9 +1,4 @@
 /* The one-line notice under the header in a saved copy (components/SnapshotNotice.tsx). Quiet: it informs, it does not alarm. */
 /* A solid base under the faint gold tint: some pages run a picture up behind this strip, and muted text on a picture does not read. */
-.snapshot-notice { border-bottom: 1px solid var(--line); background: linear-gradient(rgba(214, 189, 145, 0.06), rgba(214, 189, 145, 0.06)), var(--bg); }
-.snapshot-notice p { margin: 0 auto; padding-block: 10px; color: var(--muted); font-size: var(--fs-meta); line-height: 1.45; text-wrap: balance; }
-
-/* Explore environment lays its header over a full-bleed picture (styles/solis.css), so the page has no flow above the picture
-   for a note. The note sits just under that header instead, on a dark bar that keeps it readable over the artwork. */
-.site-frame[data-page="/environment"] { position: relative; }
-.site-frame[data-page="/environment"] .snapshot-notice { position: absolute; z-index: 5; inset: 81px 0 auto 0; border-bottom: 0; background: rgba(15, 24, 32, 0.72); }
+.snapshot-notice { border-bottom: 1px solid var(--line); background: linear-gradient(rgba(63, 214, 139, 0.06), rgba(63, 214, 139, 0.06)), var(--bg); }
+.snapshot-notice p { margin: 0 auto; padding-block: 12px; color: var(--muted); font-size: var(--fs-meta); line-height: 1.45; text-wrap: balance; }

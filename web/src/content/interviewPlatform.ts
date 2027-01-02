@@ -1,8 +1,7 @@
-import { ADMISSION_LAYERS, ADMISSION_LIMITS, ADMISSION_PATH, ADMISSION_REQUESTS, ADMISSION_SOURCES } from "./admission";
-import { DRILL_FACTS, DRILL_PATH } from "./drill";
+import { ADMISSION_LAYERS, ADMISSION_LIMITS, ADMISSION_REQUESTS, ADMISSION_SOURCES } from "./admission";
 import { need, slug, type Question, type TopicId } from "./interviewKit";
 import { PLATFORM_PAGES, type ContentSection, type PlatformPage } from "./platform";
-import { RUN_PATH, RUN_SOURCES, RUN_STEPS } from "./run";
+import { RUN_SOURCES, RUN_STEPS } from "./run";
 
 /**
  * The questions about the four platform pages (Kubernetes, CI/CD & GitOps, DevSecOps, Observability), and the ones the
@@ -57,9 +56,7 @@ function runStep(id: string) {
 }
 
 function overviewQuestion(path: PlatformPage["path"], question: string): Question {
-  const page = platformPageAt(path);
-  // The page's heading is a sentence; as the text of a link it loses its full stop.
-  return { id: `${PAGE_TOPIC[path]}-overview`, topic: PAGE_TOPIC[path], question, answer: overview(path), sources: [], follow: { label: page.title.replace(/\.$/, ""), href: path } };
+  return { id: `${PAGE_TOPIC[path]}-overview`, topic: PAGE_TOPIC[path], question, answer: overview(path), sources: [] };
 }
 
 const ADMISSION_QUESTIONS: Record<string, string> = {
@@ -69,8 +66,6 @@ const ADMISSION_QUESTIONS: Record<string, string> = {
   "public-latest": "What happens to nginx:latest pulled from Docker Hub?",
 };
 
-const ADMISSION_FOLLOW = { label: "Four requests, and the cluster's answers", href: ADMISSION_PATH };
-
 export const PLATFORM_QUESTIONS: Question[] = [
   overviewQuestion("/kubernetes", "What is the cluster made of?"),
   fromSection("/kubernetes", "Bootstrap once, then GitOps", "How is the cluster built, and how does it stay in step with Git?"),
@@ -78,14 +73,6 @@ export const PLATFORM_QUESTIONS: Question[] = [
   fromSection("/kubernetes", "A private certificate authority", "Where do the cluster's certificates come from?"),
   fromSection("/kubernetes", "Block, object and database storage", "What storage does the cluster offer?"),
   fromSection("/kubernetes", "Backups, with their limit written down", "How is the cluster backed up, and what does that not protect against?"),
-  {
-    id: "kubernetes-restore-drill",
-    topic: "kubernetes",
-    question: "Has a backup ever been restored?",
-    answer: [`${DRILL_FACTS.map((fact) => `${fact.label}: ${fact.value}`).join(". ")}.`],
-    sources: section("/kubernetes", "Backups, with their limit written down").evidence,
-    follow: { label: "Back up, restore beside it, compare", href: DRILL_PATH },
-  },
   fromSection("/kubernetes", "Identity and secrets", "How do people sign in, and where do secrets live?"),
   fromSection("/kubernetes", "Service mesh", "Is there a service mesh?"),
 
@@ -101,7 +88,6 @@ export const PLATFORM_QUESTIONS: Question[] = [
     question: "How long does a change take from merge to a scanned staging?",
     answer: [runStep("scan").outcome],
     sources: RUN_SOURCES,
-    follow: { label: "Follow one real run, from merge to staging", href: RUN_PATH },
   },
   {
     id: "ci-cd-refused-rollout",
@@ -109,7 +95,6 @@ export const PLATFORM_QUESTIONS: Question[] = [
     question: "Has the cluster ever refused one of its own rollouts?",
     answer: [runStep("refused").outcome, runStep("fix").outcome],
     sources: RUN_SOURCES,
-    follow: { label: "The refused merge, in the run", href: `${RUN_PATH}#refused` },
   },
 
   overviewQuestion("/devsecops", "Which tools handle signing, SBOMs and admission?"),
@@ -124,7 +109,6 @@ export const PLATFORM_QUESTIONS: Question[] = [
     question: need(ADMISSION_QUESTIONS[request.id], `question for the admission request "${request.id}"`),
     answer: [`${request.verdict}. ${request.why}`],
     sources: request.evidence,
-    follow: ADMISSION_FOLLOW,
   })),
   {
     id: "devsecops-admission-layers",
@@ -134,7 +118,6 @@ export const PLATFORM_QUESTIONS: Question[] = [
     // Four of the seven rows run in Kyverno, and the page says what happens to them when it is down.
     limit: need(ADMISSION_LIMITS.find((limit) => limit.title === "Kyverno fails open"), "admission limit 'Kyverno fails open'").body,
     sources: ADMISSION_SOURCES,
-    follow: { label: "The checks, layer by layer", href: `${ADMISSION_PATH}#layers` },
   },
   {
     id: "devsecops-admission-limits",
@@ -142,7 +125,6 @@ export const PLATFORM_QUESTIONS: Question[] = [
     question: "What does admission control not cover?",
     answer: ADMISSION_LIMITS.map((limit) => `${limit.title}. ${limit.body}`),
     sources: ADMISSION_SOURCES,
-    follow: ADMISSION_FOLLOW,
   },
   fromSection("/devsecops", "Dynamic scanning in staging", "Is the running application tested, not only its code?"),
   fromSection("/devsecops", "This site's own runtime", "How is this site's own container locked down?"),

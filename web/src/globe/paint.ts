@@ -6,7 +6,7 @@ import { TILT, crossings, graticule, turn, type LineKind } from "./globeMath";
   stroked in a handful of depth bands, not one stroke each, so a frame is a few draw calls and not two thousand.
 */
 
-const GOLD = "214, 189, 145";
+const GOLD = "63, 214, 139"; // the site's accent (styles.css --accent), as the wires and the pins
 const FAR = "150, 175, 230";
 const FRONT_BANDS = 5;
 const FAR_ALPHA = 0.1;

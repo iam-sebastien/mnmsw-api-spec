@@ -1,0 +1,97 @@
+/* Books (/books): PDFs as books on the interview catalog's shelves (study-catalog.css), and the visitor's notes on one more.
+   A note's cover is a button, so it is stripped of a button's own look; the rest is the catalog's. The 12px floor of the type scale holds. */
+
+/* A little bigger than the interview catalog's covers: a kind of file, a page count and a long title have to fit on one. */
+.bk .cat-book {
+  width: 158px;
+  height: 206px;
+}
+
+/* A title of more than 48 characters, such as "100 DevOps Engineer Interview Questions and Answers", would run five lines into the foot. */
+.bk .cat-book-title.bk-title--long { font-size: 12px; line-height: 1.3; }
+.bk .cat-book-title {
+  font-size: 14px;
+}
+
+.bk-book {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+}
+
+/* What sort of file the book is, in the shelf's tone. */
+.bk-badge {
+  display: inline-flex;
+  margin-top: 2px;
+  padding: 4px 7px;
+  border: 1px solid color-mix(in srgb, var(--tone) 60%, transparent);
+  border-radius: 4px;
+  color: var(--tone);
+  font: 700 12px/1 var(--cat-mono);
+  letter-spacing: 0.06em;
+}
+
+.bk-new .cat-cover {
+  border-style: dashed;
+}
+
+/* Under the plank, where the interview catalog has its "Browse questions" link. */
+.bk-under {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--label);
+  margin-top: var(--plank);
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--cat-muted);
+  font: 500 12px/1 var(--cat-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bk-status {
+  min-height: 1.4em;
+  margin: 0;
+  color: var(--cat-muted);
+  font: 500 13px/1.4 var(--cat-mono);
+}
+
+.bk-more {
+  margin: 0;
+  font: 500 13px/1.4 var(--cat-mono);
+}
+
+.bk-more a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--hit);
+  color: var(--cat-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.bk-more a:hover {
+  color: var(--cat-accent);
+}
+
+.nb-back {
+  margin: 0 0 12px;
+  font-size: var(--fs-small);
+}
+
+.nb-back a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--hit);
+  min-width: var(--hit);
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.nb-back a:hover {
+  color: var(--ink);
+}

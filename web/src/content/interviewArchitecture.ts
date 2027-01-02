@@ -3,12 +3,10 @@ import { CLUSTER_NOTE, CLUSTER_ROLES, ROLE_ROWS, ROLE_RULE, STACK_SOURCES, STACK
 import { need, type Question } from "./interviewKit";
 
 /**
- * The questions about /architecture: one for each part on the map (its one sentence, the limit the map states for it, the
+ * The questions about the cluster map (architecture.ts): one for each part on it (its one sentence, the limit the map states for it, the
  * files behind it and the page that shows it working), one for each of the four paths drawn across it, and three about who
  * can do what, what the nodes are for and what the public repositories leave out. Same rule as interviewKit.ts.
  */
-const MAP = { label: "The architecture map", href: "/architecture" };
-
 /** The only new words: one question for each part on the map, by its id. A part without one fails the build. */
 const NODE_QUESTIONS: Record<string, string> = {
   "app-repo": "What lives in the application repository?",
@@ -59,7 +57,7 @@ function nodeQuestion(node: ArchNode): Question {
     answer: [`${node.label}: ${node.what}`],
     ...(node.scope ? { limit: node.scope } : {}),
     sources: node.evidence,
-    follow: node.follow ?? MAP,
+    ...(node.follow ? { follow: node.follow } : {}),
   };
 }
 
@@ -79,7 +77,6 @@ function flowQuestions(): Question[] {
         .join("; ") + ".",
     ],
     sources: [],
-    follow: MAP,
   }));
 }
 
@@ -92,7 +89,6 @@ export const ARCHITECTURE_QUESTIONS: Question[] = [
     question: "What do the control planes and the workers do?",
     answer: [...CLUSTER_ROLES.map((role) => `${role.title}: ${role.count}. ${role.line}`), CLUSTER_NOTE],
     sources: STACK_SOURCES.filter((source) => source.label === "Bootstrap with kubeadm"),
-    follow: MAP,
   },
   {
     id: "architecture-access-roles",
@@ -100,7 +96,6 @@ export const ARCHITECTURE_QUESTIONS: Question[] = [
     question: "Who can do what in the cluster?",
     answer: [ROLE_RULE, ...ROLE_ROWS.map((row) => `${row.group}: ${row.role}. Where: ${row.where}.`)],
     sources: STACK_SOURCES.filter((source) => source.label === "docs/rbac.md"),
-    follow: MAP,
   },
   {
     id: "architecture-undocumented",
@@ -108,6 +103,5 @@ export const ARCHITECTURE_QUESTIONS: Question[] = [
     question: "What is not in the public repositories?",
     answer: [STACK_UNDOCUMENTED],
     sources: [],
-    follow: MAP,
   },
 ];

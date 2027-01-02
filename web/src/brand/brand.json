@@ -1,0 +1,25 @@
+{
+  "name": "bashdojo",
+  "slug": "bashdojo",
+  "accentFrom": 4,
+  "tagline": "A homelab run like production",
+  "description": "A platform engineer's homelab, run like production: Kubernetes on Proxmox, GitOps delivery and observability, each a click from its source.",
+  "owner": "Sebastien Atemnkeng",
+  "repo": "https://github.com/iam-sebastien/mnmsw-api-spec",
+  "mark": "assets/bashdojo-mark-mono.svg",
+  "favicon": "assets/favicon.svg",
+  "formerNames": [
+    "Platform Engineering Lab",
+    "Platform Lab"
+  ],
+  "namedIn": [
+    "README.md",
+    "Dockerfile",
+    "openapi.yaml",
+    "app/main.py",
+    "app/dashboard_api.py",
+    "PRODUCT.md",
+    "DESIGN.md",
+    ".impeccable/design.json"
+  ]
+}

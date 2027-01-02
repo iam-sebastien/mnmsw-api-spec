@@ -14,7 +14,7 @@ RUN npm run lint \
 FROM docker.io/library/python:3.15-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d
 
 LABEL org.opencontainers.image.source="https://github.com/iam-sebastien/mnmsw-api-spec" \
-      org.opencontainers.image.description="Platform Engineering Lab public portfolio and private read-only operations API"
+      org.opencontainers.image.description="bashdojo public portfolio and private read-only operations API"
 
 ARG APP_RELEASE_VERSION
 RUN test -n "$APP_RELEASE_VERSION"

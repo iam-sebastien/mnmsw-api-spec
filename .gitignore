@@ -12,3 +12,6 @@ app/static/ui/
 web/dist-snapshot/
 /reviewer-portal-preview.mock.html
 /.taste-skill/
+# The books' files (PDFs and cheatsheet pictures) are other authors' work: kept on the owner's machine, never committed. They are meant
+# for a private library on the server, not for this public repository or the image.
+app/static/assets/book-*

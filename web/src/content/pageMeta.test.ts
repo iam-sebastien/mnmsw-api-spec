@@ -1,20 +1,31 @@
-import { describe, expect, it } from "vitest";
+import brand from "@/brand/brand.json";
+import { fillBrand } from "@/brand/brandHtml";
+import { pageTitle } from "@/brand/brand";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import indexHtml from "../../index.html?raw";
-import { ADMISSION_PATH } from "./admission";
-import { DRILL_PATH } from "./drill";
 import { INTERVIEW_PATH } from "./interview";
-import { INVENTORY_PATH } from "./inventory";
-import { HOME_META, pageMeta } from "./pageMeta";
-import { PLATFORM_PAGES } from "./platform";
-import { RUN_PATH } from "./run";
+import { BOOKS_PATH } from "./books";
+import { SKILLS_PATH } from "./skills";
+import { NOTEBOOK_PATH } from "./notebook";
+import { HOME_META, NOT_FOUND_META, pageMeta } from "./pageMeta";
+import { ROUTE_ALIASES, resolveRoute } from "./routeAliases";
+import { routeTitles, servedRoutes } from "./routeMeta";
 import { WALKTHROUGH_PATH } from "./walkthrough";
+import { BOOK_SHELVES, bookReadPath } from "./bookshelf";
+import { BOOKS, bookPath, bookReaderPath } from "@/study/books";
+import { PROGRESS_PATH, STUDY_PATH } from "@/study/routes";
 
-/** Every address the app renders a page for, after aliases are resolved (App.tsx). */
+/** Every address the app renders a page for, after aliases are resolved (App.tsx). "/walkthrough" is not one until it has screenshots. */
 const ROUTES = [
-  "/", "/architecture", "/live", "/about", "/resume", "/environment", "/dashboard",
-  RUN_PATH, ADMISSION_PATH, INVENTORY_PATH, DRILL_PATH, INTERVIEW_PATH, WALKTHROUGH_PATH,
-  ...PLATFORM_PAGES.map((page) => page.path),
+  "/", "/about", SKILLS_PATH, "/environment", "/dashboard",
+  INTERVIEW_PATH, BOOKS_PATH, NOTEBOOK_PATH,
+  STUDY_PATH, PROGRESS_PATH, ...BOOKS.map((book) => bookPath(book.slug)), ...BOOKS.map((book) => bookReaderPath(book.slug)),
+  ...BOOK_SHELVES.flatMap((shelf) => shelf.books.map((book) => bookReadPath(book.id))),
 ];
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 describe("page titles and descriptions", () => {
   it("gives every page its own title, so two tabs or two bookmarks are never alike", () => {
@@ -33,15 +44,40 @@ describe("page titles and descriptions", () => {
     }
   });
 
-  it("repeats the lede of a platform page rather than saying something of its own", () => {
-    for (const page of PLATFORM_PAGES) {
-      expect(pageMeta(page.path).description.slice(1)).toBe(page.lede.slice(1));
-      expect(pageMeta(page.path).title).toBe(`${page.navLabel} | Sebastien`);
+  it("has no page of its own for the addresses that were deleted: the tab says not found", () => {
+    for (const path of ["/live", "/kubernetes", "/ci-cd", "/devsecops", "/observability", "/search", "/kubernetes/restore-drill", "/learn/kubernetes-services", "/security", "/ci-cd/run", "/devsecops/admission", "/kubernetes/inventory", "/interview-qa", "/architecture", "/flow", "/work", "/projects", "/docs"]) {
+      expect(pageMeta(path), path).toBe(NOT_FOUND_META);
     }
   });
 
-  it("names a route that does not exist as not found", () => {
-    expect(pageMeta("/nothing-here").title).toBe("Page not found | Sebastien");
+  it("writes every inner page's title as its own name, then the site's, and the name is the one in brand.json", () => {
+    for (const path of ROUTES.filter((route) => route !== "/")) {
+      const { title } = pageMeta(path);
+      expect(title.endsWith(` · ${brand.name}`), path).toBe(true);
+      expect(title.length, path).toBeGreaterThan(` · ${brand.name}`.length);
+      expect(title, path).not.toMatch(/ \| /);
+    }
+    expect(pageMeta("/").title).toBe(`${brand.name} | ${brand.tagline}`);
+    expect(pageMeta("/nothing-here").title).toBe(`Page not found · ${brand.name}`);
+    // The exact string the owner chose, so a rename of brand.json cannot slip through unnoticed.
+    expect(pageMeta("/nothing-here").title).toBe("Page not found · bashdojo");
+    expect(pageMeta("/skills").title).toBe("Skills · bashdojo");
+    expect(pageMeta("/").title).toBe("bashdojo | A homelab run like production");
+  });
+
+  it("names every address that is not a page as not found, with the title of the page that is drawn there", () => {
+    // /walkthrough has no page until it has screenshots (content/walkthrough.ts), so App.tsx draws "not found" there and the tab says so.
+    for (const path of ["/nothing-here", "/walkthrough", "/study/not-a-book", "/study/linux/nope", "/books/not-a-book", "/learn/nothing"]) {
+      expect(pageMeta(path), path).toBe(NOT_FOUND_META);
+      expect(pageMeta(path).title, path).toBe(pageTitle("Page not found"));
+    }
+    expect(pageMeta(WALKTHROUGH_PATH).title).not.toBe(pageTitle("Inside the consoles"));
+  });
+
+  it("calls the private dashboard not found in a saved copy, where App.tsx draws not found at that address", () => {
+    expect(pageMeta("/dashboard").title).toBe(pageTitle("Operations"));
+    vi.stubEnv("MODE", "snapshot");
+    expect(pageMeta("/dashboard")).toBe(NOT_FOUND_META);
   });
 
   it("never claims what the site does not have, and never names a private address", () => {
@@ -54,10 +90,28 @@ describe("page titles and descriptions", () => {
     }
   });
 
-  it("matches the description that web/index.html serves to visitors and crawlers that never run the script", () => {
-    const description = /<meta name="description" content="([^"]*)"/.exec(indexHtml)?.[1];
-    const title = /<title>([^<]*)<\/title>/.exec(indexHtml)?.[1];
+  it("matches the title and description that web/index.html serves to visitors and crawlers that never run the script", () => {
+    const served = fillBrand(indexHtml, "/ui/");
+    const description = /<meta name="description" content="([^"]*)"/.exec(served)?.[1];
+    const title = /<title>([^<]*)<\/title>/.exec(served)?.[1];
     expect(description).toBe(HOME_META.description);
     expect(title).toBe(HOME_META.title);
+  });
+});
+
+describe("the table the server titles its pages from", () => {
+  it("has a title for every page and every older address, and for nothing else", () => {
+    expect(new Set(servedRoutes().map(resolveRoute))).toEqual(new Set(ROUTES));
+    for (const alias of Object.keys(ROUTE_ALIASES)) expect(servedRoutes(), alias).toContain(alias);
+    expect(servedRoutes()).not.toContain(WALKTHROUGH_PATH);
+    for (const [path, title] of Object.entries(routeTitles())) expect(title.trim().length, path).toBeGreaterThan(0);
+  });
+
+  it("gives an older address the title of the page that replaced it, and no two pages the same title", () => {
+    const titles = routeTitles();
+    for (const [alias, target] of Object.entries(ROUTE_ALIASES)) expect(titles[alias], alias).toBe(titles[target]);
+    const ofPages = Object.entries(titles).filter(([path]) => !(path in ROUTE_ALIASES)).map(([, title]) => title);
+    expect(new Set(ofPages).size).toBe(ofPages.length);
+    expect(titles["/"]).toBe(HOME_META.title);
   });
 });

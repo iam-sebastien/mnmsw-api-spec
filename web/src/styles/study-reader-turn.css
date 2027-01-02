@@ -1,0 +1,86 @@
+/* A page turning in the book reader (study/reader/PageTurn.tsx). The open book underneath is already on its new pages; a leaf with a
+   front and a back swings over the spine, lit darker as it turns edge-on, and casts a soft shadow on the page it lands on. The length of
+   a turn is --turn-ms, set on .rdr-turns; the reader clears the leaf a moment after it lands. Nothing here runs when the visitor chose
+   Still or the system asks for less motion: the reader then does not draw the leaf at all. */
+
+/* The leaf swings past the edge of its page, so the desk lets it show while one is turning; the window still holds it. */
+.rdr--turning .rdr-desk { overflow: visible; }
+
+.rdr-turns { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+/* Each layer has its own z-index so the pages inside one (which carry z-index: 1) stay inside it: under, then the shadow, then the leaf. */
+.rdr-under { position: absolute; top: 0; z-index: 0; }
+/* Before the cover has opened there is no left page yet: the inside of the board shows, as on the outside of the open book. */
+.rdr-board { position: absolute; inset: 0; border-radius: 12px 0 0 12px; background: linear-gradient(180deg, color-mix(in srgb, var(--rdr-accent) 26%, var(--rdr-bg)), color-mix(in srgb, var(--rdr-accent) 16%, var(--rdr-bg))); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rdr-accent) 38%, transparent); }
+
+.rdr-leaf {
+  position: absolute;
+  top: 0;
+  z-index: 2;
+  animation-duration: var(--turn-ms, 780ms);
+  animation-fill-mode: both;
+  animation-timing-function: cubic-bezier(0.5, 0.05, 0.25, 1);
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+/* Two pages, forward: the right page swings from the spine onto the left. One page, forward: it swings off to the left. */
+.rdr-leaf--next { transform-origin: 0 50%; animation-name: rdr-turn-next; }
+/* Two pages, back: the left page swings from the spine onto the right. */
+.rdr-leaf--prev { transform-origin: 100% 50%; animation-name: rdr-turn-prev; }
+/* One page, back: the new page swings in from the left. */
+.rdr-leaf--in { transform-origin: 0 50%; animation-name: rdr-turn-in; }
+@keyframes rdr-turn-next { from { transform: rotateY(0deg); } to { transform: rotateY(-180deg); } }
+@keyframes rdr-turn-prev { from { transform: rotateY(0deg); } to { transform: rotateY(180deg); } }
+@keyframes rdr-turn-in { from { transform: rotateY(-180deg); } to { transform: rotateY(0deg); } }
+
+.rdr-leaf__face { position: absolute; inset: 0; overflow: hidden; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.rdr-leaf__back { transform: rotateY(180deg); }
+
+/* Light: a face darkens towards its free edge as it turns away, and the back brightens as it comes round. */
+.rdr-leaf__shade {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  animation-duration: var(--turn-ms, 780ms);
+  animation-fill-mode: both;
+  animation-timing-function: cubic-bezier(0.5, 0.05, 0.25, 1);
+}
+.rdr-leaf__front .rdr-leaf__shade { animation-name: rdr-shade-on; }
+.rdr-leaf__back .rdr-leaf__shade { animation-name: rdr-shade-off; }
+.rdr-leaf--in .rdr-leaf__front .rdr-leaf__shade { animation-name: rdr-shade-off; }
+@keyframes rdr-shade-on { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rdr-shade-off { from { opacity: 1; } to { opacity: 0; } }
+.rdr-leaf--next .rdr-leaf__front .rdr-leaf__shade, .rdr-leaf--in .rdr-leaf__front .rdr-leaf__shade, .rdr-leaf--prev .rdr-leaf__back .rdr-leaf__shade {
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0) 30%, rgba(0, 0, 0, 0.62));
+}
+.rdr-leaf--prev .rdr-leaf__front .rdr-leaf__shade, .rdr-leaf--next .rdr-leaf__back .rdr-leaf__shade {
+  background: linear-gradient(270deg, rgba(0, 0, 0, 0) 30%, rgba(0, 0, 0, 0.62));
+}
+
+/* The shadow the leaf throws on the page it is coming down on: darkest at the spine, in and out over the turn. */
+.rdr-cast { position: absolute; top: 0; z-index: 1; opacity: 0; animation: rdr-cast var(--turn-ms, 780ms) ease-in-out both; }
+.rdr-cast--next { border-radius: 12px 0 0 12px; background: linear-gradient(90deg, rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.6)); }
+.rdr-cast--prev { border-radius: 0 12px 12px 0; background: linear-gradient(270deg, rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.6)); }
+@keyframes rdr-cast { 0% { opacity: 0; } 55% { opacity: 0.9; } 100% { opacity: 0; } }
+
+/* The front cover that opens first: the shelf's cover, on the board's green, with its ruled frame. */
+.rdr-cover {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 20px;
+  padding: 0 12% 0 14%;
+  border-radius: 0 12px 12px 0;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--rdr-accent) 30%, var(--rdr-bg)), color-mix(in srgb, var(--rdr-accent) 18%, var(--rdr-bg)));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rdr-accent) 45%, transparent), inset 22px 0 26px -18px rgba(0, 0, 0, 0.6);
+  color: var(--rdr-ink);
+}
+.rdr--one .rdr-cover { border-radius: 12px; padding: 0 14%; }
+.rdr-cover::after { position: absolute; inset: 22px 22px 22px 34px; border: 1px solid color-mix(in srgb, var(--rdr-accent) 42%, transparent); border-radius: 4px; content: ""; pointer-events: none; }
+.rdr-cover__series { color: var(--rdr-accent); font: 600 var(--fs-label)/1 var(--rdr-mono); letter-spacing: 0.18em; text-transform: uppercase; }
+.rdr-cover__icon { width: 44px; height: 44px; }
+.rdr-cover__title { font: 700 clamp(28px, 3.6vw, 48px)/1.1 var(--rdr-sans); letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.rdr-cover__rule { display: block; width: 56px; height: 2px; background: var(--rdr-accent); opacity: 0.7; }
+.rdr-cover__count { color: color-mix(in srgb, var(--rdr-ink) 70%, transparent); font: 500 var(--fs-label)/1 var(--rdr-mono); font-variant-numeric: tabular-nums; }

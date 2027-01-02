@@ -2,19 +2,15 @@ import type { Evidence } from "./platform";
 
 /**
  * What every question list of the interview page shares: the shape of a topic and of a question, and a few small helpers.
- * The lists themselves (interviewPlatform.ts, interviewArchitecture.ts, interviewRecords.ts) hold the questions; the answers
+ * The lists themselves (interviewPlatform.ts, interviewArchitecture.ts) hold the questions; the answers
  * are never written here or there, only imported from the content file of the page they come from.
  */
-export type TopicId = "kubernetes" | "ci-cd" | "devsecops" | "observability" | "architecture" | "run" | "backup" | "inventory";
+export type TopicId = "kubernetes" | "ci-cd" | "devsecops" | "observability" | "architecture";
 
 export interface Topic {
   id: TopicId;
   /** The name of the book on the shelf. */
   label: string;
-  /** The page of this site the book's answers come from. */
-  href: string;
-  /** What the link to that page says, at the foot of the book's list. */
-  page: string;
 }
 
 /** A heading on the shelf and the books under it, in the order they are shown. */

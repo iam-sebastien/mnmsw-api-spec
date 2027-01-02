@@ -23,7 +23,7 @@ describe("saved copy build: which addresses get a page", () => {
     const routes = spaRoutes(mainPy);
 
     expect(routes.length).toBeGreaterThan(15);
-    expect(routes).toEqual(expect.arrayContaining(["/architecture", "/ci-cd/run", "/kubernetes/restore-drill", "/live"]));
+    expect(routes).toEqual(expect.arrayContaining(["/skills", "/environment"]));
     expect(routes.every((route) => route.startsWith("/"))).toBe(true);
   });
 

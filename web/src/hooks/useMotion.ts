@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useMediaQuery } from "./useMediaQuery";
+import { useMotionPaused } from "./motionPreference";
 
 /** Where the site stops treating the window as a desktop: the 3D objects and the large clips both start from here. */
 export const PHONE_QUERY = "(max-width: 600px)";
@@ -26,7 +27,18 @@ export function useLiteMedia(): boolean {
   return phone || slowConnection();
 }
 
+/**
+ * Whether everything that moves by itself should stand still: the device asks for reduced motion, or the visitor paused motion on the
+ * page (hooks/motionPreference.ts). Each part that moves keeps one check, this one.
+ */
 export function useReducedMotion(): boolean {
+  const paused = useMotionPaused();
+  const asked = useDeviceReducedMotion();
+  return asked || paused;
+}
+
+/** The operating system's "reduce motion" setting alone. */
+export function useDeviceReducedMotion(): boolean {
   const [reduced, setReduced] = useState(() => {
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") return true;
     return window.matchMedia("(prefers-reduced-motion: reduce)").matches;

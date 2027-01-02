@@ -1,11 +1,12 @@
 /**
- * The machines and the network under the cluster, drawn as a stack at the top of /architecture.
+ * The machines and the network under the cluster, as six layers from the visitor's device down to the hardware. The interview
+ * questions about the nodes and the access roles read it; the page that drew it as a stack was deleted at the owner's word.
  *
  * Read on INFRA_CHECKED_ON from the running cluster (`kubectl get nodes`, the Tailscale operator's resources, the role
  * bindings) and from the tailnet (`tailscale status`), and matched to the public repositories wherever they document it.
  * The same rules as architecture.ts: no hostnames, addresses, node names, tailnet name or hardware specs. The server's model
  * is named because the owner stated it on 2026-12-22. The rows the repositories do not document are the HAProxy pair and
- * the hardware, and the page says so.
+ * the hardware, and the answer says so.
  */
 import { FOUNDATION } from "./architecture";
 import { GITOPS, GITOPS_FILE, type Evidence } from "./platform";

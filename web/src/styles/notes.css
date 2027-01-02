@@ -1,0 +1,29 @@
+/* The study library's file rows (/study): the remove button and the empty line. Rows, filters and lists use the interview page's rules
+   (interview.css, interview-views.css). */
+
+.notes-remove {
+  min-height: var(--hit);
+  margin-left: auto;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: var(--fs-small);
+  cursor: pointer;
+}
+
+.notes-remove:hover {
+  color: var(--ink);
+}
+
+.notes-remove:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.notes-empty {
+  margin: 0 0 clamp(36px, 6vh, 64px);
+  color: var(--ink);
+  font-size: var(--fs-body-sm);
+}

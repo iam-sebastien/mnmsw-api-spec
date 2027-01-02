@@ -1,5 +1,5 @@
 /**
- * Four admission requests sent to the real cluster, for /devsecops/admission. Same rules as platform.ts.
+ * Four admission requests sent to the real cluster, which the Platform Q&A answers are built from. Same rules as platform.ts.
  *
  * Recorded on 2026-12-20 between 13:38 and 13:41 UTC with `kubectl create --dry-run=server`, one request at a time:
  * the API server ran every admission check and stored nothing. The answers are quoted as the cluster gave them, with
@@ -8,12 +8,6 @@
  */
 import type { Evidence } from "./platform";
 import { RUN_DIGEST } from "./run";
-
-export const ADMISSION_PATH = "/devsecops/admission";
-export const ADMISSION_RECORDED = { date: "2026-12-20", from: "13:38", to: "13:41" };
-
-/** The page's sections, in order: each is an anchor other pages may link to. */
-export const ADMISSION_SECTIONS = ["requests", "layers", "limits"] as const;
 
 const K8S = "https://github.com/iam-sebastien/mnmsw-k8s/blob/main";
 const K8S_TREE = "https://github.com/iam-sebastien/mnmsw-k8s/tree/main";
@@ -54,7 +48,7 @@ export const ADMISSION_REQUESTS: AdmissionRequest[] = [
       `verification details: image "${IMAGE}", attestor "qa", attestation "qaPassed": failed to verify cosign signatures: no matching attestations: accepted signatures do not match threshold, Found: 0, Expected 1`,
     ],
     why: "This digest passed the ZAP scan in staging, but nobody has signed off its QA yet. Production needs that sign-off as an attestation on this exact digest, signed with the QA key, which is separate from the build key. The build signature was fine; the QA one was missing.",
-    evidence: [POLICIES, { label: "The run that built it", href: "/ci-cd/run" }],
+    evidence: [POLICIES],
   },
   {
     id: "dev-signed",
@@ -141,7 +135,7 @@ export const ADMISSION_LIMITS: AdmissionLimit[] = [
   },
   {
     title: "One recording, not monitoring",
-    body: "These answers show how the checks behaved on the recording date. They are not a live view: if a policy changes, this page has to be recorded again.",
+    body: "These answers show how the checks behaved on the recording date. They are not a live view: if a policy changes, the recording has to be made again.",
   },
 ];
 

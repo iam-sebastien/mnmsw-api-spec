@@ -3,95 +3,108 @@
  *
  * Every description repeats something the page itself says, so it makes no claim that the page does not: the four
  * platform pages reuse their own lede, and the rest are one sentence from the page's heading and sections.
- * web/index.html carries the home description for visitors and crawlers that never run the script; a test keeps the two equal.
+ * web/index.html carries the home title and description for visitors and crawlers that never run the script; both are filled from
+ * src/brand/brand.json (the Vite plugin), and a test keeps the two equal.
  */
-import { platformPage } from "./platform";
-import { RUN_PATH } from "./run";
-import { ADMISSION_PATH } from "./admission";
-import { DRILL_PATH } from "./drill";
-import { INVENTORY_PATH } from "./inventory";
-import { WALKTHROUGH_PATH } from "./walkthrough";
+import { BRAND, pageTitle } from "@/brand/brand";
+import { BOOKS, TOTALS, bookOfPath, bookPath, bookReaderPath, readerOfPath } from "@/study/books";
+import { PROGRESS_PATH, STUDY_PATH } from "@/study/routes";
+import { isSnapshot } from "@/snapshot";
+import { WALKTHROUGH_PATH, walkthroughReady } from "./walkthrough";
 import { INTERVIEW_PATH } from "./interview";
+import { BOOKS_PATH } from "./books";
+import { SKILLS_PATH } from "./skills";
+import { BOOK_SHELVES, bookOfReadPath, bookReadPath } from "./bookshelf";
+import { NOTEBOOK_PATH } from "./notebook";
 
 export interface PageMeta {
   title: string;
   description: string;
 }
 
-const SITE = "Sebastien";
+const SITE = BRAND.name;
 
 export const HOME_META: PageMeta = {
-  title: `${SITE} | Platform Engineer`,
-  description: "A platform engineer's homelab, run like production: Kubernetes on Proxmox, GitOps delivery and observability, each a click from its source.",
+  title: BRAND.homeTitle,
+  description: BRAND.description,
 };
 
 const PAGES: Record<string, PageMeta> = {
-  "/architecture": {
-    title: `Architecture | ${SITE}`,
-    description: "The whole cluster on one page: the stack it runs on, how a change travels through it, and the public file behind every box.",
-  },
-  "/live": {
-    title: `The cluster, live | ${SITE}`,
-    description: "Each application running in the cluster right now, drawn in 3D from the live status feed.",
-  },
   "/about": {
-    title: `About | ${SITE}`,
-    description: "A homelab run like production, and the skills behind it.",
+    title: pageTitle("About"),
+    description: "A homelab run like production, in thirty seconds, then each skill with the file that shows it, and a way to get in touch.",
   },
-  "/resume": {
-    title: `Resume | ${SITE}`,
-    description: "Sebastien Atemnkeng's resume: experience, the platform engineering project, technical skills and education.",
+  [SKILLS_PATH]: {
+    title: pageTitle("Skills"),
+    description: "The tools that DevOps, SRE and platform work run on, each linked to the books on this site that teach them.",
   },
   "/environment": {
-    title: `Explore environment | ${SITE}`,
+    title: pageTitle("Explore environment"),
     description: "Open the platform's real services, such as Argo CD, Jenkins and Grafana, with the temporary login recruiters are sent.",
   },
-  [RUN_PATH]: {
-    title: `One commit, merge to staging | ${SITE}`,
-    description: "A real pipeline run, step by step, from merge to a scanned staging environment. The cluster refused it once, and was right to.",
-  },
-  [ADMISSION_PATH]: {
-    title: `The cluster says no | ${SITE}`,
-    description: "Four requests sent to the real cluster and its answers as given: which it refused, which it admitted, and what decided each.",
-  },
-  [INVENTORY_PATH]: {
-    title: `Everything it runs | ${SITE}`,
-    description: "Every application Argo CD runs, as a live list of names and states.",
-  },
-  [DRILL_PATH]: {
-    title: `Restore drill | ${SITE}`,
-    description: "A Velero backup, restored beside the original and compared with it.",
-  },
   [INTERVIEW_PATH]: {
-    title: `Interview Q&A | ${SITE}`,
+    title: pageTitle("Platform Q&A"),
     description: "Questions an interviewer would ask about this platform, each answered in the words of the page that already says it.",
   },
+  [BOOKS_PATH]: {
+    title: pageTitle("Books"),
+    description: "Kubernetes notes and a course handout as PDFs, each on a shelf and credited to its author, with a shelf for your own notes.",
+  },
+  [NOTEBOOK_PATH]: {
+    title: pageTitle("Your notes"),
+    description: "Write notes with a category and tags, search them, and keep them in your own browser; nothing is sent to the server.",
+  },
+  [STUDY_PATH]: {
+    title: pageTitle("Interview Q&A"),
+    description: `Browse ${TOTALS.questions.toLocaleString("en-US")} DevOps and cloud interview questions in ${TOTALS.books} books, each with an answer, and keep your own study files beside them.`,
+  },
+  [PROGRESS_PATH]: {
+    title: pageTitle("Your progress"),
+    description: "Tick what you understand, can explain, can build and can fix on sixteen learning paths, kept in your own browser.",
+  },
   [WALKTHROUGH_PATH]: {
-    title: `Inside the consoles | ${SITE}`,
+    title: pageTitle("Inside the consoles"),
     description: "Screenshots of the Argo CD, Jenkins and Grafana consoles, taken from the running platform.",
   },
   "/dashboard": {
-    title: `Operations | ${SITE}`,
+    title: pageTitle("Operations"),
     description: "Private operations dashboard, available on the tailnet only.",
   },
 };
 
-const NOT_FOUND: PageMeta = {
-  title: `Page not found | ${SITE}`,
+/** What a tab says for an address that is not a page, including "/walkthrough" before it has screenshots and "/dashboard" in a saved copy. */
+export const NOT_FOUND_META: PageMeta = {
+  title: pageTitle("Page not found"),
   description: "This route is not part of the lab.",
 };
 
-/** A platform page's lede starts in the middle of a sentence ("kubeadm on Proxmox…"), so the description begins with a capital. */
-function capitalised(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1);
+/** A book's title cut at a word to fit the room a page title has, with an ellipsis where it was cut. */
+function fitted(text: string, room: number): string {
+  return text.length <= room ? text : `${text.slice(0, room - 1).replace(/\s+\S*$/, "")}…`;
 }
 
 /** The title and description for a route that App has already resolved (aliases applied, trailing slash removed). */
 export function pageMeta(path: string): PageMeta {
   if (path === "/") return HOME_META;
+  // The two pages App.tsx draws as "not found" while they cannot be shown give the tab the same words, not their own.
+  if (path === WALKTHROUGH_PATH && !walkthroughReady()) return NOT_FOUND_META;
+  if (path === "/dashboard" && isSnapshot()) return NOT_FOUND_META;
   const page = PAGES[path];
   if (page) return page;
-  const platform = platformPage(path);
-  if (platform) return { title: `${platform.navLabel} | ${SITE}`, description: capitalised(platform.lede) };
-  return NOT_FOUND;
+  const book = bookOfPath(path);
+  if (book) return { title: pageTitle(`${book.title} questions`), description: `${book.title} interview questions, ${book.count} in all, each with an answer, the companies they were asked at and a filter by level.` };
+  const reader = readerOfPath(path);
+  if (reader) return { title: pageTitle(`Read ${reader.title} questions`), description: `Read ${reader.title} interview questions as a book: ${reader.count} questions, each with an answer, turned one page at a time.` };
+  const shelved = bookOfReadPath(path);
+  if (shelved) return { title: pageTitle(fitted(shelved.book.title, 60 - SITE.length - 3)), description: `Read ${shelved.book.title}${shelved.book.author ? `, by ${shelved.book.author}` : ""}, page by page, in the same book reader as the interview questions.` };
+  return NOT_FOUND_META;
+}
+
+/** Every address this file gives a page of its own, before older addresses are resolved: the list the server's page shell is titled from. */
+export function pageMetaPaths(): string[] {
+  return [
+    "/", ...Object.keys(PAGES),
+    ...BOOKS.map((book) => bookPath(book.slug)), ...BOOKS.map((book) => bookReaderPath(book.slug)),
+    ...BOOK_SHELVES.flatMap((shelf) => shelf.books.map((book) => bookReadPath(book.id))),
+  ];
 }
