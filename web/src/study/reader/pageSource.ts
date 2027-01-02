@@ -59,23 +59,37 @@ export function cachedRenders(draw: (number: number, width: number, height: numb
 }
 
 /** A picture as a one-page book. */
-export function openImage(url: string): Promise<PageSource> {
+export function openImage(url: string, headers?: Record<string, string>): Promise<PageSource> {
+  if (headers) return openImageWith(url, headers);
   return new Promise((resolve, reject) => {
     const image = new Image();
-    image.onload = () => {
-      const { render, peek } = cachedRenders(async (_number, width, height) => {
-        const scale = deviceScale();
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.round(width * scale);
-        canvas.height = Math.round(height * scale);
-        const context = canvas.getContext("2d");
-        if (!context) throw new Error("This browser cannot draw the picture.");
-        context.drawImage(image, 0, 0, canvas.width, canvas.height);
-        return canvas;
-      });
-      resolve({ pages: 1, ratio: image.naturalWidth / image.naturalHeight, render, peek, destroy: () => undefined });
-    };
+    image.onload = () => resolve(pictureSource(image, image.naturalWidth, image.naturalHeight, () => undefined));
     image.onerror = () => reject(new Error("The picture could not be loaded."));
     image.src = url;
   });
+}
+
+/**
+ * A picture that needs a header to be fetched (a private one): fetched with it and drawn from memory, so the page needs no
+ * `blob:` source for images (the content security policy allows none).
+ */
+async function openImageWith(url: string, headers: Record<string, string>): Promise<PageSource> {
+  const response = await fetch(url, { headers });
+  if (!response.ok) throw new Error("The picture could not be loaded.");
+  const bitmap = await createImageBitmap(await response.blob());
+  return pictureSource(bitmap, bitmap.width, bitmap.height, () => bitmap.close());
+}
+
+function pictureSource(picture: CanvasImageSource, width: number, height: number, destroy: () => void): PageSource {
+  const { render, peek } = cachedRenders(async (_number, wide, high) => {
+    const scale = deviceScale();
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(wide * scale);
+    canvas.height = Math.round(high * scale);
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("This browser cannot draw the picture.");
+    context.drawImage(picture, 0, 0, canvas.width, canvas.height);
+    return canvas;
+  });
+  return { pages: 1, ratio: width / height, render, peek, destroy };
 }

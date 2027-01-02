@@ -370,15 +370,15 @@ class AppTest(unittest.TestCase):
             self.assertFalse(main._accepts_gzip(header), header)
         self.assertFalse(main._accepts_gzip(None))
 
-    def test_public_frontend_bundle_names_only_the_reviewer_services_and_the_sign_in_host(self):
-        # The Explore environment page opens the four reviewer services directly (content/architecture.ts, SERVICE_CARDS),
-        # so those four addresses are in the public bundle on purpose; the public repositories document them already.
-        # Nothing else private may be: no other lab host, no tailnet name, no numeric address.
+    def test_public_frontend_bundle_names_only_the_sign_in_host_and_none_of_the_services(self):
+        # The Explore environment page links the four reviewer services, but their addresses are not in the bundle: the server sends
+        # them to a signed-in visitor (app/environment_data, /api/environment/services in the library service).
+        # The one private host the bundle may name is the sign-in issuer its own sign-in code accepts; no other lab host,
+        # no tailnet name, no numeric address.
         scripts = list(Path(main._UI_DIR).rglob("*.js"))
         self.assertTrue(scripts, "build the React bundle before running the Python suite")
         bundle = "\n".join(script.read_text(encoding="utf-8") for script in scripts)
         allowed = {
-            "homepage.lab.internal", "argocd.lab.internal", "jenkins.lab.internal", "grafana.lab.internal",
             "keycloak.lab.internal",  # the one issuer the sign-in code accepts (web/src/auth/config.ts)
         }
         found = set(re.findall(r"[a-z0-9-]+(?:\.[a-z0-9-]+)*\.lab\.internal", bundle))
@@ -387,7 +387,7 @@ class AppTest(unittest.TestCase):
         self.assertIsNone(re.search(r"[a-z0-9-]+\.[a-z0-9-]+\.ts\.net", bundle))
         self.assertIsNone(re.search(r"\b10\.10\.\d{1,3}\.\d{1,3}\b", bundle))
         for host in ("homepage.lab.internal", "argocd.lab.internal", "jenkins.lab.internal", "grafana.lab.internal"):
-            self.assertIn(f"https://{host}/", bundle, host)
+            self.assertNotIn(host, bundle, host)
 
     def test_public_live_status_is_unavailable_without_an_integration(self):
         with mock.patch.dict(os.environ, {"DASHBOARD_API_PUBLIC_URL": ""}):
@@ -408,6 +408,7 @@ class AppTest(unittest.TestCase):
         self.assertEqual(json.loads(body), {
             "oidc_issuer": "https://keycloak.lab.internal/realms/homelab",
             "oidc_client_id": "platform-lab",
+            "accounts": False,
         })
 
     def test_version_defaults_to_dev(self):

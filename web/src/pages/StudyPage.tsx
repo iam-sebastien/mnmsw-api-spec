@@ -154,7 +154,7 @@ export function StudyPage() {
                 {fmt(TOTALS.questions)} questions in {TOTALS.books} books, each with an answer. {fmt(TOTALS.diagrams)} answers have a diagram, and {fmt(TOTALS.tagged)} name the
                 companies they were asked at, {TOTALS.companies} in all.
               </p>
-              <p className="cat-plans">Every answer and diagram is open to read, with no sign-in. Your place in a book and your own study files stay in this browser.</p>
+              <p className="cat-plans">Your place in a book and your own study files stay in this browser.</p>
               <p className="cat-by">By {BRAND.owner}</p>
             </div>
             <dl className="cat-stats">

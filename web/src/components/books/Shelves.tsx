@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import { useSyncStatus } from "@/account/runner";
 import { bookReadPath, type ShelfBook } from "@/content/bookshelf";
 import { CATEGORY_TONE, type NoteEntry } from "@/content/notebook";
 import { sizeLabel } from "@/study/files";
@@ -20,7 +21,7 @@ function Cover({ series, badge, title, foot, spine, under, children }: {
   title: string;
   foot: ReactNode;
   spine: number;
-  under: string;
+  under: ReactNode;
   children: (face: ReactNode, style: CSSProperties) => ReactNode;
 }) {
   const face = (
@@ -46,12 +47,27 @@ function Cover({ series, badge, title, foot, spine, under, children }: {
   );
 }
 
-/** A book on a shelf, drawn as the interview catalog's covers are. It is a link to the book's reader, the one the interview books open in. */
-export function BookCover({ book, shelf }: { book: ShelfBook; shelf: string }) {
+/**
+ * A book on a shelf, drawn as the interview catalog's covers are. It is a link to the book's reader, the one the interview books open in.
+ * For the editor (`onManage` given) the caption also says when a book is private and has a button that opens the book's details.
+ */
+export function BookCover({ book, shelf, onManage }: { book: ShelfBook; shelf: string; onManage?: () => void }) {
   const badge = book.kind === "pdf" ? "PDF" : "JPG";
   const by = book.author ? `, by ${book.author}` : "";
+  const hidden = book.visibility === "private";
+  const under = (
+    <>
+      <span className="bk-by">{book.author ?? "No author named"}</span>
+      {onManage ? (
+        <span className="bk-own">
+          {hidden ? <span className="bk-private">Private</span> : null}
+          <button type="button" className="bk-manage" onClick={onManage} aria-label={`Edit ${book.title}`}>Edit</button>
+        </span>
+      ) : null}
+    </>
+  );
   return (
-    <Cover series={shelf} badge={badge} title={book.title} foot={<><b>{plural(book.pages, "page")}</b> {sizeLabel(book.bytes)}</>} spine={spineOf(book.bytes)} under={book.author ?? "No author named"}>
+    <Cover series={shelf} badge={badge} title={book.title} foot={<><b>{plural(book.pages, "page")}</b> {sizeLabel(book.bytes)}</>} spine={spineOf(book.bytes)} under={under}>
       {(face, style) => (
         <a
           className="cat-book"
@@ -81,8 +97,9 @@ export function NoteCover({ note, onOpen }: { note: NoteEntry; onOpen: () => voi
 
 /** The first book on the notebook's shelf: the one that writes a new note. */
 export function NewNoteCover({ onOpen }: { onOpen: () => void }) {
+  const saved = useSyncStatus().phase === "synced";
   return (
-    <Cover series="Notebook" badge="+" title="New note" foot={<b>Write one</b>} spine={12} under="Kept in this browser">
+    <Cover series="Notebook" badge="+" title="New note" foot={<b>Write one</b>} spine={12} under={saved ? "Kept here and in your account" : "Kept in this browser"}>
       {(face, style) => (
         <button type="button" className="cat-book bk-book bk-new" style={style} aria-haspopup="dialog" aria-label="New note. Write a note" onClick={onOpen}>
           {face}
@@ -93,7 +110,8 @@ export function NewNoteCover({ onOpen }: { onOpen: () => void }) {
 }
 
 /** A shelf: its name and what is on it, and the books standing on a plank. */
-export function ShelfSection({ id, name, tone, meta, blurb, children }: { id: string; name: string; tone: Tone; meta: string; blurb?: string; children: ReactNode }) {
+/** `editing` gives each book a taller caption, for the editor's "Private" mark and Edit button. */
+export function ShelfSection({ id, name, tone, meta, blurb, editing, children }: { id: string; name: string; tone: Tone; meta: string; blurb?: string; editing?: boolean; children: ReactNode }) {
   return (
     <section className="cat-shelf" data-tone={tone} aria-labelledby={id}>
       <div className="cat-shelf-head">
@@ -101,7 +119,7 @@ export function ShelfSection({ id, name, tone, meta, blurb, children }: { id: st
         <span className="cat-shelf-meta">{meta}</span>
       </div>
       {blurb ? <p className="cat-shelf-blurb">{blurb}</p> : null}
-      <ul className="cat-books" aria-label={name}>{children}</ul>
+      <ul className={editing ? "cat-books bk-editing" : "cat-books"} aria-label={name}>{children}</ul>
     </section>
   );
 }

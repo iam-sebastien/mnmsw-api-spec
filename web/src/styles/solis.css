@@ -19,6 +19,7 @@
 
 .solis__copy { max-width: 38em; font-size: var(--fs-lede); line-height: 1.6; color: rgba(246, 239, 230, .78); }
 .solis__copy a { color: var(--champagne); text-decoration: underline; text-underline-offset: 4px; }
+.solis__note { max-width: 38em; margin-top: 16px; font-size: var(--fs-small); line-height: 1.5; color: rgba(246, 239, 230, .78); }
 .solis__options { width: 100%; max-width: 1040px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(10px, 1.4vw, 16px); margin-top: clamp(32px, 4vw, 52px); padding: 0; list-style: none; }
 .solis__options :is(a, div) {
   position: relative; display: grid; justify-items: center; gap: 4px; align-content: center; min-height: 88px; height: 100%; padding: 18px 22px; border-radius: 14px; background: rgba(246, 239, 230, .94);

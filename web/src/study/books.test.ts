@@ -1,6 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { endGatedServer, stubGatedServer } from "@/test/gatedServer";
 import { BOOKS, COMPANIES, LEVELS, SHELVES, TOTALS, bookOfPath, bookPath, bookReaderPath, filterRows, filtersOfSearch, loadAllBooks, loadBook, matchCounts, readerOfPath, searchOfFilters, spineOf, wordsOf } from "./books";
 import { PATHS, SKILLS } from "./paths";
+
+beforeEach(() => {
+  stubGatedServer();
+});
+afterEach(endGatedServer);
 
 describe("the study books", () => {
   it("are sixteen, in three groups, with unique addresses", () => {

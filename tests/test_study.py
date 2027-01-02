@@ -49,17 +49,73 @@ class StudyRoutesTests(unittest.TestCase):
             self.assertIn("text/html", headers["Content-Type"], path)
             self.assertIn('<div id="root"></div>', body, path)
 
-    def test_an_unknown_book_is_not_found_rather_than_an_empty_page(self):
-        for path in ("/study/not-a-book", "/study/not-a-book/book", "/study/not-a-book/", "/study/linux/pages", "/books/not-a-book", "/books/not-a-book/"):
+    def test_an_unknown_study_page_is_not_found_rather_than_an_empty_page(self):
+        for path in ("/study/not-a-book", "/study/not-a-book/book", "/study/not-a-book/", "/study/linux/pages"):
             self.assertEqual(call(path)[0], "404 Not Found", path)
         # A page that exists, with a slash on the end, moves to the page (tests/test_cache.py has the rest of it).
         for path in ("/study/linux/book/", "/study/", "/books/complete-notes/"):
             self.assertEqual(call(path)[0], "301 Moved Permanently", path)
 
+    def test_a_book_added_from_the_site_has_an_address_of_its_own_and_only_a_well_formed_one(self):
+        # The library service (not this one) knows which books exist; this one serves the same shell for any address the library could have made.
+        for path in ("/books/linux-handout-2", "/books/a", "/books/not-a-book", "/books/" + "a" * 64):
+            status, headers, body = call(path)
+            self.assertEqual(status, "200 OK", path)
+            self.assertIn("text/html", headers["Content-Type"], path)
+            self.assertIn('<div id="root"></div>', body, path)
+        self.assertEqual(call("/books/linux-handout-2/")[0], "301 Moved Permanently")
+        for path in ("/books/Not-A-Book", "/books/a_b", "/books/a.b", "/books/-x", "/books/a/b", "/books/" + "a" * 65, "/books/%2e%2e", "/books/a%20b"):
+            self.assertEqual(call(path)[0], "404 Not Found", path)
+
+    def test_the_metrics_count_every_added_book_under_one_label_and_not_one_each(self):
+        main.reset_counters()
+        for path in ("/books/one-made-up", "/books/another-made-up", "/books/complete-notes", "/books/Not-A-Book"):
+            call(path)
+        text = call("/metrics")[2]
+        self.assertIn('route="/books/:book"', text)
+        self.assertNotIn("one-made-up", text)
+        self.assertNotIn("Not-A-Book", text)
+        self.assertIn('route="/books/complete-notes"', text)
+
     def test_the_private_dashboard_keeps_its_address_and_the_personal_page_is_elsewhere(self):
         self.assertIn("/dashboard", main._SPA_ROUTES)
         self.assertIn("/progress", main._SPA_ROUTES)
         self.assertNotIn("/study/dashboard", main._SPA_ROUTES)
+
+
+class StudyDataTests(unittest.TestCase):
+    """The questions and answers are files the server sends to a signed-in visitor (app/study_api.py in the library service), not part of the page."""
+
+    DATA = ROOT / "app" / "study_data"
+
+    def test_the_page_carries_only_the_shelves_and_the_company_names_never_a_question_or_an_answer(self):
+        carried = sorted(path.name for path in (ROOT / "web" / "src" / "study" / "data").iterdir())
+        self.assertEqual(carried, ["companies.json", "shelves.json"])
+
+    def test_nothing_in_the_page_code_reads_the_questions_from_a_file(self):
+        for path in (ROOT / "web" / "src" / "study").glob("*.ts"):
+            if path.name.endswith(".test.ts"):
+                continue
+            text = path.read_text()
+            self.assertNotIn("import.meta.glob", text, path.name)
+            self.assertNotIn("study_data", text.replace("app/study_data", ""), path.name)
+
+    def test_every_book_on_the_shelves_has_its_rows_and_its_answers_in_the_same_number_and_nothing_else_is_there(self):
+        for kind in ("books", "answers"):
+            self.assertEqual(sorted(path.stem for path in (self.DATA / kind).glob("*.json")), sorted(SLUGS), kind)
+        counts = {book["slug"]: book["count"] for shelf in SHELVES for book in shelf["books"]}
+        for slug in SLUGS:
+            rows = json.loads((self.DATA / "books" / f"{slug}.json").read_text())
+            answers = json.loads((self.DATA / "answers" / f"{slug}.json").read_text())
+            self.assertEqual(len(rows), counts[slug], slug)
+            self.assertEqual(len(answers), len(rows), slug)
+
+    def test_the_data_folder_is_not_served_as_a_static_file(self):
+        status, _, body = call("/static/study_data/books/git.json")
+        self.assertNotEqual(status, "200 OK")
+        self.assertNotIn("git fetch", body if isinstance(body, str) else body.decode("utf-8", "replace"))
+        status, _, _ = call("/study_data/books/git.json")
+        self.assertNotEqual(status, "200 OK")
 
 
 if __name__ == "__main__":

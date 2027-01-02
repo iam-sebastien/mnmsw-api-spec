@@ -37,11 +37,6 @@ export const ChevronIcon = ({ dir }: { dir: "left" | "right" }) => (
   <svg {...base}><path d={dir === "left" ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"} /></svg>
 );
 
-/** A sheet with a turned corner: the file itself, opened in the browser's own viewer. */
-export const FileIcon = () => (
-  <svg {...base}><path d="M6 3h8l4 4v14H6zM14 3v4h4" /></svg>
-);
-
 /** A page curling over: the settings for how pages turn. */
 export const TurnIcon = () => (
   <svg {...base}><path d="M5 4h10a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4zM15 4v5h4" /></svg>

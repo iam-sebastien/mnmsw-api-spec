@@ -1,6 +1,5 @@
-/* The primary navigation: four links, the current one marked by more than colour. */
-/* The current page is marked by more than colour (WCAG 1.4.1). */
-.site-header .nav-links > a[aria-current] { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 6px; }
+/* The primary navigation: plain text links. The current page is the brighter one, with the soft fill behind it that the pointer also carries from link to link
+   (components/ui/animated-background.tsx); no link is underlined and none is a solid button. */
 .site-header :is(a, summary):focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 
 /* The foot of every page: who this is, then the pages and the ways to get in touch, in two columns (components/SiteFooter.tsx).

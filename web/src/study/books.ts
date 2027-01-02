@@ -1,8 +1,8 @@
 /**
- * The study questions: sixteen books of interview questions in three groups, kept as plain data (data/shelves.json for the
- * groups and counts, data/books/<slug>.json for each book's rows). A page that needs only the groups imports this file; the
- * rows are separate files that are fetched when a book is opened or searched, so the home page and the rest of the site do not
- * carry them.
+ * The study questions: sixteen books of interview questions in three groups. The groups and counts are plain data of the page
+ * (data/shelves.json, data/companies.json); the rows of each book are not: they are files on the server (app/study_data/books/<slug>.json)
+ * that it sends to a signed-in visitor when a book is opened or searched (remote.ts), so neither the home page nor the rest of the site
+ * carries them, and nobody who has not signed in can read them.
  *
  * Each row is [question, level, companies, more]: the companies the question was reported at, by name, and how many more
  * there were. The answers are separate files, one entry per row in the same order (answers.ts), fetched only when an answer is
@@ -10,6 +10,7 @@
  */
 import companies from "./data/companies.json";
 import shelves from "./data/shelves.json";
+import { fetchGated, keepUnlessKept, remember } from "@/account/gated";
 import { PROGRESS_PATH, STUDY_PATH } from "./routes";
 
 export { STUDY_PATH };
@@ -79,23 +80,27 @@ export function isStudyRoute(path: string): boolean {
   return path === STUDY_PATH || path === PROGRESS_PATH || bookOfPath(path) !== undefined;
 }
 
-const loaders = import.meta.glob<RawRow[]>("./data/books/*.json", { import: "default" });
-
-function toRows(raw: RawRow[]): Row[] {
+export function toRows(raw: RawRow[]): Row[] {
   return raw.map(([title, level, companies, more], index) => ({ n: index + 1, title, level: level || null, companies, more }));
 }
 
-/** The rows of one book, fetched when asked for. */
-export async function loadBook(slug: string): Promise<Row[]> {
-  const load = loaders[`./data/books/${slug}.json`];
-  if (!load) throw new Error(`There is no book called ${slug}.`);
-  return toRows(await load());
+/** The rows of one book, fetched when asked for and once however many pages ask. */
+export function loadBook(slug: string): Promise<Row[]> {
+  if (!bookBySlug(slug)) return Promise.reject(new Error(`There is no book called ${slug}.`));
+  return remember(`books:${slug}`, async () => toRows(await fetchGated<RawRow[]>(`/api/study/books/${encodeURIComponent(slug)}`)));
 }
 
-/** Every book's rows, for the search. */
+/** Every book's rows, for the search: one request for all of them, which also answers the books asked for one at a time afterwards. */
 export async function loadAllBooks(): Promise<Record<string, Row[]>> {
-  const entries = await Promise.all(BOOKS.map(async (book) => [book.slug, await loadBook(book.slug)] as const));
-  return Object.fromEntries(entries);
+  const raw = await fetchGated<Record<string, RawRow[]>>("/api/study/books");
+  const all: Record<string, Row[]> = {};
+  for (const book of BOOKS) {
+    const rows = raw[book.slug];
+    if (!Array.isArray(rows)) throw new Error(`The rows of ${book.slug} were not sent.`);
+    all[book.slug] = toRows(rows);
+    keepUnlessKept(`books:${book.slug}`, all[book.slug]);
+  }
+  return all;
 }
 
 /** The rows of one level, one company by its exact name, and with all of the words in the question or in a company's name; each filter is off when empty. */

@@ -1,7 +1,6 @@
 import { Fragment, type CSSProperties } from "react";
 import { BrandMark, Wordmark } from "@/brand/BrandLogo";
 import { FooterGlobe } from "@/globe/FooterGlobe";
-import { SoundSwitch } from "./SoundSwitch";
 import { useReducedMotion } from "@/hooks/useMotion";
 import { CLOSING, EXPLORE, HERO_LINES, HERO_SUMMARY, HERO_WORDS, TAGLINE, WINDOW_TITLE, topics } from "./content";
 import { RunReel } from "./RunReel";
@@ -71,7 +70,6 @@ export function NightHome() {
         <FooterGlobe />
       </section>
 
-      <SoundSwitch />
     </main>
   );
 }

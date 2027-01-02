@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatedBackground } from "./ui/animated-background";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { NAVIGATION } from "@/content/navigation";
+import { AccountControls } from "./account/AccountControls";
 
 export { NAVIGATION };
 
@@ -24,11 +25,9 @@ export function SiteHeader({ activePath, reducedMotion, privateView = false, too
   const toggle = useRef<HTMLButtonElement>(null);
   const header = useRef<HTMLElement>(null);
   const selected = NAVIGATION.find(([href]) => navCurrent(activePath, href))?.[0];
-  // The last way in, Explore environment, is the one thing to do from any page, so it is the solid button at the end of the bar.
-  const cta = NAVIGATION[NAVIGATION.length - 1]!;
-  const middle = NAVIGATION.slice(0, -1);
-  const link = ([href, label]: (typeof NAVIGATION)[number], className?: string) => (
-    <a key={href} data-id={href} href={href} className={className} onClick={compact ? () => setOpen(false) : undefined}
+  // Every way in is the same kind of link: text, brighter on the current page and under the pointer, with nothing solid or underlined.
+  const link = ([href, label]: (typeof NAVIGATION)[number]) => (
+    <a key={href} data-id={href} href={href} onClick={compact ? () => setOpen(false) : undefined}
       aria-current={navCurrent(activePath, href)}>{label}</a>
   );
   const highlight = { enableHover: !compact, reducedMotion: compact || reducedMotion, value: selected };
@@ -80,8 +79,8 @@ export function SiteHeader({ activePath, reducedMotion, privateView = false, too
           hidden={compact && !privateView && !open}>
           {privateView ? <a href="/">Public portfolio</a> : (
             <>
-              <AnimatedBackground {...highlight}>{middle.map((entry) => link(entry))}</AnimatedBackground>
-              {link(cta, "nav-cta")}
+              <AnimatedBackground {...highlight}>{NAVIGATION.map((entry) => link(entry))}</AnimatedBackground>
+              <AccountControls />
             </>
           )}
         </div>

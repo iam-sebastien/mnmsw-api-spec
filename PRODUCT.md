@@ -32,7 +32,7 @@ The cluster is real and running, not a diagram or a demo. Public proof comes fir
 
 ## Capabilities and Constraints
 
-- The public bundle may name exactly four service hosts (argocd, jenkins, grafana and homepage on `.lab.internal`), only as the Explore environment links, plus the `keycloak.lab.internal` sign-in host. It shows no other hostname, node name, IP address, `.ts.net` hostname, `.svc` name or metrics or admin URL; a Python test enforces this.
+- The public bundle names one lab host, the `keycloak.lab.internal` sign-in host. The four service addresses (argocd, jenkins, grafana and homepage on `.lab.internal`) are not in it: the server sends them to a signed-in visitor, for the Explore environment links. It shows no other hostname, node name, IP address, `.ts.net` hostname, `.svc` name or metrics or admin URL; a Python test enforces this.
 - Only facts the site already publishes, or that were checked read-only against the cluster and repositories, may appear as claims. Unavailable data stays unavailable; samples are labelled.
 - The live status feed is shown only when the real source answers; the local stand-in used for visual checks must never be published.
 - **Contact:** the owner published an email address and a LinkedIn profile on 2026-12-21 (`content/profile.ts`); the phone number stays off the site. A booking link is not set yet. Access to the live environment is requested by email ("Ask for one" on Explore environment).

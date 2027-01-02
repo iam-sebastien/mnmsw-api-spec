@@ -263,7 +263,7 @@ class TrailingSlash(unittest.TestCase, SecurityHeadersStay):
         self.assertEqual((status, headers["Location"], body), ("301 Moved Permanently", "/about", b""))
 
     def test_nothing_else_with_a_slash_is_redirected(self):
-        for path in ("/nothing-here/", "/study/not-a-book/", "/books/not-a-book/", "/walkthrough/", "/healthz/", "/metrics/",
+        for path in ("/nothing-here/", "/study/not-a-book/", "/books/Not-A-Book/", "/walkthrough/", "/healthz/", "/metrics/",
                      "/api/greet/", "/api/version/", "/api/config/", "/ui/", "/assets/", "//", "//about/", "/about/x/",
                      "//evil.example/", "/about//evil.example"):
             status, headers, _ = request(path, accept="text/html")

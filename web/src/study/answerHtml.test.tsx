@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { render } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { endGatedServer, stubGatedServer } from "@/test/gatedServer";
 import { stageLayout } from "./reader/layout";
 import { PageSheet } from "./reader/PageSheet";
 import { AnswerBody } from "./AnswerBody";
@@ -10,8 +11,8 @@ import { ANSWER_TAGS, loadAnswers, safeAnswerHtml, splitAnswer } from "./answers
 /**
  * Where HTML goes into these pages, and what stands in front of it.
  *
- * - An answer's text (AnswerBody, and PageSheet in the reader) comes from data/answers/<book>.json, files of this repository that are
- *   bundled with the page, never from a visitor, a URL or the network. Both places take it from splitAnswer, which lets through only
+ * - An answer's text (AnswerBody, and PageSheet in the reader) comes from app/study_data/answers/<book>.json, files of this repository that
+ *   the server sends to a signed-in visitor (never anything a visitor typed or a URL they chose). Both places take it from splitAnswer, which lets through only
  *   the tags in ANSWER_TAGS (answers.ts) and turns anything else into the words of itself.
  * - A diagram's picture (MermaidDiagram) is the SVG that Mermaid draws from the diagram's text, which is also in those files, with
  *   Mermaid's own `securityLevel: "strict"` (its labels are cleaned and it lets no `click` handler or link through).
@@ -63,8 +64,13 @@ function inspect(root: HTMLElement) {
   return found;
 }
 
+beforeEach(() => {
+  stubGatedServer();
+});
+afterEach(endGatedServer);
+
 describe("an answer's HTML before it is put into the page", () => {
-  it("is left exactly as it is when it is one of the bundled answers: the lock changes nothing that is real", async () => {
+  it("is left exactly as it is when it is one of the real answers: the lock changes nothing that is real", async () => {
     let checked = 0;
     for (const book of BOOKS) {
       for (const [at, answer] of (await loadAnswers(book.slug)).entries()) {

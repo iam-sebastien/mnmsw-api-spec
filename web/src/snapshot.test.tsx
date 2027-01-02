@@ -5,6 +5,7 @@ import { App } from "@/App";
 import { SnapshotNotice } from "@/components/SnapshotNotice";
 import { usePublicStatus } from "@/hooks/usePublicStatus";
 import { EnvironmentPage } from "@/pages/EnvironmentPage";
+import { endGatedServer, stubGatedServer } from "@/test/gatedServer";
 import { isSnapshot, snapshotDate, snapshotStatusUrl } from "./snapshot";
 
 /** A saved copy of the status feed, taken days before the tests run: synthetic names, never the cluster's. */
@@ -132,15 +133,24 @@ describe("snapshot mode: what the pages say", () => {
     expect(container.textContent).not.toMatch(/invited tailnet/);
   });
 
-  it("keeps the links in the normal build", () => {
+  it("keeps the links in the normal build, from the addresses the server sends", async () => {
     vi.stubEnv("MODE", "production");
+    stubGatedServer();
     const { container } = render(<EnvironmentPage />);
 
     const options = screen.getByRole("list", { name: "Services you can open after signing in" });
-    expect(within(options).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+    expect((await within(options).findAllByRole("link")).map((link) => link.getAttribute("href"))).toEqual([
       "https://argocd.lab.internal/", "https://jenkins.lab.internal/", "https://grafana.lab.internal/", "https://homepage.lab.internal/",
     ]);
     expect(container.querySelector('a[href="/dashboard"]')).toBeNull();
+    endGatedServer();
+  });
+
+  it("asks the server for nothing on Explore environment, since it has no addresses to keep back", () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    render(<EnvironmentPage />);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
 

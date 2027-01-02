@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "@/App";
 import { pageTitle } from "@/brand/brand";
 import { EnvironmentPage } from "@/pages/EnvironmentPage";
+import { endGatedServer, stubGatedServer } from "@/test/gatedServer";
 
 /* The walkthrough with screenshots, which the repository does not have yet: two approved screens are stood in for. */
 vi.mock("@/content/walkthrough", async (importOriginal) => {
@@ -69,12 +70,14 @@ describe("the walkthrough, once it has screenshots", () => {
       .toEqual(["Argo CD", "Jenkins", "Grafana", "Homepage"]);
   });
 
-  it("leaves the normal build's cards opening the real services", () => {
+  it("leaves the normal build's cards opening the real services, from the addresses the server sends", async () => {
+    stubGatedServer();
     render(<EnvironmentPage />);
 
     const options = screen.getByRole("list", { name: "Services you can open after signing in" });
-    expect(within(options).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+    expect((await within(options).findAllByRole("link")).map((link) => link.getAttribute("href"))).toEqual([
       "https://argocd.lab.internal/", "https://jenkins.lab.internal/", "https://grafana.lab.internal/", "https://homepage.lab.internal/",
     ]);
+    endGatedServer();
   });
 });

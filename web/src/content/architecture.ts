@@ -295,15 +295,16 @@ export const FLOWS: ArchFlow[] = [
 export const FOUNDATION = { host: "One Proxmox host", controlPlanes: 3, workers: 4 };
 
 /**
- * The four services a reviewer can open once invited, as the private reviewer view lists them. The addresses are the ones the
- * public repositories already document (README, ingress manifests). They resolve only over the lab's tailnet, and each
- * service asks for its own Keycloak sign-in. No other private address belongs on a public page.
+ * The four services a reviewer can open once invited, as the private reviewer view lists them: their names and what each shows. Their
+ * addresses are not here and not in the page's script: the server sends them to a signed-in visitor (app/environment_data/services.json,
+ * /api/environment/services), and the Explore environment page links them when they arrive (pages/environment/links.ts). They resolve
+ * only over the lab's tailnet, and each service asks for its own Keycloak sign-in.
  */
 export const SERVICE_CARDS = [
-  { id: "argocd", name: "Argo CD", tag: "Applications", href: "https://argocd.lab.internal/", sees: "Every application, with its sync and health." },
-  { id: "jenkins", name: "Jenkins", tag: "Pipelines", href: "https://jenkins.lab.internal/", sees: "The jobs and pipeline builds." },
-  { id: "grafana", name: "Grafana", tag: "Dashboards", href: "https://grafana.lab.internal/", sees: "Dashboards for metrics, logs and traces." },
-  { id: "homepage", name: "Homepage", tag: "Directory", href: "https://homepage.lab.internal/", sees: "The directory of the lab's services." },
+  { id: "argocd", name: "Argo CD", tag: "Applications", sees: "Every application, with its sync and health." },
+  { id: "jenkins", name: "Jenkins", tag: "Pipelines", sees: "The jobs and pipeline builds." },
+  { id: "grafana", name: "Grafana", tag: "Dashboards", sees: "Dashboards for metrics, logs and traces." },
+  { id: "homepage", name: "Homepage", tag: "Directory", sees: "The directory of the lab's services." },
 ] as const;
 
 export const nodeById = (id: string): ArchNode => {

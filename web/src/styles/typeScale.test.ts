@@ -6,7 +6,6 @@ const SHEETS = [
   "src/styles.css",
   ...readdirSync("src/styles").filter((name) => name.endsWith(".css")).map((name) => `src/styles/${name}`),
   "src/night/home.css",
-  "src/night/sound.css",
   "src/globe/globe.css",
 ];
 

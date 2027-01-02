@@ -1,5 +1,6 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
+import { useModal } from "@/hooks/useModal";
 import { CATEGORIES, LIMITS, cleanTags, type Category, type NoteEntry } from "@/content/notebook";
 
 /** A note being written: a new one (`fresh`) or one opened from its card. */
@@ -11,8 +12,6 @@ export interface Draft {
   tags: string[];
   body: string;
 }
-
-const FOCUSABLE = 'input, select, textarea, button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])';
 
 /**
  * The note dialog. Escape, Cancel and a press on the backdrop close it without saving; Tab stays inside it; the page behind does
@@ -29,49 +28,7 @@ export function NoteEditor({ draft, onSave, onClose, onDelete }: {
   const [confirming, setConfirming] = useState(false);
   const titleRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
-  // The latest close, so the listener below is set once and never holds an old one.
-  const close = useRef(onClose);
-  useEffect(() => {
-    close.current = onClose;
-  });
-
-  useEffect(() => {
-    const opener = document.activeElement as HTMLElement | null;
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    titleRef.current?.focus();
-
-    // Escape closes without saving; Tab and Shift+Tab go round the dialog and never out to the page behind it.
-    const keys = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.stopPropagation();
-        close.current();
-        return;
-      }
-      if (event.key !== "Tab") return;
-      const items = [...(formRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])];
-      const first = items[0];
-      const last = items[items.length - 1];
-      if (!first || !last) return;
-      const at = document.activeElement;
-      if (!formRef.current?.contains(at)) {
-        event.preventDefault();
-        first.focus();
-      } else if (event.shiftKey && at === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && at === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-    document.addEventListener("keydown", keys, true);
-    return () => {
-      document.removeEventListener("keydown", keys, true);
-      document.body.style.overflow = overflow;
-      if (opener && document.contains(opener)) opener.focus();
-    };
-  }, []);
+  useModal(formRef, titleRef, onClose);
 
   const change = (name: keyof typeof fields) => (event: { target: { value: string } }) => setFields((now) => ({ ...now, [name]: event.target.value }));
 

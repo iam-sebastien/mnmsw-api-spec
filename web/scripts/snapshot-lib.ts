@@ -17,11 +17,12 @@ export function savedRoutes(mainPy: string): string[] {
   return spaRoutes(mainPy).filter((route) => !PRIVATE_ROUTES.has(route));
 }
 
-/** The only private-network names the public bundle may carry, on purpose: tests/test_app.py holds the same list. */
-export const ALLOWED_HOSTS: ReadonlySet<string> = new Set([
-  "homepage.lab.internal", "argocd.lab.internal", "jenkins.lab.internal", "grafana.lab.internal",
-  "keycloak.lab.internal",
-]);
+/**
+ * The only private-network name the public bundle may carry, on purpose: the one sign-in issuer the page's own sign-in code accepts
+ * (src/auth/config.ts). tests/test_app.py holds the same list. The addresses of the four services on Explore environment are not here:
+ * the server sends them to a signed-in visitor (app/environment_api.py).
+ */
+export const ALLOWED_HOSTS: ReadonlySet<string> = new Set(["keycloak.lab.internal"]);
 
 /** Names that must not be in a public copy: other lab hosts, tailnet hosts, node addresses, in-cluster service names. */
 export function privateNames(text: string): string[] {

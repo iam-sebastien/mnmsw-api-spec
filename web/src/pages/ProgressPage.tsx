@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
+import { AccountNote } from "@/components/account/AccountNote";
 import { PageHead } from "@/components/page/parts";
+import { useAccountsEnabled } from "@/account/enabled";
+import { requestSync, startAccountSync, SYNCED_EVENT } from "@/account/runner";
 import { getStorage } from "@/lib/storage";
 import { STUDY_PATH, bookPath } from "@/study/books";
 import { browserFileStore, type FileDetails, type FileStore } from "@/study/files";
@@ -13,12 +16,21 @@ const when = (time: number) => new Date(time).toLocaleDateString("en-GB", { day:
 /**
  * Your progress (/progress): the sixteen learning paths with four boxes each, what to look at next, and what you added. Every
  * figure is read from this browser, from what you ticked and the files in the study library;
- * a new visitor sees zeros and an empty page, and nothing is sent anywhere. The private operations dashboard is a different page (/dashboard).
+ * a new visitor sees zeros and an empty page, and nothing is sent anywhere unless they have signed in to an account (components/account). The private operations dashboard is a different page (/dashboard).
  */
 export function ProgressPage({ store: given }: { store?: FileStore | null }) {
   const [progress, setProgress] = useState(() => loadProgress(getStorage()));
   const [kept, setKept] = useState(true);
   const [files, setFiles] = useState<FileDetails[]>([]);
+  const accounts = useAccountsEnabled();
+
+  // A signed-in visitor's ticks are saved to their account too, and what another device saved arrives here.
+  useEffect(() => {
+    const reread = () => setProgress(loadProgress(getStorage()));
+    window.addEventListener(SYNCED_EVENT, reread);
+    void startAccountSync();
+    return () => window.removeEventListener(SYNCED_EVENT, reread);
+  }, []);
 
   useEffect(() => {
     let current = true;
@@ -36,6 +48,7 @@ export function ProgressPage({ store: given }: { store?: FileStore | null }) {
     const next = toggle(progress, id, key, Date.now());
     setProgress(next);
     setKept(saveProgress(getStorage(), next));
+    requestSync();
   };
 
   const stats = useMemo(() => progressStats(progress), [progress]);
@@ -50,7 +63,8 @@ export function ProgressPage({ store: given }: { store?: FileStore | null }) {
 
   return (
     <main className="pf shell">
-      <PageHead title="Your" em="progress." note="Kept in this browser, on this device. Nothing is uploaded, and clearing this site's data clears it." />
+      <PageHead title="Your" em="progress." note={accounts ? "Kept in this browser, and in your account when you are signed in. Signed out, nothing is uploaded, and clearing this site's data clears it." : "Kept in this browser, on this device. Nothing is uploaded, and clearing this site's data clears it."} />
+      <AccountNote what="progress" />
 
       <ul className="prog-stats" aria-label="Totals">
         {cards.map(([label, value]) => <li key={label}><span>{label}</span><b>{value}</b></li>)}

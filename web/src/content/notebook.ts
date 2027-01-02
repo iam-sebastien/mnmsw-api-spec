@@ -1,6 +1,6 @@
 /**
  * The notebook (/notes): notes the visitor writes themselves, with a category and tags, kept in this browser's storage and
- * nowhere else. Nothing here is sent anywhere. A note is only ever drawn as text, never as markup, and anything that comes back
+ * nowhere else unless the visitor has signed in to an account, which saves a copy there too (account/). A note is only ever drawn as text, never as markup, and anything that comes back
  * from storage or from a backup file is treated as data: each field is checked and cut to its limit before it is used.
  */
 export const NOTEBOOK_PATH = "/books/notebook";

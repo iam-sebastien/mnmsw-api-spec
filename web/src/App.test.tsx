@@ -1,9 +1,22 @@
 import { BRAND, pageTitle } from "@/brand/brand";
 import { render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { stubGatedFetch } from "./test/gatedServer";
 import { App, resolveRoute } from "./App";
 import { pageMeta } from "./content/pageMeta";
+import { book, jsonAnswer, shelfOf, viewOf } from "./library/fixtures";
 
+// The Books and the interview questions open only to someone signed in (App.wall.test.tsx goes through the real sign-in); here every visit is by one.
+const session = vi.hoisted(() => ({ resumeSession: vi.fn() }));
+vi.mock("./library/session", () => ({ resumeSession: session.resumeSession, beginSignIn: vi.fn(), endSession: vi.fn(), forgetSession: vi.fn(),
+  hasSignedInBefore: vi.fn().mockReturnValue(false),
+  accountSnapshot: vi.fn().mockReturnValue("out"),
+  subscribeAccount: vi.fn().mockReturnValue(() => undefined),
+  beginRegistration: vi.fn() }));
+
+beforeEach(() => {
+  session.resumeSession.mockResolvedValue({ token: async () => "tok", subject: "test|ada", name: "Ada" });
+});
 afterEach(() => {
   vi.unstubAllGlobals();
   window.history.replaceState({}, "", "/");
@@ -111,8 +124,7 @@ describe(`${BRAND.name} application routes`, () => {
   });
 
   it("serves a book's reader as a page of its own: no site header, footer or sky, no call for the platform's status, its own title", async () => {
-    const fetchMock = vi.fn().mockResolvedValue({ ok: false });
-    vi.stubGlobal("fetch", fetchMock);
+    const fetchMock = stubGatedFetch("tok"); // the questions and answers come from the server, for a sign-in's token
     window.history.replaceState({}, "", "/study/git/book");
     const { container, unmount } = render(<App />);
     expect(await screen.findByRole("main", { name: "Git questions, as a book" })).toBeInTheDocument();
@@ -120,16 +132,21 @@ describe(`${BRAND.name} application routes`, () => {
     expect(container.querySelector(".site-footer")).toBeNull();
     expect(container.querySelector("canvas")).toBeNull();
     expect(document.title).toBe(pageMeta("/study/git/book").title);
-    expect(fetchMock).not.toHaveBeenCalled();
+    // Only the book's own questions and answers are asked for, with the token; the platform's status is not.
+    expect(fetchMock.mock.calls.map(([address]) => String(address)).sort()).toEqual(["/api/study/answers/git", "/api/study/books/git"]);
     unmount();
     expect(resolveRoute("/study/git/book")).toBe("/study/git/book");
   });
 
   it("serves a book from the Books page in the same reader: a page of its own, with its own title and no call for the platform's status", async () => {
-    const fetchMock = vi.fn().mockResolvedValue({ ok: false });
+    // The book comes from the library (/api/library/shelf) and its file from /api/library/files, both with the sign-in's token; nothing else is asked of the server, and the platform's status is not.
+    const sheet = book("production-troubleshooting", { title: "Kubernetes Production Troubleshooting", kind: "image", pages: 1 });
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => (String(input) === "/api/library/shelf"
+      ? jsonAnswer(viewOf([shelfOf("Cheatsheets", [sheet])]))
+      : new Response(new Blob(["x"], { type: "image/png" }), { status: 200 })));
     vi.stubGlobal("fetch", fetchMock);
-    // jsdom does not load pictures: this one is 800 x 999 as soon as it is asked for.
-    vi.stubGlobal("Image", class { naturalWidth = 800; naturalHeight = 999; onload: (() => void) | null = null; set src(_: string) { queueMicrotask(() => this.onload?.()); } });
+    // jsdom does not decode pictures: this one is 800 x 999 as soon as it is asked for.
+    vi.stubGlobal("createImageBitmap", vi.fn().mockResolvedValue({ width: 800, height: 999, close: vi.fn() }));
     window.history.replaceState({}, "", "/books/production-troubleshooting");
     const { container, unmount } = render(<App />);
     expect(await screen.findByRole("main", { name: "Kubernetes Production Troubleshooting, as a book" })).toBeInTheDocument();
@@ -137,7 +154,7 @@ describe(`${BRAND.name} application routes`, () => {
     expect(container.querySelector(".site-footer")).toBeNull();
     expect(screen.getByRole("link", { name: "Exit to the Books shelves" })).toHaveAttribute("href", "/books");
     expect(document.title).toBe(pageMeta("/books/production-troubleshooting").title);
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(fetchMock.mock.calls.map(([input]) => String(input))).toEqual(["/api/library/shelf", "/api/library/files/production-troubleshooting"]);
     unmount();
     expect(resolveRoute("/books/production-troubleshooting/")).toBe("/books/production-troubleshooting");
   });

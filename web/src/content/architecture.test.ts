@@ -43,7 +43,9 @@ describe("architecture map content", () => {
     expect(SERVICE_CARDS.map((card) => card.name)).toEqual(["Argo CD", "Jenkins", "Grafana", "Homepage"]);
     for (const card of SERVICE_CARDS) {
       expect(NODES.map((node) => node.id), card.id).toContain(card.id);
-      expect(card.href, card.id).toBe(`https://${card.id}.lab.internal/`);
+      // The addresses are the server's to send (app/environment_data), not the page's.
+      expect(card, card.id).not.toHaveProperty("href");
+      expect(JSON.stringify(card), card.id).not.toMatch(/lab\.internal|https?:/);
     }
   });
 

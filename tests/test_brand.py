@@ -130,7 +130,7 @@ class PageTitleTests(unittest.TestCase):
 
     def test_an_address_that_is_not_a_page_is_a_404_and_is_not_sent_the_shell(self):
         # "/walkthrough" is not served until it has screenshots (web/src/content/walkthrough.ts); the client draws "not found" there.
-        for path in ("/walkthrough", "/nothing-here", "/study/not-a-book", "/books/not-a-book", "/nothing-here/"):
+        for path in ("/walkthrough", "/nothing-here", "/study/not-a-book", "/books/Not-A-Book", "/nothing-here/"):
             status, headers, body = call(path, accept="text/html")
             self.assertEqual(status, "404 Not Found", path)
             self.assertIn("application/json", headers["Content-Type"], path)

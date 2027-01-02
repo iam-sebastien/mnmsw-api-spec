@@ -7,6 +7,7 @@ import { INTERVIEW_PATH } from "./interview";
 import { BOOKS_PATH } from "./books";
 import { SKILLS_PATH } from "./skills";
 import { NOTEBOOK_PATH } from "./notebook";
+import { SIGN_IN_PATH, SIGN_UP_PATH } from "@/account/links";
 import { HOME_META, NOT_FOUND_META, pageMeta } from "./pageMeta";
 import { ROUTE_ALIASES, resolveRoute } from "./routeAliases";
 import { routeTitles, servedRoutes } from "./routeMeta";
@@ -18,7 +19,7 @@ import { PROGRESS_PATH, STUDY_PATH } from "@/study/routes";
 /** Every address the app renders a page for, after aliases are resolved (App.tsx). "/walkthrough" is not one until it has screenshots. */
 const ROUTES = [
   "/", "/about", SKILLS_PATH, "/environment", "/dashboard",
-  INTERVIEW_PATH, BOOKS_PATH, NOTEBOOK_PATH,
+  INTERVIEW_PATH, BOOKS_PATH, NOTEBOOK_PATH, SIGN_IN_PATH, SIGN_UP_PATH,
   STUDY_PATH, PROGRESS_PATH, ...BOOKS.map((book) => bookPath(book.slug)), ...BOOKS.map((book) => bookReaderPath(book.slug)),
   ...BOOK_SHELVES.flatMap((shelf) => shelf.books.map((book) => bookReadPath(book.id))),
 ];
@@ -67,11 +68,18 @@ describe("page titles and descriptions", () => {
 
   it("names every address that is not a page as not found, with the title of the page that is drawn there", () => {
     // /walkthrough has no page until it has screenshots (content/walkthrough.ts), so App.tsx draws "not found" there and the tab says so.
-    for (const path of ["/nothing-here", "/walkthrough", "/study/not-a-book", "/study/linux/nope", "/books/not-a-book", "/learn/nothing"]) {
+    for (const path of ["/nothing-here", "/walkthrough", "/study/not-a-book", "/study/linux/nope", "/books/Not-A-Book", "/books/a/b", "/learn/nothing"]) {
       expect(pageMeta(path), path).toBe(NOT_FOUND_META);
       expect(pageMeta(path).title, path).toBe(pageTitle("Page not found"));
     }
     expect(pageMeta(WALKTHROUGH_PATH).title).not.toBe(pageTitle("Inside the consoles"));
+  });
+
+  it("titles a book added from the site with the page it is, since only the library knows its name", () => {
+    // The reader's address is the book's id; the tab says "Book" until the reader has the book (and a private book's name is never in the page's title).
+    expect(pageMeta("/books/a-handout-added-later").title).toBe(pageTitle("Book"));
+    expect(pageMeta("/books/a-handout-added-later")).not.toBe(NOT_FOUND_META);
+    expect(pageMeta("/books/notebook").title).not.toBe(pageTitle("Book"));
   });
 
   it("calls the private dashboard not found in a saved copy, where App.tsx draws not found at that address", () => {

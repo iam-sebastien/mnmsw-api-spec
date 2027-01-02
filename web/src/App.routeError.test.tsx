@@ -1,5 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { signInForTest, signOutForTest } from "@/test/signedIn";
 import { App } from "./App";
 
 // A page that throws while it draws (mocked in place of the lazy study pages, so the test goes through the real lazy import and the real App).
@@ -10,10 +11,12 @@ vi.mock("./pages/StudyRoutes", () => ({
 }));
 
 beforeEach(() => {
+  signInForTest(); // the study pages open only to someone signed in
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false }));
   vi.spyOn(console, "error").mockImplementation(() => undefined);
 });
 afterEach(() => {
+  signOutForTest();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   window.history.replaceState({}, "", "/");
