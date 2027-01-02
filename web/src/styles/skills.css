@@ -1,0 +1,42 @@
+/* The Skills page, built like the reference's Skills page: a small title with one line under it, and the skills as cards in a grid. The site's other
+   pages open with the big display headline; this one does not, at the owner's word. Each kind of work is a section of two columns (the kind of work and
+   what it means on the left, held in view while its cards pass; the cards on the right), told apart from the next by a rule and a generous gap. */
+.sk-head h1 { margin: 0; font-size: 1.8125rem; font-weight: 700; line-height: 1.2; letter-spacing: -.01em; }
+.sk-lede { max-width: var(--measure); margin: 10px 0 0; color: var(--muted); font-size: var(--fs-body); line-height: 1.5; }
+.sk-jump { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 36px; }
+.sk-jump a { display: inline-flex; align-items: center; min-height: var(--hit); padding-inline: 16px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink); font-size: var(--fs-small); transition: border-color .2s ease, background-color .2s ease; }
+.sk-jump a:hover { border-color: rgba(63, 214, 139, .45); background: var(--accent-soft); }
+.skills-page section { scroll-margin-top: 96px; }
+.sk-section { display: grid; grid-template-columns: minmax(200px, 260px) minmax(0, 1fr); gap: 20px 56px; padding-block: 40px 44px; border-top: 1px solid var(--line); }
+.sk-side { position: sticky; top: 96px; align-self: start; }
+.sk-group { margin: 0; color: var(--ink); font-size: var(--fs-title); font-weight: 650; line-height: var(--lh-title); letter-spacing: var(--ls-title); }
+.sk-group span { margin-left: 4px; color: var(--muted); font-family: var(--mono); font-size: var(--fs-label); font-weight: 500; letter-spacing: .14em; }
+.sk-about { margin: 10px 0 0; color: var(--muted); font-size: var(--fs-meta); line-height: 1.55; }
+.sk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; align-items: start; }
+.sk-card { display: flex; flex-direction: column; min-width: 0; padding: 16px 18px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255, 255, 255, .02); }
+.sk-top { display: flex; align-items: center; gap: 10px; }
+.sk-mono { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border: 1px solid rgba(63, 214, 139, .28); border-radius: 8px; background: rgba(63, 214, 139, .1); color: var(--accent); font-size: var(--fs-body); font-weight: 700; }
+.sk-tag { color: var(--muted); font-family: var(--mono); font-size: var(--fs-label); letter-spacing: .14em; text-transform: uppercase; }
+.sk-lvl { margin-left: auto; padding: 3px 8px; border-radius: 4px; background: var(--accent-soft); color: var(--accent); font-family: var(--mono); font-size: var(--fs-label); letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; }
+.sk-lvl--none { background: rgba(255, 255, 255, .08); color: var(--muted); }
+.sk-card h3 { margin: 14px 0 0; font-family: var(--mono); font-size: var(--fs-body-sm); font-weight: 700; line-height: 1.4; }
+/* Three lines are kept for the sentence, so closed cards are as tall as each other (a card sizes itself, so opening one does not stretch its neighbours). */
+.sk-meta { min-height: 4.5em; margin: 8px 0 0; color: var(--muted); font-size: var(--fs-meta); line-height: 1.5; }
+.sk-fold { margin: 10px 0 -8px; border-top: 1px solid var(--line); }
+.sk-fold summary { display: flex; align-items: center; justify-content: space-between; min-height: var(--hit); min-width: var(--hit); color: var(--accent); font-size: var(--fs-meta); font-weight: 600; cursor: pointer; list-style: none; }
+.sk-fold summary::-webkit-details-marker { display: none; }
+.sk-fold summary::after { content: ""; width: 8px; height: 8px; margin-right: 4px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(-2px) rotate(45deg); transition: transform .2s ease; }
+.sk-fold[open] summary::after { transform: translateY(2px) rotate(225deg); }
+.sk-fold summary:hover { color: var(--ink); }
+.sk-books { margin: 0; padding: 0 0 6px; list-style: none; }
+.sk-books li { border-top: 1px solid var(--line); }
+.sk-books a { display: flex; align-items: center; min-height: var(--hit); padding-block: 6px; color: var(--accent); font-size: var(--fs-meta); font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.sk-books a:hover { color: var(--ink); }
+.sk-jump a:focus-visible, .sk-books a:focus-visible, .sk-fold summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+@media (max-width: 1100px) {
+  .sk-section { grid-template-columns: minmax(0, 1fr); gap: 16px; padding-block: 32px 36px; }
+  .sk-side { position: static; }
+  .sk-about { max-width: var(--measure); }
+}
+@media (max-width: 640px) { .sk-grid { grid-template-columns: 1fr; } .sk-meta { min-height: 0; } }
+@media (prefers-reduced-motion: reduce) { .sk-jump a, .sk-fold summary::after { transition: none; } }

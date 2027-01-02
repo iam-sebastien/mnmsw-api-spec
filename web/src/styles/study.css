@@ -1,0 +1,130 @@
+/* The study pages (/study, /study/<book>) and the progress page. They borrow the questions page's head, shelf,
+   filters and list (interview.css, interview-views.css) and the file rows of the study library (notes.css); this sheet adds what is new. */
+
+.study-button {
+  min-height: var(--hit);
+  padding: 0 18px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-small);
+  font-weight: 560;
+  cursor: pointer;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+.study-button:hover { border-color: rgba(172, 194, 230, 0.4); }
+.study-button:disabled { opacity: 0.5; cursor: default; }
+.study-button--solid { border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: 650; }
+.study-button--solid:hover:not(:disabled) { border-color: var(--accent-hover); background: var(--accent-hover); }
+
+/* The visitor's own files */
+.study-lib { display: grid; gap: 16px; margin-top: clamp(40px, 6vh, 72px); padding-top: var(--space-block); border-top: 1px solid var(--line); }
+.study-lib--over { outline: 2px dashed var(--accent); outline-offset: 12px; }
+.study-lib__blurb { max-width: var(--measure); margin: 0; color: var(--muted); }
+.study-lib__controls { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 20px; }
+.study-lib__controls .qa-field { min-width: min(240px, 100%); }
+.study-lib__status { min-height: 1.65em; margin: 0; color: var(--muted); font-size: var(--fs-small); }
+.study-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.study-chips button {
+  min-height: var(--hit); padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: transparent;
+  color: var(--muted); font: inherit; font-size: var(--fs-small); cursor: pointer;
+}
+.study-chips button:hover { color: var(--ink); }
+.study-chips button[aria-pressed="true"] { border-color: var(--accent); color: var(--ink); background: var(--accent-soft); }
+.study-chips i { margin-left: 4px; color: var(--muted); font-style: normal; font-variant-numeric: tabular-nums; }
+.study-files { display: grid; margin: 0; padding: 0; list-style: none; }
+.study-files li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 200px) auto; align-items: center; gap: 4px 16px; border-top: 1px solid var(--line); }
+.study-files__open { display: grid; gap: 2px; min-height: 56px; padding: 8px 0; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.study-files__open strong { font-weight: 520; overflow-wrap: anywhere; }
+.study-files__open span { color: var(--muted); font-size: var(--fs-meta); }
+.study-files__open:hover strong { color: var(--accent); }
+.study-files select {
+  min-height: var(--hit); padding: 0 12px; border: 1px solid var(--line); border-radius: 9px; background: rgba(9, 17, 31, 0.8);
+  color: var(--ink); font: inherit; font-size: var(--fs-small);
+}
+.study-files .notes-remove { margin-left: 0; }
+@media (max-width: 640px) { .study-files li { grid-template-columns: minmax(0, 1fr) auto; } .study-files select { grid-column: 1; } }
+
+.study-viewer { display: grid; gap: 12px; padding: 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.study-viewer__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.study-viewer__bar h3 { flex: 1 1 12rem; margin: 0; font-size: var(--fs-body); font-weight: 560; overflow-wrap: anywhere; }
+.study-viewer__bar h3:focus-visible { outline-offset: 4px; }
+.study-viewer__image { max-width: 100%; height: auto; border-radius: 8px; background: var(--bg); }
+.study-viewer__text { max-height: 70vh; margin: 0; padding: 16px; overflow: auto; border-radius: 8px; background: var(--bg); color: var(--ink); font: var(--fs-meta) / 1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.study-viewer__note { margin: 0; color: var(--muted); }
+
+/* A book's page */
+.study-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-bottom: 24px; color: var(--muted); font-size: var(--fs-small); }
+.study-crumbs a { min-height: var(--hit); display: inline-flex; align-items: center; color: var(--accent); }
+.study-crumbs a:hover { color: var(--ink); }
+.study-n { margin-right: 10px; color: var(--muted); font: 500 var(--fs-meta) var(--mono); font-variant-numeric: tabular-nums; }
+.study-asked { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 12px; color: var(--muted); font-size: var(--fs-small); }
+.study-asked b { padding: 2px 10px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink); font-weight: 520; }
+.study-noanswer { color: var(--muted); }
+.study-more { margin-top: 24px; }
+.study-back { margin: 40px 0 0; }
+.study-back a { display: inline-flex; align-items: center; min-height: var(--hit); min-width: var(--hit); color: var(--accent); }
+
+/* An answer, from the book's data: a one-column grid so a wide diagram, code block or table scrolls inside its own box instead of
+   pushing the text off a phone. */
+.qa-answer { grid-template-columns: minmax(0, 1fr); }
+.study-answer { display: grid; gap: 16px; min-width: 0; }
+.study-answer__lead { color: var(--ink); font-weight: 520; }
+.study-answer :is(p, ul, ol) { margin: 0 0 12px; }
+.study-answer :is(ul, ol) { padding-left: 22px; }
+.study-answer li + li { margin-top: 4px; }
+.study-answer code { padding: 1px 6px; border-radius: 5px; background: rgba(172, 194, 230, 0.12); font: 500 0.88em var(--mono); overflow-wrap: anywhere; }
+.study-answer pre { margin: 0 0 12px; padding: 14px 16px; overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+.study-answer pre code { padding: 0; background: none; font-size: var(--fs-meta); line-height: 1.6; overflow-wrap: normal; white-space: pre; }
+.study-answer table { display: block; max-width: 100%; margin: 0 0 12px; overflow-x: auto; border-collapse: collapse; font-size: var(--fs-small); }
+.study-answer :is(th, td) { padding: 6px 12px; border: 1px solid var(--line); text-align: left; }
+.study-answer :is(.study-answer__lead, .study-answer__text) > :last-child { margin-bottom: 0; }
+.study-figure { min-width: 0; margin: 0; padding: 16px; overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+.study-diagram svg { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+.study-diagram--loading, .study-diagram--failed { margin: 0; color: var(--muted); font-size: var(--fs-small); }
+.study-diagram--failed { overflow-x: auto; font-family: var(--mono); white-space: pre-wrap; }
+.study-readlink { margin: 4px 0 0; }
+.study-readlink a { min-height: var(--hit); display: inline-flex; align-items: center; color: var(--accent); }
+.study-readlink a:hover { color: var(--ink); }
+.study-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin: 0; }
+a.study-button { display: inline-flex; align-items: center; text-decoration: none; }
+
+/* The progress page */
+.prog-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 0 0 var(--space-block); padding: 0; list-style: none; }
+.prog-stats li { display: grid; gap: 2px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.prog-stats span { color: var(--muted); font-size: var(--fs-meta); }
+.prog-stats b { font-size: var(--fs-title); font-weight: 560; font-variant-numeric: tabular-nums; }
+.prog-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 32px var(--space-block); margin-bottom: var(--space-section); }
+.prog-block h2, .prog-paths h2 { margin: 0 0 8px; font-size: var(--fs-title); line-height: var(--lh-title); letter-spacing: var(--ls-title); }
+.prog-block > p { margin: 0 0 12px; color: var(--muted); }
+.prog-list { display: grid; margin: 0 0 12px; padding: 0; list-style: none; }
+.prog-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 2px 16px; min-height: 48px; border-top: 1px solid var(--line); }
+.prog-list a { display: inline-flex; align-items: center; min-height: var(--hit); color: var(--accent); overflow-wrap: anywhere; }
+.prog-list a:hover { color: var(--ink); }
+.prog-list span { color: var(--muted); font-size: var(--fs-meta); }
+.prog-more { display: inline-flex; align-items: center; min-height: var(--hit); color: var(--accent); }
+.prog-paths { margin-bottom: var(--space-section); }
+.prog-paths > p { max-width: var(--measure); margin: 0 0 16px; color: var(--muted); }
+.prog-paths ul { display: grid; margin: 0; padding: 0; list-style: none; }
+.prog-path { display: grid; grid-template-columns: minmax(0, 1.3fr) repeat(5, minmax(0, 1fr)); align-items: center; gap: 4px 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+.prog-path__name { display: grid; gap: 6px; }
+.prog-path__name a { display: flex; align-items: center; min-height: var(--hit); }
+.prog-path__name a:hover { color: var(--accent); }
+.prog-path__bar { display: block; height: 4px; border-radius: 2px; background: var(--line); }
+.prog-path__bar::after { display: block; width: var(--w, 0%); height: 100%; border-radius: 2px; background: var(--accent); content: ""; }
+.prog-path label { display: flex; align-items: center; gap: 10px; min-height: var(--hit); color: var(--muted); font-size: var(--fs-small); cursor: pointer; }
+.prog-path input:checked + span { color: var(--ink); }
+@media (max-width: 900px) { .prog-path { grid-template-columns: repeat(2, minmax(0, 1fr)); } .prog-path__name { grid-column: 1 / -1; } }
+
+/* The search page */
+
+@media (prefers-reduced-motion: reduce) { .study-button { transition: none; } }
+
+/* The company a book's list was opened for from the shelves page, with a way to take it off. */
+.study-company { align-items: center; color: var(--muted); display: flex; flex-wrap: wrap; gap: 10px; margin: 0; }
+.study-company b { color: var(--ink); font-weight: 600; }
+.study-company button { background: none; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); cursor: pointer; font: inherit; min-height: var(--hit); padding: 0 14px; }
+.study-company button:hover { border-color: var(--accent); }
+.study-company button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

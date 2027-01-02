@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getPublicStatus } from "@/api/status";
 import { App } from "@/App";
 import { SnapshotNotice } from "@/components/SnapshotNotice";
-import { StatusStrip } from "@/eagle/StatusStrip";
 import { usePublicStatus } from "@/hooks/usePublicStatus";
 import { EnvironmentPage } from "@/pages/EnvironmentPage";
 import { isSnapshot, snapshotDate, snapshotStatusUrl } from "./snapshot";
@@ -105,28 +104,6 @@ describe("snapshot mode: the data", () => {
 });
 
 describe("snapshot mode: what the pages say", () => {
-  it("gives the home strip the date of the copy, and never calls it live", async () => {
-    serve(SAVED);
-    render(<StatusStrip />);
-
-    const link = await screen.findByRole("link", { name: /saved copy from 19 Dec 2026/i });
-    expect(link).toHaveAttribute("href", "/kubernetes/inventory");
-    expect(within(link).getByText("On 19 Dec 2026")).toBeInTheDocument();
-    // Two of the three are in step with Git; only one is healthy.
-    expect(within(link).getByText("2 of 3")).toBeInTheDocument();
-    expect(within(link).getByText("1 of 3")).toBeInTheDocument();
-    expect(link.textContent).not.toMatch(/live|out of date/i);
-  });
-
-  it("says there is no saved status, not that live status is down, when the copy is missing", async () => {
-    serve({}, false);
-    render(<StatusStrip />);
-
-    expect(await screen.findByText("No saved status in this copy")).toBeInTheDocument();
-    expect(screen.queryByText(/live status/i)).toBeNull();
-    expect(document.body.textContent).not.toMatch(/\d of \d/);
-  });
-
   it("puts one note under the header, with the date, and nothing at all in the normal build", () => {
     const { container, rerender } = render(<SnapshotNotice checkedAt={SAVED.checked_at} loading={false} />);
     expect(screen.getByRole("note")).toHaveTextContent("A saved copy of the cluster's public status, taken 19 Dec 2026. The platform itself is private.");
@@ -159,18 +136,22 @@ describe("snapshot mode: what the pages say", () => {
     vi.stubEnv("MODE", "production");
     const { container } = render(<EnvironmentPage />);
 
-    expect(screen.getByRole("list", { name: "Services you can open after signing in" })).toBeInTheDocument();
-    expect(container.querySelector('a[href="/dashboard"]')).not.toBeNull();
+    const options = screen.getByRole("list", { name: "Services you can open after signing in" });
+    expect(within(options).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+      "https://argocd.lab.internal/", "https://jenkins.lab.internal/", "https://grafana.lab.internal/", "https://homepage.lab.internal/",
+    ]);
+    expect(container.querySelector('a[href="/dashboard"]')).toBeNull();
   });
 });
 
 describe("snapshot mode: the whole site", () => {
   it("shows the note on an inner page and reads nothing from the server but the saved copy", async () => {
     const fetcher = serve(SAVED);
-    window.history.replaceState({}, "", "/architecture");
+    window.history.replaceState({}, "", "/skills");
     render(<App />);
 
-    expect(await screen.findByRole("note")).toHaveTextContent("taken 19 Dec 2026");
+    // The note is there at once, without the date; the date arrives when the saved copy has been read.
+    await waitFor(() => expect(screen.getByRole("note")).toHaveTextContent("taken 19 Dec 2026"));
     await waitFor(() => expect(urls(fetcher).length).toBeGreaterThan(0));
     expect(new Set(urls(fetcher))).toEqual(new Set(["/status.json"]));
   });
@@ -187,12 +168,12 @@ describe("snapshot mode: the whole site", () => {
     expect(urls(fetcher).filter((url) => /api\/(config|ops)/.test(String(url)))).toEqual([]);
   });
 
-  it("serves the home page with its strip, asking only for the saved copy", async () => {
+  it("serves the home page with the saved-copy note (it has no status strip of its own), asking only for the saved copy", async () => {
     const fetcher = serve(SAVED);
     window.history.replaceState({}, "", "/");
     render(<App />);
 
-    expect(await screen.findByText("On 19 Dec 2026")).toBeInTheDocument();
+    expect(await screen.findByRole("note")).toHaveTextContent("taken 19 Dec 2026");
     expect(new Set(urls(fetcher))).toEqual(new Set(["/status.json"]));
   });
 });

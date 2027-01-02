@@ -1,153 +1,133 @@
-import { readFileSync } from "node:fs";
 import { render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { PublicApplication } from "@/api/status";
-import { EVIDENCE } from "@/content/evidence";
-import { interviewStats } from "@/content/interview";
-import { RUN_PATH, RUN_STEPS } from "@/content/run";
+import { BRAND } from "@/brand/brand";
+import { RUN_STEPS } from "@/content/run";
+import { BOOKS } from "@/study/books";
+import { topics } from "./content";
 import { NightHome } from "./NightHome";
 
 afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function app(name: string, sync: PublicApplication["sync"] = "Synced"): PublicApplication {
-  return { name, project: "platform", namespace: name, sync, health: "Healthy", auto: true };
-}
-
-const HEALTHY = {
-  status: "healthy" as const,
-  checked_at: new Date().toISOString(),
-  applications: [app("argocd"), app("grafana"), app("kyverno", "OutOfSync")],
-  loading: false,
-  stale: false,
-};
-const UNAVAILABLE = { status: "unavailable" as const, checked_at: null, loading: false, stale: true };
-
 describe("the home page", () => {
   it("numbers the three lines of the headline in order, for the stagger of its arrival, and keeps it one sentence", () => {
-    render(<NightHome status={HEALTHY} />);
+    render(<NightHome />);
     const heading = screen.getByRole("heading", { level: 1 });
     const lines = [...heading.querySelectorAll<HTMLElement>(".night-line")];
     expect(lines.map((line) => line.style.getPropertyValue("--line"))).toEqual(["0", "1", "2"]);
-    expect(lines.map((line) => line.textContent).join(" ")).toBe("I run a seven-node Kubernetes platform with GitOps delivery.");
+    // A hyphenated word is one unit, so a narrow screen cannot end a line on "7-"; the words of the line are the same.
+    expect([...heading.querySelectorAll(".night-whole")].map((word) => word.textContent)).toEqual(["7-node"]);
+    expect(lines.map((line) => line.textContent).join(" ")).toBe("I build, ship, run and manage a 7-node Kubernetes platform for DevOps, DevSecOps, AI DevOps, AI Agents, AI Infrastructure, Platform Engineering and SRE Engineering.");
     expect(heading.querySelectorAll("h1 > *")).toHaveLength(3);
   });
 
-  it("opens with what the owner does, the live strip and two ways on", () => {
-    render(<NightHome status={HEALTHY} />);
+  it("opens with what the owner does and one way on, and has no live status strip under it", () => {
+    const { container } = render(<NightHome />);
 
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("I run a seven-node Kubernetes platform with GitOps delivery.");
-    // The site's own description of itself leads the one paragraph, where a label above the headline used to be.
-    expect(screen.getByText("A homelab run like production.").closest("p")).toHaveTextContent(
-      "A homelab run like production. On Proxmox, with observability and security gates.",
-    );
-    expect(screen.getByRole("heading", { level: 1 }).previousElementSibling).toBeNull();
-    expect(screen.getByRole("link", { name: "See the architecture" })).toHaveAttribute("href", "/architecture");
-    expect(screen.getByRole("link", { name: "Watch a real run" })).toHaveAttribute("href", "#run");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("I build, ship, run and manage a 7-node Kubernetes platform for DevOps, DevSecOps, AI DevOps, AI Agents, AI Infrastructure, Platform Engineering and SRE Engineering.");
+    // The site's own description of itself is the small line over the headline, as the landing page has one; the paragraph follows.
+    const heading = screen.getByRole("heading", { level: 1 });
+    expect(heading.previousElementSibling).toHaveTextContent("A homelab run like production");
+    expect(heading.nextElementSibling).toHaveTextContent("On Proxmox, with GitOps delivery, observability and security gates.");
+    // The one button under the headline is the environment page (which is named for what it is).
+    const hero = container.querySelector(".night-hero") as HTMLElement;
+    const buttons = [...hero.querySelectorAll(".night-actions a")];
+    expect(buttons.map((button) => [button.textContent, button.getAttribute("href")])).toEqual([
+      ["Explore environment", "/environment"],
+    ]);
+    // The strip (Platform, Apps synced to Git, Apps healthy) was taken off at the owner's word; the live cluster has its own page.
+    expect(hero.querySelector(".night-status")).toBeNull();
+    expect(screen.queryByText("Apps synced to Git")).toBeNull();
+    expect(screen.queryByRole("link", { name: /See every application/ })).toBeNull();
   });
 
-  it("shows the feed it is given, and asks for nothing itself", () => {
+  it("asks for nothing itself: no request for a status feed or anything else", () => {
     const fetcher = vi.fn();
     vi.stubGlobal("fetch", fetcher);
 
-    render(<NightHome status={HEALTHY} />);
+    render(<NightHome />);
 
-    const strip = screen.getByRole("link", { name: /See every application/ });
-    expect(within(strip).getByText("Apps synced to Git").nextElementSibling).toHaveTextContent("2 of 3");
-    expect(within(strip).getByText("Platform").nextElementSibling).toHaveTextContent("Healthy");
     expect(fetcher).not.toHaveBeenCalled();
   });
 
-  it("says plainly that there is no live status, instead of a number, when the feed has none", () => {
-    render(<NightHome status={UNAVAILABLE} />);
+  it("has the mark and name over the headline, and one phrase of the headline in colour", () => {
+    const { container } = render(<NightHome />);
 
-    expect(screen.getByText("Live status unavailable right now")).toBeInTheDocument();
-    expect(screen.queryByText(/of 3|of 12/)).toBeNull();
+    const logo = container.querySelector(".night-logo") as HTMLElement;
+    expect(logo.querySelector("svg")).not.toBeNull();
+    expect(logo).toHaveTextContent(BRAND.name);
+    // Decorative: the header already names the site, so a screen reader is not told twice.
+    expect(logo).toHaveAttribute("aria-hidden", "true");
+    // The one phrase in colour is the word at the end, drawn from data-text, so it is not text in the page; it is hidden from a screen
+    // reader, which is given the whole list once instead of a word that changes.
+    const heading = screen.getByRole("heading", { level: 1 });
+    expect(heading.querySelectorAll("em")).toHaveLength(0);
+    const typed = heading.querySelector(".night-typed") as HTMLElement;
+    expect(typed.dataset.text).toBe("DevOps");
+    expect(typed.closest(".night-type")).toHaveAttribute("aria-hidden", "true");
+    expect(typed.closest(".night-type")).toHaveAttribute("data-longest", "Platform Engineering");
+    expect(heading).toHaveAccessibleName("I build, ship, run and manage a 7-node Kubernetes platform for DevOps, DevSecOps, AI DevOps, AI Agents, AI Infrastructure, Platform Engineering and SRE Engineering.");
   });
 
-  it("has the real run in a window the first button scrolls to, with every step linked into the run page", () => {
-    const { container } = render(<NightHome status={HEALTHY} />);
+  it("plays the recorded run in a window with a title, then a strip with the name of each interview book", () => {
+    const { container } = render(<NightHome />);
 
-    const window = container.querySelector("#run") as HTMLElement;
-    expect(window).not.toBeNull();
-    expect(within(window).getByText("ci-cd / one real run")).toBeInTheDocument();
-    expect(within(window).getByRole("link", { name: /Read the whole run/ })).toHaveAttribute("href", RUN_PATH);
-    expect(within(window).getByRole("button", { name: "Watch the run" })).toBeInTheDocument();
-    const steps = within(window).getAllByRole("link").filter((link) => link.getAttribute("href")?.includes("#") && link.getAttribute("href") !== "#run");
-    expect(steps.map((link) => link.getAttribute("href"))).toEqual(RUN_STEPS.map((step) => `${RUN_PATH}#${step.id}`));
-    expect(within(window).getByText(/The cluster refused it once, and was right to\./)).toBeInTheDocument();
+    const demo = screen.getByRole("region", { name: "A recorded run of the platform" });
+    expect(within(demo).getByText(`${BRAND.name} / a recorded run`)).toBeInTheDocument();
+    expect(demo.querySelector(".night-eyebrow")).toHaveTextContent("See a run in action");
+    // The run's own steps are in the window, every one of them, and the sky that used to be there is gone.
+    expect(demo.querySelectorAll(".night-reel__steps li")).toHaveLength(RUN_STEPS.length);
+    expect(demo.querySelector(".sky-panel")).toBeNull();
+    // Nothing sits under the window: the sentence about how long the playback is and how long the run took, and its link to every step, were
+    // taken off at the owner's word ("delete this completely"), so the window is the last thing in its section.
+    expect(container.querySelector(".night-window__caption")).toBeNull();
+    expect(demo.querySelector(".night-window")?.nextElementSibling).toBeNull();
+    expect(demo.querySelector("a")).toBeNull();
+    expect(screen.queryByText(/A real run, recorded/)).toBeNull();
+    expect(screen.queryByText(/Played here in/)).toBeNull();
+    expect(screen.queryByRole("link", { name: "See every step" })).toBeNull();
+    const strip = container.querySelector(".night-marquee") as HTMLElement;
+    // Twice, so that it can run round without a gap; decorative, because the interview page lists the books.
+    expect(strip).toHaveAttribute("aria-hidden", "true");
+    expect(strip.querySelectorAll("span")).toHaveLength(topics().length * 2);
+    expect(topics()).toHaveLength(BOOKS.length);
+    expect(topics()).toContain("kubernetes");
+    expect(strip.querySelector("b")).toHaveTextContent("$");
   });
 
-  it("has one ledger row for each page of evidence, in order, each with its figure", () => {
-    render(<NightHome status={HEALTHY} />);
+  it("no longer has the run window, the live cluster or the list of evidence pages: each has its own page", () => {
+    const { container } = render(<NightHome />);
 
-    const section = screen.getByRole("region", { name: "Six pages, each a click from its source" });
-    const links = within(within(section).getAllByRole("list")[0]!).getAllByRole("link");
-    expect(links.map((link) => link.getAttribute("href"))).toEqual(EVIDENCE.map((link) => link.href));
-    expect(links.map((link) => link.textContent)).toEqual([
-      "Kubernetes7 nodes3 control planes, 4 workers→",
-      "CI/CD & GitOps1 hour 46 minutesFrom merge to a scanned staging→",
-      "DevSecOps2 of 4 refusedFour requests sent to the real cluster→",
-      "Observability3 signalsPrometheus, Loki, Tempo→",
-      "The cluster, liveLiveEvery application, drawn in 3D from the status feed→",
-      "A restore drill11 objects in 16 sA Velero backup, restored beside the original→",
-    ]);
-  });
-
-  it("ends the ledger with one row to the interview page, whose count is the page's own", () => {
-    render(<NightHome status={HEALTHY} />);
-
-    const section = screen.getByRole("region", { name: "Six pages, each a click from its source" });
-    const link = within(section).getByRole("link", { name: /^Interview Q&A/ });
-
-    expect(link).toHaveAttribute("href", "/interview");
-    expect(link.textContent).toBe(`Interview Q&A${interviewStats().questions} questions, each answered from these pages→`);
-    // After the six rows, not among them.
-    expect(section.querySelector("ul")?.contains(link)).toBe(false);
-  });
-
-  it("lays each row out figure first, as the departures board puts its time first, and is no longer six cards", () => {
-    const css = readFileSync("src/night/home.css", "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-    // In the markup the name leads, so a link reads "Kubernetes, 7 nodes"; the grid puts the figure ahead of it.
-    expect(css).toMatch(/\.night-ledger a \{[^}]*grid-template-areas:\s*"figure label go"\s*"figure caption go"/);
-    expect(css).not.toContain("night-tile__");
-    expect(css).not.toMatch(/text-transform:\s*uppercase/);
+    expect(container.querySelector("#run, .run-board, .morph, .night-run, .night-tiles, .night-ledger")).toBeNull();
+    for (const name of ["The run, as a departures board", "The cluster, live.", "Six pages, each a click from its source"]) {
+      expect(screen.queryByRole("heading", { name })).toBeNull();
+      expect(screen.queryByRole("region", { name })).toBeNull();
+    }
+    expect(screen.queryByRole("button", { name: "Watch the run" })).toBeNull();
+    expect(screen.queryByRole("link", { name: /^Interview Q&A/ })).toBeNull();
+    // The quiet button under the headline used to scroll to the window, then opened the run page; it opens Explore environment now, and
+    // the line under the window that linked the run page is gone too, and the run page itself has been deleted.
+    expect(screen.queryByRole("link", { name: "Watch a real run" })).toBeNull();
   });
 
   it("ends with the way in for a recruiter and the way to reach the owner", () => {
-    render(<NightHome status={HEALTHY} />);
+    render(<NightHome />);
 
     const closing = screen.getByRole("region", { name: "Open the real platform" });
     expect(within(closing).getByRole("link", { name: "Explore environment" })).toHaveAttribute("href", "/environment");
     expect(within(closing).getByRole("link", { name: "Get in touch" })).toHaveAttribute("href", "/about#contact");
   });
 
-  it("reads in order: the opening, the run, the cluster, the tiles, the way in", () => {
-    const { container } = render(<NightHome status={HEALTHY} />);
+  it("reads in order: the opening, the window, the strip, then the way in", () => {
+    const { container } = render(<NightHome />);
 
-    // The opening sits in the pinned stage; the rest follow it as sections of the page itself.
-    const order = [...container.querySelectorAll("main > section, main > .night-stage > .night-pin > section")].map((section) => section.className.split(" ")[0]);
-    expect(order).toEqual(["night-hero", "night-run", "morph", "night-tiles", "night-close"]);
-  });
-
-  it("shows the cluster from the feed it is given, and with no feed says so and draws nothing", () => {
-    // Nothing here can draw (no WebGL in this environment), so the section is its list: one row for the one project.
-    const { unmount } = render(<NightHome status={HEALTHY} />);
-    const cluster = screen.getByRole("region", { name: "The cluster, live." });
-    expect(within(cluster).getByText("3 applications, 3 healthy")).toBeInTheDocument();
-    expect(within(cluster).getAllByRole("listitem")).toHaveLength(1);
-    expect(within(cluster).getByRole("link", { name: /Open the live cluster/ })).toHaveAttribute("href", "/live");
-    unmount();
-
-    render(<NightHome status={UNAVAILABLE} />);
-    const none = screen.getByRole("region", { name: "The cluster, live." });
-    expect(within(none).getByText("The live feed is not reachable. Nothing is drawn rather than made up.")).toBeInTheDocument();
-    expect(within(none).queryAllByRole("listitem")).toHaveLength(0);
+    const order = [...container.querySelectorAll("main > section, main > .night-marquee")].map((section) => section.className.split(" ")[0]);
+    expect(order).toEqual(["night-hero", "night-demo", "night-marquee", "night-close"]);
   });
 
   it("names no internal host or address, and no email or phone, anywhere on the page", () => {
-    const { container } = render(<NightHome status={HEALTHY} />);
+    const { container } = render(<NightHome />);
 
     const html = container.innerHTML;
     expect(html).not.toMatch(/\.ts\.net|\.svc\b|10\.10\.|\/metrics|\/dashboard|mailto:|tel:|@gmail|\/Users\//);

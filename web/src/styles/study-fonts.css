@@ -1,0 +1,11 @@
+/* The two faces the study pages are set in, Inter for the text and JetBrains Mono for the labels, as in the owner's book: the book reader and the
+   shelves of books. They are bundled (see fonts/OFL.txt), so the page makes no outside request, and only the study pages import this file, so
+   no other page downloads them. JetBrains Mono has no 600 here; the browser uses the 700 for the 600 labels. */
+
+@font-face { font-family: "Inter"; font-style: normal; font-display: swap; font-weight: 400; src: url("./fonts/inter-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-style: normal; font-display: swap; font-weight: 500; src: url("./fonts/inter-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-style: normal; font-display: swap; font-weight: 600; src: url("./fonts/inter-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-style: normal; font-display: swap; font-weight: 700; src: url("./fonts/inter-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-style: normal; font-display: swap; font-weight: 400; src: url("./fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-style: normal; font-display: swap; font-weight: 500; src: url("./fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-style: normal; font-display: swap; font-weight: 700; src: url("./fonts/jetbrains-mono-latin-700-normal.woff2") format("woff2"); }

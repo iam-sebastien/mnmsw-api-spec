@@ -62,7 +62,6 @@ export const PLATFORM_PAGES: PlatformPage[] = [
         title: "Bootstrap once, then GitOps",
         body: "The nodes are Proxmox virtual machines joined with kubeadm. After bootstrap, one root Argo CD Application points at the rest of the repository, so every platform change after that is a pull request.",
         evidence: [{ label: "clusters/homelab", href: `${GITOPS}/clusters/homelab` }],
-        follow: { label: "Every Argo CD application, with its live state", href: "/kubernetes/inventory" },
       },
       {
         title: "Traffic stays on the lab network",
@@ -95,7 +94,6 @@ export const PLATFORM_PAGES: PlatformPage[] = [
         body: "Longhorn backs up the data volumes to a SeaweedFS bucket every night. Velero is set up to back up Kubernetes objects to another bucket. Its first backup and restore, of objects only, worked on 2026-12-20; its two schedules are still paused, so it does not run on its own yet.",
         scope: "Both buckets are on the same physical host as the cluster. This protects against mistakes, not against losing the host.",
         evidence: [{ label: "Velero values and notes", href: `${GITOPS_FILE}/platform/velero/values.yaml` }],
-        follow: { label: "Velero's first backup and restore, compared object by object", href: "/kubernetes/restore-drill" },
       },
       {
         title: "Identity and secrets",
@@ -141,7 +139,6 @@ export const PLATFORM_PAGES: PlatformPage[] = [
           { label: "Jenkinsfile", href: `${APP}/Jenkinsfile` },
           { label: "Job definitions", href: `${APP}/jenkins/jobs.groovy` },
         ],
-        follow: { label: "Follow one real run, from merge to staging", href: "/ci-cd/run" },
       },
       {
         title: "Promotion is a pull request",
@@ -209,7 +206,6 @@ export const PLATFORM_PAGES: PlatformPage[] = [
           { label: "Image verification policies", href: `${GITOPS_FILE}/platform/kyverno/extras/policies.yaml` },
           { label: "Baseline policies", href: `${GITOPS}/platform/admission-policies` },
         ],
-        follow: { label: "See what the cluster answered to four requests", href: "/devsecops/admission" },
       },
       {
         title: "Dynamic scanning in staging",
@@ -276,7 +272,3 @@ export const PLATFORM_PAGES: PlatformPage[] = [
     ],
   },
 ];
-
-export function platformPage(path: string): PlatformPage | undefined {
-  return PLATFORM_PAGES.find((page) => page.path === path);
-}

@@ -2,6 +2,11 @@ import { describe, expect, it } from "vitest";
 import { LOOP_SECONDS, STEP_DEGREES, TILT, crossings, graticule, spinAt, turn } from "./globeMath";
 
 describe("the angle over time", () => {
+  it("turns briskly enough to be seen moving at a glance, and slowly enough to read as a planet: a turn takes 20 to 60 seconds", () => {
+    expect(LOOP_SECONDS).toBeGreaterThanOrEqual(20);
+    expect(LOOP_SECONDS).toBeLessThanOrEqual(60);
+  });
+
   it("is the same picture one loop later: the loop has no seam", () => {
     for (const seconds of [0, 1.7, 33, 119.999, 4000.25]) {
       const now = spinAt(seconds);

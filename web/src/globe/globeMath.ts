@@ -7,8 +7,8 @@
   video to rewind: time T and time T + LOOP_SECONDS are the same picture, whatever the browser did in between.
 */
 
-/** One full turn. Slow enough to read as a planet, not a toy. */
-export const LOOP_SECONDS = 120;
+/** One full turn: 30 seconds, four times quicker than the 120 it had, at the owner's word ("make the globe spin faster"). Still a planet turning, not a spinner. */
+export const LOOP_SECONDS = 30;
 /** How far the pole leans toward the viewer, in radians: enough to see the north cap, not so much that it looks like a map. */
 export const TILT = 0.42;
 /** The pose held when motion is reduced. */

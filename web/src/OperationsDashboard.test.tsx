@@ -85,6 +85,18 @@ describe("private operations dashboard", () => {
     expect(fetch).toHaveBeenCalledWith("/api/ops/overview", expect.objectContaining({ cache: "no-store" }));
   });
 
+  it("on the public host points to Explore environment, by that page's own name, and shows no private data", () => {
+    mocks.isOperationsHost.mockReturnValue(false);
+    const fetcher = vi.fn();
+    vi.stubGlobal("fetch", fetcher);
+
+    render(<OperationsDashboard />);
+
+    expect(screen.getByRole("link", { name: /Explore environment/ })).toHaveAttribute("href", "/environment");
+    expect(screen.queryByText(/How reviewer access works/i)).toBeNull();
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
   it("does not fetch private data when Keycloak configuration is absent", async () => {
     mocks.fetchOidcConfig.mockResolvedValue(null);
     const fetcher = vi.fn();

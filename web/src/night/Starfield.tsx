@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { PHONE_QUERY, useReducedMotion } from "@/hooks/useMotion";
-import { makeStars, starCount, twinkle, type Star } from "./stars";
+import { makeStars, place, starCount, twinkle, type Star } from "./stars";
 import "./sky.css";
 
 /** A slow twinkle needs no more than this many frames a second. */
@@ -11,7 +11,9 @@ const WARM = "214, 189, 145";
 
 /**
  * The night sky, drawn on a canvas that fills its box. By default it is drawn once and holds still. `moving` makes the
- * stars twinkle, but not for anyone who asked for reduced motion, and not on a phone, where a frame loop would only cost
+ * stars twinkle and drift slowly sideways, and, as the page scrolls, follow it at a fraction of its speed (the larger, nearer
+ * stars more, the pinpoints less), so the sky has depth. It idles at 24 frames a second and draws every frame only while
+ * the page is scrolling. Nobody who asked for reduced motion gets it, and nor does a phone, where a frame loop would only cost
  * battery: they get the still sky. A slow connection or Save-Data does not stop it, because it downloads nothing (that is
  * why it does not follow the rule that skips the large clips). It is decoration, so it is hidden from assistive technology
  * and never takes a click.
@@ -31,14 +33,18 @@ export function Starfield({ fixed = false, moving = false }: { fixed?: boolean; 
     let height = 0;
     let frame = 0;
     let last = 0;
+    const began = performance.now();
+    let lastScroll = window.scrollY;
 
-    const draw = (seconds: number) => {
+    /** `seconds` is the clock the twinkle runs on, `elapsed` how long this sky has been drifting, `scroll` how far the page is scrolled. */
+    const draw = (seconds: number, elapsed: number, scroll: number) => {
       context.clearRect(0, 0, width, height);
       for (const star of stars) {
+        const at = animate ? place(star, elapsed, scroll, width, height) : star;
         context.globalAlpha = animate ? twinkle(star, seconds) : star.alpha;
         context.fillStyle = `rgb(${star.warm ? WARM : COOL})`;
         context.beginPath();
-        context.arc(star.x * width, star.y * height, star.r, 0, Math.PI * 2);
+        context.arc(at.x * width, at.y * height, star.r, 0, Math.PI * 2);
         context.fill();
       }
       context.globalAlpha = 1;
@@ -53,14 +59,18 @@ export function Starfield({ fixed = false, moving = false }: { fixed?: boolean; 
       element.height = Math.round(height * ratio);
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
       stars = makeStars(starCount(width, height));
-      draw(performance.now() / 1000);
+      const now = performance.now();
+      draw(now / 1000, Math.max(0, now - began) / 1000, window.scrollY);
     };
 
     const tick = (now: number) => {
       frame = requestAnimationFrame(tick);
-      if (now - last < FRAME_MS) return;
+      const scroll = window.scrollY;
+      // While the page scrolls the sky follows it on every frame; otherwise a slow drift needs no more than 24 a second.
+      if (scroll === lastScroll && now - last < FRAME_MS) return;
       last = now;
-      draw(now / 1000);
+      lastScroll = scroll;
+      draw(now / 1000, Math.max(0, now - began) / 1000, scroll);
     };
 
     size();

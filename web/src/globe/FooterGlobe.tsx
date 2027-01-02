@@ -5,7 +5,7 @@ import { STILL_SPIN, spinAt } from "./globeMath";
 import { paintGlobe } from "./paint";
 import "./globe.css";
 
-/** At 30 frames a second a turn of one in 120 seconds moves the globe about a tenth of a degree a frame: nothing is gained by drawing more. */
+/** At 30 frames a second a turn of one in 30 seconds moves the globe 0.4 degrees a frame, under two pixels at its edge: nothing is gained by drawing more. */
 const FRAME_MS = 33;
 const MAX_PIXEL_RATIO = 2;
 

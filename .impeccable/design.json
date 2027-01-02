@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "generatedAt": "2026-12-22T02:43:51Z",
-  "title": "Design System: Platform Engineering Lab",
+  "title": "Design System: bashdojo",
   "extensions": {
     "colorMeta": {
       "dusk": {
@@ -181,9 +181,9 @@
         "purpose": "The home hero's primary button; 0 18px 32px -14px rgba(214, 189, 145, 0.75) on hover."
       },
       {
-        "name": "run-board-drop",
+        "name": "run-window-drop",
         "value": "inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 30px 80px rgba(5, 10, 15, 0.45)",
-        "purpose": "The pipeline-run board on /ci-cd/run, the only soft drop on the site."
+        "purpose": "The recorded-run window on the home page, the only soft drop on the site."
       }
     ],
     "motion": [

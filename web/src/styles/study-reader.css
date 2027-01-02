@@ -1,0 +1,195 @@
+/* The pages of the book reader: the open spread on its boards, and the type set on a page. The window and the bar around it are
+   study-reader-ui.css, which also sets the colours (--rdr-*). The text of a question flows in columns the width of one page's window;
+   the reader slides the strip to turn. */
+
+.rdr-desk {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 74px;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0 8px;
+  touch-action: pan-y;
+}
+.rdr-arrow { position: relative; z-index: 6; display: grid; place-items: center; flex: none; width: 46px; height: 46px; border: 1px solid var(--rdr-border); border-radius: 50%; background: var(--rdr-card); color: var(--rdr-ink); }
+.rdr-arrow:hover:not(:disabled) { border-color: var(--rdr-accent); color: var(--rdr-accent); }
+.rdr-arrow:disabled { opacity: 0.3; cursor: default; }
+
+.rdr-stage { position: relative; flex: none; isolation: isolate; margin: auto 0; touch-action: pan-y; }
+.rdr-edge { position: absolute; width: 12px; border-radius: 4px; background: var(--rdr-edge); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.45); }
+.rdr--one .rdr-edge { display: none; }
+.rdr-boards {
+  position: absolute;
+  inset: -13px -58px;
+  z-index: -40;
+  border-radius: 16px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--rdr-accent) 26%, var(--rdr-bg)), color-mix(in srgb, var(--rdr-accent) 16%, var(--rdr-bg)));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rdr-accent) 38%, transparent), 0 28px 70px rgba(0, 0, 0, 0.65);
+  pointer-events: none;
+}
+.rdr--one .rdr-boards { inset: -7px; }
+.rdr-spine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 4;
+  width: 96px;
+  transform: translateX(-50%);
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.28) 30%, rgba(0, 0, 0, 0.62) 47%, rgba(255, 255, 255, 0.07) 50%, rgba(0, 0, 0, 0.62) 53%, rgba(0, 0, 0, 0.28) 70%, rgba(0, 0, 0, 0));
+  pointer-events: none;
+}
+/* The stitching on the cover, at the head and the foot of the spine. */
+.rdr-spine::before, .rdr-spine::after {
+  position: absolute;
+  left: 50%;
+  width: 34px;
+  height: 7px;
+  border-radius: 3px;
+  background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--rdr-accent) 80%, var(--rdr-bg)) 0 3px, color-mix(in srgb, var(--rdr-accent) 35%, var(--rdr-bg)) 3px 6px);
+  content: "";
+  transform: translateX(-50%);
+}
+.rdr-spine::before { top: -9px; }
+.rdr-spine::after { bottom: -9px; }
+.rdr-ribbon {
+  position: absolute;
+  top: -5px;
+  z-index: 5;
+  width: 15px;
+  height: 52px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--rdr-accent) 55%, var(--rdr-bg)), color-mix(in srgb, var(--rdr-accent) 80%, var(--rdr-bg)) 45%, color-mix(in srgb, var(--rdr-accent) 50%, var(--rdr-bg)));
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%);
+  transform-origin: 50% 0;
+  animation: rdr-ribbon 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  pointer-events: none;
+}
+@keyframes rdr-ribbon { from { transform: scaleY(0); opacity: 0; } to { transform: scaleY(1); opacity: 1; } }
+
+.rdr-page {
+  position: absolute;
+  top: 0;
+  z-index: 1;
+  overflow: hidden;
+  background-color: var(--rdr-paper);
+  background-image: radial-gradient(color-mix(in srgb, var(--rdr-ink) 4%, transparent) 1px, transparent 1px);
+  background-size: 3px 3px;
+}
+.rdr-page--left { border-radius: 12px 0 0 12px; box-shadow: inset -26px 0 26px -26px rgba(0, 0, 0, 0.55); }
+.rdr-page--right { border-radius: 0 12px 12px 0; box-shadow: inset 26px 0 26px -26px rgba(0, 0, 0, 0.55); }
+.rdr--one .rdr-page--left { border-radius: 12px; box-shadow: inset 0 0 26px -18px rgba(0, 0, 0, 0.55); }
+.rdr-sheet { position: relative; box-sizing: border-box; height: 100%; }
+.rdr-window { position: relative; overflow: clip; }
+.rdr-layer { position: absolute; inset: 0; }
+.rdr-flow { column-fill: auto; color: var(--rdr-ink); font-family: var(--rdr-sans); font-size: var(--rdr-fs, 18px); line-height: var(--rdr-lh, 1.9); }
+.rdr-flow > * { break-inside: auto; }
+.rdr-blank { height: 100%; }
+
+.rdr-question {
+  margin: 0 0 26px;
+  break-after: avoid;
+  color: var(--rdr-ink);
+  font-size: var(--rdr-q, 34px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.18;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.rdr-question--long { font-size: calc(var(--rdr-q, 34px) * 0.8); line-height: 1.25; }
+.rdr-question--longer { font-size: calc(var(--rdr-q, 34px) * 0.65); letter-spacing: 0; line-height: 1.34; }
+.rdr-question::after { display: block; width: 56px; height: 2px; margin-top: 28px; background: var(--rdr-accent); content: ""; opacity: 0.7; }
+.rdr-asked { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin: 0 0 32px; break-after: avoid; color: var(--rdr-muted); font: 400 var(--fs-label)/1 var(--rdr-mono); }
+.rdr-level { padding: 4px 6px; border-radius: 6px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
+.rdr-level--beginner { background: color-mix(in srgb, #4ade80 14%, transparent); color: #4ade80; }
+.rdr-level--intermediate { background: rgba(91, 155, 213, 0.14); color: #5b9bd5; }
+.rdr-level--advanced { background: color-mix(in srgb, #fbbf24 14%, transparent); color: #fbbf24; }
+.rdr-co { padding: 4px 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); color: var(--rdr-ink); }
+.rdr-co--more { color: var(--rdr-muted); }
+
+.rdr-answer { max-width: none; color: var(--rdr-ink); font-size: var(--rdr-fs, 18px); line-height: var(--rdr-lh, 1.9); overflow-wrap: anywhere; }
+.rdr-lead { margin-bottom: 1.4em; }
+.rdr-answer > :first-child { margin-top: 0; }
+.rdr-answer > :last-child { margin-bottom: 0; }
+.rdr-answer :is(p, ul, ol) { margin: 0 0 1.1em; orphans: 2; widows: 2; }
+.rdr-answer :is(ul, ol) { padding-left: 22px; }
+.rdr-answer ul { list-style: disc; }
+.rdr-answer ol { list-style: decimal; }
+.rdr-answer li + li { margin-top: 4px; }
+.rdr-answer strong { font-weight: 600; }
+.rdr-answer code { padding: 1px 5px; border-radius: 5px; background: rgba(255, 255, 255, 0.07); font: 500 0.86em var(--rdr-mono); }
+.rdr-answer pre {
+  margin: 0.4em 0 1.9em;
+  padding: 16px 18px;
+  border: 1px solid var(--rdr-border);
+  border-radius: 10px;
+  background: var(--rdr-code);
+  box-decoration-break: clone;
+  color: #d7e3dd;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+.rdr-answer pre code { padding: 0; background: none; color: inherit; font: 400 0.78em/1.55 var(--rdr-mono); overflow-wrap: anywhere; white-space: pre-wrap; }
+.rdr-answer table { display: block; margin: 0 0 1.1em; overflow-x: auto; break-inside: avoid; border-collapse: collapse; font-size: 0.86em; }
+.rdr-answer :is(td, th) { padding: 6px 10px; border: 1px solid var(--rdr-border); text-align: left; }
+/* A table keeps its words whole and scrolls sideways inside its own box on a narrow page, rather than breaking "systemd.target" mid-word. */
+.rdr-answer table, .rdr-answer table code { overflow-wrap: normal; }
+.rdr-answer table code { white-space: nowrap; }
+/* The small mark that ends an answer, as in the printed book; the empty alternative keeps it out of what a screen reader says. */
+.rdr-flow > .rdr-answer:last-child > :last-child::after { color: var(--rdr-accent); content: "\00a0\00a0◆" / ""; font-size: 0.5em; opacity: 0.75; vertical-align: 0.25em; }
+
+.rdr-fig {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  justify-content: center;
+  width: 100%;
+  margin: 14px 0 38px;
+  padding: 14px 16px;
+  overflow: hidden;
+  break-inside: avoid;
+  border-radius: 12px;
+  background: var(--rdr-code);
+}
+.rdr-fig .study-diagram { width: 100%; }
+.rdr-fig .study-diagram svg { width: auto; max-height: calc(var(--rdr-win-h, 800px) * 0.52); }
+.rdr-fig .study-diagram--loading { padding: 30px 0; color: var(--rdr-muted); font: 600 var(--fs-label)/1 var(--rdr-mono); letter-spacing: 0.14em; text-align: center; text-transform: uppercase; }
+.rdr-fig .study-diagram--failed { color: var(--rdr-muted); font: 400 var(--fs-label)/1.5 var(--rdr-mono); }
+
+.rdr-foot { position: absolute; display: flex; justify-content: space-between; color: var(--rdr-muted); font: 500 var(--fs-label)/1 var(--rdr-mono); font-variant-numeric: tabular-nums; pointer-events: none; }
+
+@media (max-width: 1099px) {
+  .rdr-desk { gap: 0; padding: 0; }
+  .rdr-page--right { border-radius: 10px; box-shadow: none; }
+  .rdr--one .rdr-page--left { border-radius: 10px; }
+  .rdr--one .rdr-boards { inset: -6px -6px -6px -10px; border-radius: 12px; }
+  .rdr-question { margin-bottom: 18px; font-size: 24px; }
+  .rdr-question::after { margin-top: 16px; }
+  .rdr-question--long { font-size: 20px; }
+  .rdr-question--longer { font-size: 18px; }
+  .rdr-asked { margin-bottom: 34px; }
+}
+
+/* The green lines move: the lines of a drawing carry a dash along to their arrow, the
+   rule under a question shimmers, and the stitching at the head and foot of the spine runs. The reader's own Motion setting (.rdr--still)
+   and the system's reduced-motion setting both leave every line still and solid. */
+@keyframes rdr-flow { to { stroke-dashoffset: -14; } }
+@keyframes rdr-sheen { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@keyframes rdr-stitch { to { background-position: 6px 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  /* The library's own rule for a solid line sets stroke-dasharray from an id selector, so a dash has to be !important to show. */
+  .rdr:not(.rdr--still) .rdr-fig .study-diagram :is(path.flowchart-link, .messageLine0, path.transition) {
+    stroke-dasharray: 7 7 !important;
+    animation: rdr-flow 1.1s linear infinite;
+  }
+  .rdr:not(.rdr--still) .rdr-question::after {
+    background: linear-gradient(90deg, var(--rdr-accent) 0 35%, color-mix(in srgb, var(--rdr-accent) 35%, #fff) 50%, var(--rdr-accent) 65% 100%) 0 0 / 200% 100%;
+    animation: rdr-sheen 2.4s linear infinite;
+  }
+  .rdr:not(.rdr--still) .rdr-spine::before, .rdr:not(.rdr--still) .rdr-spine::after { animation: rdr-stitch 0.7s linear infinite; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rdr-ribbon { animation: none; }
+}

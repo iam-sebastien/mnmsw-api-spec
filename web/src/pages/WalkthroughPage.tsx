@@ -6,7 +6,8 @@ import "@/styles/walkthrough.css";
 /**
  * Inside the consoles: the Argo CD, Jenkins and Grafana screens, as screenshots, for a visitor who has no login to them.
  * Each service gets a heading and the one line the site already uses for it, then its screenshots. Only screenshots that exist
- * are shown (content/walkthrough.ts), each with the caption and date the owner approved with it.
+ * are shown (content/walkthrough.ts), each with the caption and date the owner approved with it. Every screenshot is captured at
+ * 1600 x 1000 (content/walkthrough.ts), which is what width and height say, so the image has its shape before it has loaded.
  */
 export function WalkthroughPage({ images = WALKTHROUGH_IMAGES }: { images?: Readonly<Record<string, string>> }) {
   const steps = walkthroughSteps(images);
@@ -30,7 +31,7 @@ export function WalkthroughPage({ images = WALKTHROUGH_IMAGES }: { images?: Read
             {own.map((step) => (
               <figure key={step.file} className="walkthrough-figure">
                 <div className="walkthrough-frame">
-                  <img src={step.src} alt={step.alt} loading="lazy" decoding="async" />
+                  <img src={step.src} alt={step.alt} width={1600} height={1000} loading="lazy" decoding="async" />
                 </div>
                 <figcaption>
                   {step.caption} <span>Taken {snapshotDate(`${step.taken}T00:00:00Z`) ?? step.taken}.</span>

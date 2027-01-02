@@ -1,5 +1,6 @@
 /**
- * The cluster map on /architecture: what runs, in which layer, and what talks to what.
+ * What runs on the cluster, in which layer, and what talks to what. The interview questions (interviewArchitecture.ts), the Explore
+ * environment cards and the walkthrough read it; the page that drew it as a map was deleted at the owner's word.
  *
  * Every box and every line below was read from a file in the public repositories on CHECKED_ON (the evidence links
  * name the file). Rules for editing it, the same as platform.ts:
@@ -64,13 +65,11 @@ export const NODES: ArchNode[] = [
     id: "app-repo", label: "Application repository", lane: "outside",
     what: "This site's code, its tests and the Jenkins pipeline that builds it.",
     evidence: [{ label: "Jenkinsfile", href: `${APP}/Jenkinsfile` }, { label: "mnmsw-api-spec", href: APP_TREE }],
-    follow: { label: "One real run, with its timestamps", href: "/ci-cd/run" },
   },
   {
     id: "gitops-repo", label: "GitOps repository", lane: "outside",
     what: "Every platform component and environment, written as files. A change is a pull request.",
     evidence: [{ label: "clusters/homelab", href: `${GITOPS}/clusters/homelab` }],
-    follow: { label: "Every Argo CD application, with its live state", href: "/kubernetes/inventory" },
   },
   {
     id: "tailnet", label: "Invited devices", lane: "outside",
@@ -84,7 +83,6 @@ export const NODES: ArchNode[] = [
     id: "jenkins", label: "Jenkins", lane: "delivery", apps: ["jenkins"],
     what: "One run per commit: secret, dependency and static checks, tests, an image build, a scan, an SBOM and a signature.",
     evidence: [platform("jenkins"), { label: "Jenkinsfile", href: `${APP}/Jenkinsfile` }],
-    follow: { label: "One real run", href: "/ci-cd/run" },
   },
   {
     id: "sonarqube", label: "SonarQube", lane: "delivery", apps: ["sonarqube"],
@@ -100,7 +98,6 @@ export const NODES: ArchNode[] = [
     id: "argocd", label: "Argo CD", lane: "delivery", apps: ["argocd-config"],
     what: "Compares the GitOps repository with the cluster and makes the cluster match. Users sign in through Keycloak.",
     evidence: [platform("argocd-config")],
-    follow: { label: "Every application, with its live state", href: "/kubernetes/inventory" },
   },
 
   {
@@ -154,14 +151,12 @@ export const NODES: ArchNode[] = [
     id: "kyverno", label: "Kyverno", lane: "trust", apps: ["kyverno", "admission-policies"],
     what: "Admission policy. It refuses application images that lack a valid Cosign signature.",
     evidence: [{ label: "Kyverno policies", href: `${GITOPS_FILE}/platform/kyverno/extras/policies.yaml` }],
-    follow: { label: "What the cluster refused", href: "/devsecops/admission" },
   },
 
   {
     id: "site", label: "This site", lane: "workloads", apps: ["mnmsw-api-spec-dev", "mnmsw-api-spec-staging", "mnmsw-api-spec-prod"],
     what: "Runs in dev, staging and production, each from the same signed image digest.",
     evidence: [{ label: "apps/mnmsw-api-spec", href: `${GITOPS}/apps/mnmsw-api-spec` }],
-    follow: { label: "Merge to staging, step by step", href: "/ci-cd/run" },
   },
   {
     id: "homepage", label: "Homepage", lane: "workloads", apps: ["homepage"],
@@ -179,7 +174,6 @@ export const NODES: ArchNode[] = [
     id: "prometheus", label: "Prometheus and Alertmanager", lane: "signals", apps: ["kube-prometheus-stack"],
     what: "Scrapes metrics from the cluster and the platform, and evaluates the alerts.",
     evidence: [platform("kube-prometheus-stack")],
-    follow: { label: "What is watched", href: "/observability" },
   },
   {
     id: "grafana", label: "Grafana", lane: "signals", apps: ["kube-prometheus-stack"],
@@ -227,7 +221,6 @@ export const NODES: ArchNode[] = [
     id: "velero", label: "Velero", lane: "data", apps: ["velero", "velero-ui"],
     what: "Backs up Kubernetes objects to a SeaweedFS bucket. Its first backup and restore worked.",
     evidence: [{ label: "Velero values and notes", href: `${GITOPS_FILE}/platform/velero/values.yaml` }],
-    follow: { label: "The restore, compared object by object", href: "/kubernetes/restore-drill" },
   },
 ];
 

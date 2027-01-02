@@ -66,7 +66,7 @@ describe("the footer globe", () => {
     render(<FooterGlobe />);
     act(() => intersect(true));
     tick(1000);
-    tick(31000);
+    tick(1500); // half a second on: 6 degrees, so the next frame is a different picture
     const [earlier, later] = paint.calls.slice(-2);
     expect(later).not.toBe(earlier);
   });

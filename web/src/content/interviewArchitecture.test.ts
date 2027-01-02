@@ -18,14 +18,14 @@ describe("the architecture book", () => {
     expect(NODES).toHaveLength(30);
   });
 
-  it("answers each part with its name and the map's own sentence, and carries the limit, files and page the map gives it", () => {
+  it("answers each part with its name and the map's own sentence, and carries the limit, files and link the map gives it", () => {
     for (const node of NODES) {
       const question = byId(`architecture-${node.id}`);
 
       expect(question.answer, node.id).toEqual([`${node.label}: ${node.what}`]);
       expect(question.limit, node.id).toBe(node.scope);
       expect(question.sources, node.id).toEqual(node.evidence);
-      expect(question.follow, node.id).toEqual(node.follow ?? { label: "The architecture map", href: "/architecture" });
+      expect(question.follow, node.id).toEqual(node.follow);
     }
   });
 

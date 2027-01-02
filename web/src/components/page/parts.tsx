@@ -57,7 +57,7 @@ export function Checked() {
 
 /**
  * The detail behind a page's one idea: closed until someone asks, and open when the address points inside it, so a link
- * such as /devsecops/admission#production-without-qa lands on the words it names.
+ * to a section inside it lands on the words it names.
  */
 export function Fold({ id, openFor = id, summary, children, className }: {
   id?: string; openFor?: string; summary: string; children: ReactNode; className?: string;

@@ -52,6 +52,33 @@ export function makeStars(count: number, seed: number = STAR_SEED): Star[] {
   });
 }
 
+/**
+ * How far the nearest stars drift sideways, in CSS pixels a second. Farther stars drift less. This is the one number that sets how
+ * fast the sky moves (the twinkle is a brightness, and the scroll follow is PARALLAX). It was 5, then 6.75 at the owner's word ("a little
+ * bit faster"), and is 13.5 at their next ("make the background stars move faster"): double the last, a drift you can watch across a
+ * page, which takes the nearest star a little over a minute to cross a 1,000px sky.
+ */
+export const DRIFT = 13.5;
+/** How much of the page's scroll the nearest stars follow (0.14 is 14%). Farther stars follow less, which is what gives the sky depth. */
+export const PARALLAX = 0.14;
+
+/** Nearer stars are the larger ones: 0.25 for a pinpoint to 1 for the largest. Worked out from the radius, so no star's place changes. */
+export function depth(star: Star): number {
+  return 0.25 + 0.75 * Math.min(1, Math.max(0, (star.r - 0.45) / 1.1));
+}
+
+const wrap = (value: number) => ((value % 1) + 1) % 1;
+
+/**
+ * Where a star is after `seconds` of drifting and with the page scrolled `scroll` pixels, as fractions of the sky. It drifts
+ * sideways and, as the page scrolls down, rises more slowly than the page does; leaving one edge it returns by the other. With
+ * no time and no scroll it is exactly where `makeStars` put it.
+ */
+export function place(star: Star, seconds: number, scroll: number, width: number, height: number): { x: number; y: number } {
+  const near = depth(star);
+  return { x: wrap(star.x + (seconds * DRIFT * near) / width), y: wrap(star.y - (scroll * PARALLAX * near) / height) };
+}
+
 /** How bright a star is at this moment: its resting brightness, dipping by up to 30% as it twinkles. */
 export function twinkle(star: Star, seconds: number): number {
   return star.alpha * (0.7 + 0.3 * Math.sin(seconds * star.speed + star.phase));

@@ -25,7 +25,7 @@ The cluster is real and running, not a diagram or a demo. Public proof comes fir
 
 ## Operating Context
 
-- **Public site** (React/Vite served by a Python WSGI app) at `/`, with pages for the architecture map, a live view of the cluster, the CI/CD and security records, an About page, a Resume page and an Explore environment page.
+- **Public site** (React/Vite served by a Python WSGI app) at `/`, with pages for the skills the work uses, the interview questions and books, an About page and an Explore environment page.
 - **Private operations dashboard** at `/dashboard`: tailnet-only behind Keycloak, read-only, role-filtered. The public host never serves private routes or metrics.
 - **Explore environment:** four options (Argo CD, Jenkins, Grafana, Homepage) open the real services, each behind its own Keycloak login. A visitor needs both the temporary login and a device on the invited tailnet.
 - **Delivery:** commits go through Jenkins CI, and a separate GitOps repository promoted by Argo CD owns each environment. Deployment of the site goes through that existing pipeline.
@@ -36,11 +36,11 @@ The cluster is real and running, not a diagram or a demo. Public proof comes fir
 - Only facts the site already publishes, or that were checked read-only against the cluster and repositories, may appear as claims. Unavailable data stays unavailable; samples are labelled.
 - The live status feed is shown only when the real source answers; the local stand-in used for visual checks must never be published.
 - **Contact:** the owner published an email address and a LinkedIn profile on 2026-12-21 (`content/profile.ts`); the phone number stays off the site. A booking link is not set yet. Access to the live environment is requested by email ("Ask for one" on Explore environment).
-- **Undecided or missing:** no biography yet; the owner will paste the About text. The Resume page is live and shows the owner's resume as supplied, without the phone number or email address, under the address line the owner asked for ("46 Lynn, Massachusetts").
+- **Undecided or missing:** no biography yet; the owner will paste the About text. There is no Resume page: it was removed at the owner's word (2027-01-01), and `/resume` is the "not found" page.
 
 ## Brand Commitments
 
-The name is "Sebastien", role "Platform engineer", GitHub user `iam-sebastien`. The home wordmark reads PLATFORM LAB and the home headline reads "I run a seven-node Kubernetes platform with GitOps delivery." (it replaced "Watch from altitude" on 2026-12-26, at the owner's request, so the first screen reads as something a DevOps engineer built) over a status strip of three numbers counted from the public status feed; the footer reads "Platform Engineering Lab". The visual system itself lives in DESIGN.md.
+The name is "Sebastien", role "Platform engineer", GitHub user `iam-sebastien`. The site is named bashdojo, and the pages call it only that; the owner has said it is reached at its own domain, which no page names or links to, and no host name is configured from it (the bare word `bashdojo` also stays in file names, browser storage keys and other identifiers). The wordmark in the header, the footer and the top of the home page reads "bashdojo", with "dojo" in the accent, and the author line reads "Built and run by Sebastien Atemnkeng". The home headline reads "I build, ship, run and manage a 7-node Kubernetes platform for" followed by a word that is typed out and replaced (DevOps, DevSecOps, AI DevOps, AI Agents, AI Infrastructure, Platform Engineering, SRE Engineering), over a window that replays one recorded pipeline run; its two buttons are "See the architecture" and "Explore environment". Every page has its own title, written "<Page> · bashdojo" (the home page: "bashdojo | A homelab run like production"). The visual system itself lives in DESIGN.md.
 
 ## Evidence on Hand
 

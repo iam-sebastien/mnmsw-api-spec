@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { STAR_SEED, makeStars, starCount, twinkle } from "./stars";
+import { DRIFT, PARALLAX, STAR_SEED, depth, makeStars, place, starCount, twinkle } from "./stars";
 
 describe("starCount", () => {
   it("grows with the area, and stays between a sparse sky and a crowd", () => {
@@ -69,5 +69,52 @@ describe("twinkle", () => {
     const seen = new Set(Array.from({ length: 40 }, (_, index) => twinkle(star, index * 0.2).toFixed(4)));
     expect(seen.size).toBeGreaterThan(10);
     expect(twinkle(star, 5)).toBeCloseTo(twinkle(star, 5 + (Math.PI * 2) / star.speed), 9);
+  });
+});
+
+describe("place", () => {
+  const stars = makeStars(120);
+  const small = stars.reduce((one, other) => (other.r < one.r ? other : one));
+  const large = stars.reduce((one, other) => (other.r > one.r ? other : one));
+
+  it("is exactly where the star was made when no time has passed and the page is not scrolled", () => {
+    for (const star of stars) expect(place(star, 0, 0, 1440, 900)).toEqual({ x: star.x, y: star.y });
+  });
+
+  it("gives larger stars more depth, between a quarter and the whole", () => {
+    expect(depth(small)).toBeGreaterThanOrEqual(0.25);
+    expect(depth(large)).toBeLessThanOrEqual(1);
+    expect(depth(large)).toBeGreaterThan(depth(small));
+  });
+
+  it("drifts sideways at a few pixels a second, the large stars faster, and never up or down", () => {
+    const moved = (star: (typeof stars)[number]) => (place(star, 10, 0, 1000, 800).x - star.x) * 1000;
+    expect(moved(large)).toBeCloseTo(10 * DRIFT * depth(large), 6);
+    expect(moved(large)).toBeGreaterThan(moved(small));
+    // A drift, not a rush: the nearest star takes at least 50 seconds to cross a 1,000px sky.
+    expect(DRIFT).toBeGreaterThan(0);
+    expect(DRIFT).toBeLessThanOrEqual(20);
+    expect(place(large, 10, 0, 1000, 800).y).toBe(large.y);
+  });
+
+  it("rises more slowly than the page as it scrolls down, the large stars more than the small", () => {
+    const rose = (star: (typeof stars)[number]) => (star.y - place(star, 0, 400, 1000, 800).y + 1) % 1 * 800;
+    expect(rose(large)).toBeCloseTo(400 * PARALLAX * depth(large), 6);
+    expect(rose(large)).toBeLessThan(400);
+    expect(rose(large)).toBeGreaterThan(rose(small));
+  });
+
+  it("returns by the opposite edge, and always stays inside the sky", () => {
+    const edge = { ...large, x: 0.999, y: 0.001 };
+    // Far enough along to have drifted 1,200px off a 1,000px sky, whatever DRIFT is: it has come back in from the left edge.
+    expect(place(edge, 1200 / DRIFT, 600, 1000, 800).x).toBeLessThan(0.5);
+    expect(place(edge, 0, 600, 1000, 800).y).toBeGreaterThan(0.5);
+    for (const star of stars) for (const [seconds, scroll] of [[0, 0], [3600, 25000], [86400, 0], [0, -300]] as const) {
+      const at = place(star, seconds, scroll, 1440, 900);
+      expect(at.x).toBeGreaterThanOrEqual(0);
+      expect(at.x).toBeLessThan(1);
+      expect(at.y).toBeGreaterThanOrEqual(0);
+      expect(at.y).toBeLessThan(1);
+    }
   });
 });

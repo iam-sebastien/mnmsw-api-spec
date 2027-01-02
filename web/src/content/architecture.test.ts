@@ -3,7 +3,7 @@ import { EDGES, FLOWS, LANES, NODES, SERVICE_CARDS } from "./architecture";
 
 const PUBLIC_REPOSITORY = /^https:\/\/github\.com\/iam-sebastien\/(mnmsw-api-spec|mnmsw-k8s)\//;
 const FORBIDDEN = [/\.lab\.internal/i, /lab\.internal/i, /\.ts\.net/i, /\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b/, /\bk8s-(cp|w)\d/i, /\.svc(\.cluster\.local)?\b/i];
-const ROUTES = new Set(["/kubernetes", "/kubernetes/inventory", "/kubernetes/restore-drill", "/ci-cd/run", "/devsecops/admission", "/observability", "/environment"]);
+const ROUTES = new Set(["/environment"]);
 
 describe("architecture map content", () => {
   it("gives every box a unique id, a lane that exists and a source in the public repositories", () => {

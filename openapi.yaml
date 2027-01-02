@@ -4,7 +4,7 @@ openapi: 3.0.3
 info:
   title: mnmsw-api-spec
   version: 1.0.0
-  description: Platform Engineering Lab web service with preserved machine routes and sanitized live public status.
+  description: bashdojo web service with preserved machine routes and sanitized live public status.
 servers:
   - url: http://localhost:8080
 paths:
@@ -39,6 +39,18 @@ paths:
               schema:
                 type: string
                 example: ok
+  /robots.txt:
+    get:
+      summary: The crawler rules (every public page may be read; no host, no sitemap)
+      operationId: getRobots
+      responses:
+        "200":
+          description: The rules
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: "User-agent: *\nAllow: /\n"
   /api/greet:
     get:
       summary: Return a greeting for a validated name

@@ -1,34 +1,54 @@
 /* The primary navigation: four links, the current one marked by more than colour. */
 /* The current page is marked by more than colour (WCAG 1.4.1). */
-.site-header .nav-links > a[aria-current] { text-decoration: underline; text-decoration-color: var(--gold); text-decoration-thickness: 1px; text-underline-offset: 6px; }
-.site-header :is(a, summary):focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+.site-header .nav-links > a[aria-current] { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 6px; }
+.site-header :is(a, summary):focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 
-/* The foot of every page: a dusk horizon glow under one line of text, the sky at the top of the page turned over. */
-.site-footer { position: relative; isolation: isolate; overflow: hidden; margin-top: var(--space-block); }
-.site-footer .footer { padding-bottom: 44px; border-top: 0; }
-.site-footer::before {
-  position: absolute; inset: 0 -20%; z-index: -1; content: "";
-  /* The links stand on whatever sky is behind the foot, and at the end of the home page that is the sunlit cloud band. The dark scrim
-     is what they are read against: at .82 over even a white sky the footer's text is 5.9 to 1 (styles/footerScrim.test.ts). */
-  background:
-    linear-gradient(to bottom, transparent, rgba(10, 16, 40, .82) 44px),
-    radial-gradient(60% 165% at 50% 118%, rgba(214, 189, 145, .4), rgba(134, 170, 166, .13) 44%, transparent 72%);
-  animation: footer-drift 24s ease-in-out infinite alternate;
+/* The foot of every page: who this is, then the pages and the ways to get in touch, in two columns (components/SiteFooter.tsx).
+   It stands on the page's own navy, a little darker, so there is no sky behind its text to contrast against: --muted on --bg is 9:1. */
+/* While a page's code is still on its way the frame holds one line, "Loading…" (components/RouteFallback.tsx). A footer under that line would sit
+   near the top of the window and be pushed out of it when the page mounts (a layout shift of 0.67 on /study and /progress), so it waits for the
+   page and then appears below it, where nothing has ever seen it move. */
+.site-frame:has([data-route-loading]) > .site-footer { display: none; }
+.route-error p:not(.eyebrow) { max-width: var(--measure); color: var(--muted); }
+.route-error__actions { display: flex; flex-wrap: wrap; gap: 0 28px; }
+.site-footer { margin-top: var(--space-block); border-top: 1px solid var(--line); background: rgba(7, 14, 26, 0.7); }
+.footer-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr); gap: 40px clamp(32px, 6vw, 96px); padding-block: 56px 16px; }
+.footer-name { display: flex; align-items: center; gap: 12px; margin: 0; font-size: 1.25rem; }
+.footer-mark { flex: 0 0 auto; width: 28px; height: 28px; color: var(--ink); }
+.footer-by { margin: 8px 0 0; color: var(--muted); font-size: var(--fs-small); }
+.footer-line { max-width: 22rem; margin: 8px 0 0; color: var(--muted); font-size: var(--fs-small); }
+.footer-nav { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 32px 24px; }
+/* The pages flow into two columns of their own, so the list stays about as tall as the contact column. */
+.footer-col--pages ul { columns: 2; column-gap: 24px; }
+.footer-col--pages li { break-inside: avoid; }
+.footer-col h2 { margin: 0 0 8px; color: var(--ink); font-size: var(--fs-small); font-weight: 650; letter-spacing: 0; }
+.footer-col ul { margin: 0; padding: 0; list-style: none; }
+.footer-col a { display: inline-flex; align-items: center; min-height: var(--hit); min-width: var(--hit); color: var(--muted); font-size: var(--fs-small); transition: color 180ms ease; }
+.footer-col a:hover { color: var(--ink); }
+.footer-col a:focus-visible { border-radius: 4px; outline: 2px solid var(--accent); outline-offset: 2px; }
+.footer-base { display: flex; justify-content: flex-end; padding-bottom: 16px; }
+.footer-base:empty { display: none; }
+.motion-toggle { display: inline-flex; align-items: center; gap: 8px; min-height: var(--hit); padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-size: var(--fs-small); cursor: pointer; transition: color 180ms ease, border-color 180ms ease; }
+.motion-toggle:hover { color: var(--ink); border-color: rgba(255, 255, 255, .28); }
+.motion-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.motion-toggle__mark { flex: none; }
+@media (max-width: 900px) { .footer-grid { grid-template-columns: minmax(0, 1fr); gap: 28px; } }
+@media (max-width: 600px) {
+  .footer-grid { padding-block: 40px 16px; }
+  .footer-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 20px; }
+  .footer-col--pages { grid-column: 1 / -1; }
 }
-.site-footer::after { position: absolute; inset: 0 0 auto; height: 1px; content: ""; background: linear-gradient(90deg, transparent, rgba(214, 189, 145, .5) 50%, transparent); }
-@keyframes footer-drift { to { transform: translateX(9%); } }
 
-/* Scroll-driven entrances: a block settles into place as it comes into view. Browsers without view timelines, and
-   anyone who asks for less motion, simply see the block. */
+/* Scroll-driven entrances: a block settles into place as it comes into view, 16px (it was 26, and a block inside a block moved twice as far).
+   Browsers without view timelines, anyone who asks for less motion, and anyone who paused motion on the page (hooks/motionPreference.ts) simply see the block. */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    .site-content :is(.ph-figures, .ph-next, .ph-checked, .fold, .chapters li, .live-page__ways li, .resume-role, .resume-skill, .infra-layer, .infra-who) {
+    html:not([data-motion="still"]) .site-content :is(.ph-figures, .ph-next, .ph-checked, .fold, .chapters li, .infra-layer, .infra-who) {
       animation: settle linear both; animation-timeline: view(); animation-range: entry 0% entry 38%;
     }
-    @keyframes settle { from { opacity: 0; translate: 0 26px; } to { opacity: 1; translate: none; } }
+    @keyframes settle { from { opacity: 0; translate: 0 16px; } to { opacity: 1; translate: none; } }
   }
 }
-@media (prefers-reduced-motion: reduce) { .site-footer::before { animation: none; } }
 
 /* The slot at the end of the bar for one page's own small tool (components/SiteHeader.tsx): nothing, unless a page fills it. When it is
    filled the links keep the right-hand side, and on the phone bar the Menu button takes the free space so the two sit together. */
