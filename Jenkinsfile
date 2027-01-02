@@ -14,31 +14,42 @@
 //               checks both again
 //   Deliver     with UP_TO=deliver: hands the signed image to     (no pod)
 //               the job mnmsw-api-spec-deliver, which opens
-//               the pull requests for staging and production,
-//               runs DAST against staging with OWASP ZAP and waits for an
-//               approval (Jenkinsfile.deliver). The approval is a step in
-//               THAT job's page, not in this one; DELIVER_UP_TO says how far
-//               it goes (default prod: all of it)
+//               the pull requests for dev and staging and runs
+//               DAST against staging with OWASP ZAP (Jenkinsfile.deliver);
+//               DELIVER_UP_TO says how far it goes (default qa: all of
+//               it; a run started by a GitHub push goes to dev only).
+//               Production is a promotion of its own, later: the QA
+//               sign-off (job mnmsw-api-spec-signoff), then the job
+//               mnmsw-api-spec-release
 //
-// The source checks run on EVERY run and cannot be disabled by a build parameter. Gitleaks fails on any finding.
+// The source checks run on every run that builds an image and cannot be disabled by a build parameter (a recovery run
+// that reuses IMAGE_REF builds nothing and skips them, see below). Gitleaks fails on any finding.
 // Trivy and SonarQube fail on findings or quality gate failures. SonarQube uses the Jenkins global installation
-// `SonarQube` and the Global Secret Text credential `sonarqube-mnmsw-sample-app`.
+// `SonarQube` for its address and the Secret `jenkins-credentials` in the `ci` namespace for its token (see below).
 // Success and failure notifications use the Slack plugin with the Secret Text credential `slack-ci-token`.
 // The image tag is <VERSION>-<12 hex of the commit>-<build number>, for example 0.1.0-c854ab69546e-11: the SemVer from the
 // VERSION file, then the identity of this build. The build's name in Jenkins shows the same.
 //
-// MANUAL for now, in steps. The 7 cluster nodes share one HDD, and pulling a big image is what stalled the control
-// plane during the Phase 3 rollout, so each tool image is introduced alone: run UP_TO=test, then build, then scan,
-// then sign, with the control plane calm in between. Each run goes UP TO the stage it names (the scan needs the image
-// the build pushed, so a scan run builds first).
+// ONE RUN IS THE WHOLE CI PIPELINE. With the default UP_TO=deliver a run does the source checks, the tests, the build,
+// the image scan and the signature, then hands the image to the delivery job. The image is built once, here: every
+// promotion after it (dev, staging, production) moves that same signed digest and never rebuilds. A smaller UP_TO stops
+// earlier, to try a stage alone; each run goes UP TO the stage it names and builds first when that stage needs an image.
+// IMAGE_REF and IMAGE_TAG are for recovery only: they reuse an image an earlier run built and pushed, for example to
+// sign it after a signing failure, without rebuilding it. Such a run skips the source checks and the tests: they belong
+// to the commit that image was built from, and they passed in the run that built it (a run builds only after they pass).
 //
 // Registry and signing Secrets in the `ci` namespace:
 //   registry-push  a Docker config.json for registry.lab.internal      scripts/seal-registry-push.sh in mnmsw-k8s
 //                  required to push; without it UP_TO=build makes a local-only image, while scan/sign/deliver fail
 //   cosign-key     cosign.key + its password + cosign.pub               scripts/seal-cosign-key.sh in mnmsw-k8s
 //                  required when UP_TO is sign or deliver; otherwise signing fails
-// SonarQube uses the Jenkins Global credential `sonarqube-mnmsw-sample-app`, a Project Analysis Token for
-// `mnmsw-api-spec`, selected by the Jenkins global installation named `SonarQube`.
+//   jenkins-credentials  key sonarqube-token: a SonarQube Project Analysis Token for `mnmsw-api-spec`
+//                  scripts/seal-jenkins-credentials.sh in mnmsw-k8s; required by the SAST stage, whose pod does not start without it
+// The SAST pod reads that token from the Secret itself (SONAR_TOKEN), not from Jenkins' credential store. A build runs
+// as the account `mnmsw-ci` when no person started it, and Jenkins looks a credential up as the job's identity, which
+// is `mnmsw-ci` too; the global store is readable only by SYSTEM, so the Jenkins credential
+// `sonarqube-mnmsw-sample-app` is invisible to every build (the scan then fails with HTTP 401). The Jenkins global
+// installation named `SonarQube` still gives the scanner the server address.
 //
 // Trivy fails the run on HIGH or CRITICAL findings, including findings that do not yet have a fix. A finding that has
 // no fix yet can only be accepted in the reviewed `.trivyignore.yaml` at the repository root: one entry per CVE, with a
@@ -77,24 +88,32 @@ def slackNotify(String color, String text) {
             tokenCredentialId: 'slack-ci-token', botUser: true, failOnError: false)
 }
 
-// How far this run goes. A run that Jenkins starts before it knows the parameter gets the default: test.
+// How far this run goes. A run that Jenkins starts before it knows the parameters gets deliver, the parameter's default.
 def reaches(String stageName) {
   def order = ['test': 1, 'build': 2, 'scan': 3, 'sign': 4, 'deliver': 5]
-  return order[params.UP_TO ?: 'test'] >= order[stageName]
+  return order[params.UP_TO ?: 'deliver'] >= order[stageName]
+}
+
+// A recovery run: IMAGE_REF names an image an earlier run built, so this run builds nothing (see the header).
+def reusesImage() {
+  return (params.IMAGE_REF ?: '').trim() != ''
 }
 
 pipeline {
   agent none
 
+  // Declared in jenkins/jobs.groovy too, in the same order: each seed run rewrites the job from that file.
+  // Change both; tests/test_jenkins_parameters.py fails when they differ.
   parameters {
-    choice(name: 'UP_TO', choices: ['test', 'build', 'scan', 'sign', 'deliver'],
-           description: 'The last stage to run. build creates the image; scan, sign and deliver require IMAGE_REF/IMAGE_TAG from the build run and never rebuild.')
+    // The first choice is the default, and the default is what a run gets when nobody picks: the whole pipeline.
+    choice(name: 'UP_TO', choices: ['deliver', 'sign', 'scan', 'build', 'test'],
+           description: 'How far this run goes. deliver, the default, is the whole pipeline: source checks, tests, build, image scan, signature, then the hand-over to mnmsw-api-spec-deliver. sign, scan, build and test stop after that stage, to try it alone.')
     string(name: 'IMAGE_REF', defaultValue: '',
-           description: 'For UP_TO=scan/sign/deliver: existing immutable image, registry.lab.internal/mnmsw-api-spec@sha256:<64 hex>. Copy from the build run artifact.')
+           description: 'Recovery only, normally empty. An image an earlier run built and pushed, registry.lab.internal/mnmsw-api-spec@sha256:<64 hex> (the image-ref.txt artifact of the run that built it). The run reuses it instead of building and skips the source checks and tests. Needs UP_TO=scan, sign or deliver.')
     string(name: 'IMAGE_TAG', defaultValue: '',
-           description: 'For UP_TO=scan/sign/deliver: tag paired with IMAGE_REF, copied from the build run artifact.')
-    choice(name: 'DELIVER_UP_TO', choices: ['prod', 'zap', 'staging', 'dev'],
-           description: 'Only with UP_TO=deliver: how far the delivery job mnmsw-api-spec-deliver goes. prod is the whole chain: dev, staging, the ZAP scan, the approval in THAT job\'s page, then production. The first time choose dev, which needs no ZAP image and no approval.')
+           description: 'Recovery only, with IMAGE_REF: the tag that run gave the image (its image-tag.txt).')
+    choice(name: 'DELIVER_UP_TO', choices: ['qa', 'staging', 'dev'],
+           description: 'Only with UP_TO=deliver: how far the delivery job mnmsw-api-spec-deliver goes. qa is the whole job: dev, staging, then the ZAP scan of staging. Production is not part of it: after QA, run mnmsw-api-spec-signoff, then mnmsw-api-spec-release. The first time choose dev, which needs no ZAP image.')
   }
 
   options {
@@ -154,30 +173,34 @@ spec:
         script {
           def suppliedRef = (params.IMAGE_REF ?: '').trim()
           def suppliedTag = (params.IMAGE_TAG ?: '').trim()
-          def needsArtifact = (params.UP_TO ?: 'test') in ['scan', 'sign', 'deliver']
-          if (needsArtifact && !suppliedRef) {
-            error("UP_TO=${params.UP_TO} does not build an image. Run UP_TO=build first, then copy image-ref.txt and image-tag.txt into IMAGE_REF and IMAGE_TAG.")
+          // Normal runs leave both empty and build. Both set = a recovery run (see the header).
+          if (suppliedTag && !suppliedRef) {
+            error('IMAGE_TAG goes with IMAGE_REF. Leave both empty to build a new image.')
           }
-          if (suppliedRef && params.UP_TO == 'build') {
-            error('UP_TO=build creates a new image and cannot accept an existing IMAGE_REF. Use UP_TO=scan, sign or deliver to reuse it.')
+          if (suppliedRef && !reaches('scan')) {
+            error("IMAGE_REF reuses an image that is already built, so UP_TO must be scan, sign or deliver, not ${params.UP_TO}. Leave IMAGE_REF empty to build.")
           }
           if (suppliedRef && !(suppliedRef ==~ 'registry\\.lab\\.internal/mnmsw-api-spec@sha256:[0-9a-f]{64}')) {
             error('IMAGE_REF must be registry.lab.internal/mnmsw-api-spec@sha256:<64 lowercase hex characters>.')
           }
-          if (needsArtifact && !(suppliedTag ==~ '[0-9]+\\.[0-9]+\\.[0-9]+[A-Za-z0-9._-]*-[0-9a-f]{12}-[0-9]+')) {
+          if (suppliedRef && !(suppliedTag ==~ '[0-9]+\\.[0-9]+\\.[0-9]+[A-Za-z0-9._-]*-[0-9a-f]{12}-[0-9]+')) {
             error('IMAGE_TAG must be the tag paired with IMAGE_REF, for example 0.1.0-c854ab69546e-11.')
           }
           if (suppliedRef) {
             env.IMAGE_REF = suppliedRef
             env.IMAGE_TAG = suppliedTag
             currentBuild.displayName = "#${env.BUILD_NUMBER} ${env.IMAGE_TAG} (reuse)"
-            echo "REUSING immutable artifact ${env.IMAGE_REF}; no image build will run."
+            echo "REUSING ${env.IMAGE_REF}: no build, and no source checks or tests (they passed in the run that built it)."
           }
         }
       }
     }
 
     stage('Source: secrets in the git history (Gitleaks)') {
+      when {
+        beforeAgent true
+        expression { !reusesImage() }
+      }
       agent {
         kubernetes {
           yaml """
@@ -201,7 +224,7 @@ spec:
         allowPrivilegeEscalation: false
         capabilities: { drop: [ALL] }
     - name: tools
-      image: ghcr.io/iam-sebastien/mnmsw-api-spec-ci-tools:1.34.13-cd82c34ecada
+      image: ghcr.io/iam-sebastien/mnmsw-api-spec-ci-tools:1.34.13-8c42e59871b9
       command: ["sleep"]
       args: ["infinity"]
       resources:
@@ -224,6 +247,10 @@ spec:
     }
 
     stage('SCA | Source dependencies, Dockerfile & licences (Trivy)') {
+      when {
+        beforeAgent true
+        expression { !reusesImage() }
+      }
       agent {
         kubernetes {
           yaml """
@@ -238,13 +265,11 @@ spec:
     fsGroup: 1000
     seccompProfile: { type: RuntimeDefault }
   volumes:
+    # In memory: Trivy's client cache (the misconfiguration checks, a few MB) and its temporary files. The
+    # vulnerability database is not here at all: it lives on the in-cluster Trivy server (mnmsw-k8s,
+    # platform/trivy-server), in memory too, because every VM's disk is the HDD that etcd uses.
     - name: tmp
-      emptyDir: {}
-    # Shared across the source and image scan pods (and across builds) by a PVC in mnmsw-k8s:
-    # platform/namespaces/trivy-cache.yaml. The two scan stages run one after the other, so ReadWriteOnce is enough.
-    - name: trivy-cache
-      persistentVolumeClaim:
-        claimName: trivy-cache
+      emptyDir: { medium: Memory, sizeLimit: 1Gi }
   containers:
     - name: jnlp
       image: ${jnlpImage()}
@@ -260,7 +285,13 @@ spec:
       args: ["3600"]
       env:
         - { name: HOME, value: /tmp }
-        - { name: TRIVY_CACHE_DIR, value: /trivy-cache }
+        - { name: TRIVY_CACHE_DIR, value: /tmp/trivy-cache }
+        # Client/server mode: the scans ask this server which packages are vulnerable. Its token is the server's own
+        # copy, sealed for `ci` by mnmsw-k8s scripts/seal-trivy-server-token.sh; Trivy reads TRIVY_TOKEN itself.
+        - { name: TRIVY_SERVER, value: "http://trivy-server.trivy-system.svc:4954" }
+        - name: TRIVY_TOKEN
+          valueFrom:
+            secretKeyRef: { name: trivy-server-token, key: token }
       resources:
         requests: { cpu: 250m, memory: 512Mi }
         limits: { cpu: "1", memory: 2Gi }
@@ -270,7 +301,6 @@ spec:
         readOnlyRootFilesystem: true
       volumeMounts:
         - { name: tmp, mountPath: /tmp }
-        - { name: trivy-cache, mountPath: /trivy-cache }
 """
         }
       }
@@ -279,10 +309,13 @@ spec:
         container('trivy') {
           // vuln: the pinned dependencies with a known fix. misconfig: the Dockerfile. license: the licences of those
           // dependencies. Secrets are Gitleaks' job (the stage before), so the secret scanner is off. This is the same
-          // image and flags are reused by the later image scan.
+          // image and flags are reused by the later image scan. --server: the database is on the Trivy server, and
+          // scripts/trivy-db-check.sh first refuses a server whose database is missing, half-downloaded or more than
+          // three days old.
           sh '''
             trivy --version
-            trivy fs --no-progress \
+            sh scripts/trivy-db-check.sh
+            trivy fs --no-progress --server "$TRIVY_SERVER" \
               --scanners vuln,misconfig,license \
               --severity HIGH,CRITICAL \
               --skip-dirs .git \
@@ -294,6 +327,10 @@ spec:
     }
 
     stage('Test') {
+      when {
+        beforeAgent true
+        expression { !reusesImage() }
+      }
       agent {
         kubernetes {
           yaml """
@@ -308,8 +345,11 @@ spec:
     fsGroup: 1000
     seccompProfile: { type: RuntimeDefault }
   volumes:
+    # In memory (tmpfs), not on the node's disk: npm installs about 10,000 files here, and every VM's disk is
+    # the one HDD that etcd writes to as well. On disk, this stage pushed control-plane IO wait from about 18%
+    # to 46% (build #27, 2026-12-20). What is written here counts against the writing container's memory limit.
     - name: tmp
-      emptyDir: {}
+      emptyDir: { medium: Memory, sizeLimit: 1536Mi }
   containers:
     - name: jnlp
       image: ${jnlpImage()}
@@ -337,11 +377,45 @@ spec:
         readOnlyRootFilesystem: true
       volumeMounts:
         - { name: tmp, mountPath: /tmp }
+    - name: node
+      image: docker.io/library/node:26.7.0-bookworm-slim@sha256:ee507d1bb1ba6902cbe0fe1e618610146dbb1b350708cbf41f7a300f1ec7396e
+      command: ["sleep"]
+      args: ["3600"]
+      env:
+        - { name: HOME, value: /tmp }
+        - { name: NPM_CONFIG_CACHE, value: /tmp/npm-cache }
+      # 512Mi for node itself, as before, plus what npm keeps in /tmp: node_modules (about 250 MB) and its cache.
+      resources:
+        requests: { cpu: 100m, memory: 1Gi }
+        limits: { cpu: 500m, memory: 2Gi }
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities: { drop: [ALL] }
+        readOnlyRootFilesystem: true
+      volumeMounts:
+        - { name: tmp, mountPath: /tmp }
 """
         }
       }
       steps {
         sh 'git log -1 --format="%h %an: %s"'
+        container('node') {
+          // The frontend is checked in a copy under /tmp, which is in memory (see the pod above), so node_modules
+          // and npm's cache never reach a disk. Only the built bundle comes back to the workspace: the Python tests
+          // serve it. Vite writes it to ../app/static/ui, which from /tmp/web is /tmp/app/static/ui.
+          sh '''
+            rm -rf /tmp/web /tmp/app
+            cp -R web /tmp/web
+            (
+              cd /tmp/web
+              npm ci
+              npm test
+              npm run build
+            )
+            rm -rf app/static/ui
+            cp -R /tmp/app/static/ui app/static/ui
+          '''
+        }
         container('python') {
           script {
             // The test tool is installed with `--require-hashes` like the runtime dependency in the image.
@@ -373,6 +447,10 @@ spec:
     }
 
     stage('SAST | Static code analysis (SonarQube)') {
+      when {
+        beforeAgent true
+        expression { !reusesImage() }
+      }
       agent {
         kubernetes {
           yaml """
@@ -406,6 +484,10 @@ spec:
         - { name: HOME, value: /tmp }
         - { name: SONAR_USER_HOME, value: /tmp/.sonar }
         - { name: SONAR_SCANNER_JAVA_OPTS, value: "-Xmx1g" }
+        # The scanner reads SONAR_TOKEN itself. The Secret is sealed for `ci` by mnmsw-k8s scripts/seal-jenkins-credentials.sh.
+        - name: SONAR_TOKEN
+          valueFrom:
+            secretKeyRef: { name: jenkins-credentials, key: sonarqube-token }
       resources:
         requests: { cpu: 250m, memory: 768Mi }
         limits: { cpu: "1", memory: 2Gi }
@@ -419,7 +501,7 @@ spec:
         }
       }
       steps {
-        echo 'SAST: SonarQube analyzes the service using its Jenkins global integration and the unit-test coverage report.'
+        echo 'SAST: SonarQube analyzes the service using the Jenkins global installation (server address), the token from Secret jenkins-credentials and the unit-test coverage report.'
         // The coverage report the Test stage wrote (a different pod, so it was stashed there).
         unstash 'coverage'
         container('sonar') {
@@ -433,7 +515,7 @@ spec:
     stage('Build and push image (Kaniko)') {
       when {
         beforeAgent true
-        expression { params.UP_TO == 'build' && !(params.IMAGE_REF ?: '').trim() }
+        expression { reaches('build') && !reusesImage() }
       }
       agent {
         kubernetes {
@@ -538,7 +620,7 @@ spec:
             writeFile file: 'image-ref.txt', text: "${env.IMAGE_REF}\n"
             writeFile file: 'image-tag.txt', text: "${env.IMAGE_TAG}\n"
             archiveArtifacts artifacts: 'image-ref.txt,image-tag.txt', fingerprint: true
-            echo 'Artifact coordinates archived. Use these exact values for a later scan, sign or deliver run; do not rebuild.'
+            echo 'Artifact coordinates archived. Only a recovery run needs them (IMAGE_REF, IMAGE_TAG); it reuses this image without rebuilding.'
           }
         }
       }
@@ -563,11 +645,11 @@ spec:
     fsGroup: 1000
     seccompProfile: { type: RuntimeDefault }
   volumes:
+    # In memory: Trivy's client cache (the misconfiguration checks, a few MB) and its temporary files. The
+    # vulnerability database is not here at all: it lives on the in-cluster Trivy server (mnmsw-k8s,
+    # platform/trivy-server), in memory too, because every VM's disk is the HDD that etcd uses.
     - name: tmp
-      emptyDir: {}
-    - name: trivy-cache
-      persistentVolumeClaim:
-        claimName: trivy-cache
+      emptyDir: { medium: Memory, sizeLimit: 1Gi }
     - name: lab-ca
       configMap:
         name: lab-ca
@@ -591,9 +673,15 @@ spec:
       args: ["3600"]
       env:
         - { name: HOME, value: /tmp }
-        - { name: TRIVY_CACHE_DIR, value: /trivy-cache }
-        # Where Trivy finds the registry login (config.json), and the lab CA next to the system CAs: the vulnerability
-        # database still downloads from a public host, the image is read from registry.lab.internal.
+        - { name: TRIVY_CACHE_DIR, value: /tmp/trivy-cache }
+        # Client/server mode: the scans ask this server which packages are vulnerable. Its token is the server's own
+        # copy, sealed for `ci` by mnmsw-k8s scripts/seal-trivy-server-token.sh; Trivy reads TRIVY_TOKEN itself.
+        - { name: TRIVY_SERVER, value: "http://trivy-server.trivy-system.svc:4954" }
+        - name: TRIVY_TOKEN
+          valueFrom:
+            secretKeyRef: { name: trivy-server-token, key: token }
+        # Where Trivy finds the registry login (config.json), and the lab CA next to the system CAs: the image is read
+        # from registry.lab.internal.
         - { name: DOCKER_CONFIG, value: /run/registry-push }
         - { name: SSL_CERT_DIR, value: /etc/lab-ca }
       resources:
@@ -605,7 +693,6 @@ spec:
         readOnlyRootFilesystem: true
       volumeMounts:
         - { name: tmp, mountPath: /tmp }
-        - { name: trivy-cache, mountPath: /trivy-cache }
         - { name: lab-ca, mountPath: /etc/lab-ca/ca.crt, subPath: ca.crt, readOnly: true }
         - { name: registry-push, mountPath: /run/registry-push, readOnly: true }
 """
@@ -623,12 +710,13 @@ spec:
           // First the vulnerability report, then the SBOM (CycloneDX) of the same image, which Cosign attests next.
           sh '''
             trivy --version
-            trivy image --no-progress --image-src remote \
+            sh scripts/trivy-db-check.sh
+            trivy image --no-progress --server "$TRIVY_SERVER" --image-src remote \
               --severity HIGH,CRITICAL \
               --ignorefile .trivyignore.yaml \
               --exit-code "$TRIVY_EXIT_CODE" \
               "$IMAGE_REF"
-            trivy image --no-progress --image-src remote \
+            trivy image --no-progress --server "$TRIVY_SERVER" --image-src remote \
               --format cyclonedx --output sbom.cdx.json \
               "$IMAGE_REF"
           '''
@@ -682,7 +770,8 @@ spec:
         allowPrivilegeEscalation: false
         capabilities: { drop: [ALL] }
     - name: cosign
-      image: ghcr.io/sigstore/cosign/cosign:v3.1.6@sha256:7d08ec40d6f6fd9ced81a498c367ee6d4dd90d73218f58a791f78661bdbef769
+      # Stable Cosign is bundled in the pinned CI tools image, which provides the shell Jenkins needs for this container.
+      image: ghcr.io/iam-sebastien/mnmsw-api-spec-ci-tools:1.34.13-8c42e59871b9
       command: ["sleep"]
       args: ["3600"]
       env:
@@ -710,13 +799,12 @@ spec:
           script {
             // The key is the Secret `cosign-key` (scripts/seal-cosign-key.sh in mnmsw-k8s). Jenkins runs a script with
             // `sh -xe`, and the shell's trace would print the key's password, so the script turns the trace off while it
-            // reads the password. It has no `#!` line on purpose: the cosign image has no /bin/sh (a `#!/bin/sh` script
-            // stopped with "script.sh.copy: not found"), only the `sh` that is found through PATH.
+            // reads the password. The CI tools image provides the shell and stable Cosign binary used by this container.
             if (!env.IMAGE_REF) {
-              error('REFUSED: signing requested but no immutable image artifact was supplied. Run UP_TO=build first.')
+              error('REFUSED: signing requested but this run has no pushed image digest.')
             } else if (params.IMAGE_REF?.trim() && params.UP_TO == 'deliver') {
-              // A delivery run consumes the existing digest. It verifies the signature and attestation, but never signs
-              // or rebuilds the image again. The separate UP_TO=sign run creates the signature for this same digest.
+              // A recovery delivery reuses a digest that is already signed (by the run that built it, or by a recovery
+              // UP_TO=sign run). It verifies the signature and the attestation, and never signs or rebuilds again.
               sh '''
                 test -r /run/cosign-key/cosign.pub || { echo "REFUSED: no public key for existing artifact verification."; exit 1; }
                 cosign verify --key /run/cosign-key/cosign.pub --insecure-ignore-tlog=true "$IMAGE_REF"
@@ -750,8 +838,8 @@ spec:
       }
     }
 
-    // Starts the delivery job and does NOT wait for it: that job spends hours waiting for people (two pull requests and an
-    // approval), and this one should not hold an executor for it. The delivery job checks the signature itself, so an image
+    // Starts the delivery job and does NOT wait for it: that job spends hours waiting for people (two pull requests),
+    // and this one should not hold an executor for it. The delivery job checks the signature itself, so an image
     // this run did not sign is refused here as well.
     stage('Hand over to delivery') {
       when { expression { reaches('deliver') } }
@@ -761,15 +849,29 @@ spec:
             error('REFUSED: delivery requested but the build did not produce a pushed image digest.')
           }
           // The delivery job's own default is dev, so without UP_TO here a delivery started by this run would stop after
-          // dev and never reach staging, the ZAP scan, the approval or production.
-          def deliverUpTo = params.DELIVER_UP_TO ?: 'prod'
+          // dev and never reach staging or the ZAP scan.
+          def deliverUpTo = params.DELIVER_UP_TO ?: 'qa'
+          // A run started by a GitHub push goes to dev only, whatever DELIVER_UP_TO says (a webhook cannot choose it): the dev
+          // promotion merges itself, and staging is a person's decision, made later for the image they pick (start
+          // mnmsw-api-spec-deliver with that image and UP_TO=qa). It also keeps a delivery from waiting hours on a staging
+          // pull request for every push.
+          if (currentBuild.getBuildCauses('com.cloudbees.jenkins.GitHubPushCause')) {
+            echo "Started by a GitHub push: delivering to dev only (DELIVER_UP_TO was ${deliverUpTo}). Staging is promoted by a person."
+            deliverUpTo = 'dev'
+          }
+          // An old job definition may still offer `prod`, which this chain no longer has: production is promoted by the job
+          // mnmsw-api-spec-release, after the QA sign-off. Go as far as this chain goes instead of failing after the build.
+          if (deliverUpTo == 'prod') {
+            echo 'DELIVER_UP_TO=prod no longer exists: production is promoted by mnmsw-api-spec-release after the QA sign-off. Delivering up to qa.'
+            deliverUpTo = 'qa'
+          }
           build job: 'mnmsw-api-spec-deliver', wait: false, parameters: [
             string(name: 'IMAGE_REF', value: env.IMAGE_REF),
             string(name: 'IMAGE_TAG', value: env.IMAGE_TAG),
             string(name: 'UP_TO', value: deliverUpTo),
             string(name: 'UPSTREAM_BUILD_URL', value: env.BUILD_URL),
           ]
-          echo "Delivery started up to ${deliverUpTo}. The approval before production is a step in the page of the job mnmsw-api-spec-deliver, not of this one."
+          echo "Delivery started up to ${deliverUpTo}. Production is promoted later by mnmsw-api-spec-release, after the QA sign-off in mnmsw-api-spec-signoff."
           slackNotify('warning', "HANDED OFF: ${env.JOB_NAME} #${env.BUILD_NUMBER} started mnmsw-api-spec-deliver for ${env.IMAGE_TAG} (up to ${deliverUpTo}). Delivery success or failure is reported by that job, not this one. (<${env.BUILD_URL}|Open>)")
         }
       }
@@ -780,10 +882,14 @@ spec:
     success {
       // A successful build that only handed the image to the delivery job is NOT a successful delivery. Say so in the
       // same message, so nobody reads "SUCCESS" as "deployed".
-      def handoff = (params.UP_TO ?: 'test') == 'deliver'
-      slackNotify('good', handoff
-        ? "SUCCESS: ${env.JOB_NAME} #${env.BUILD_NUMBER} handed ${env.IMAGE_TAG} to mnmsw-api-spec-deliver. The delivery result is reported there. (<${env.BUILD_URL}|Open>)"
-        : "SUCCESS: ${env.JOB_NAME} #${env.BUILD_NUMBER} (<${env.BUILD_URL}|Open>)")
+      // script { } is required: a declarative post block takes steps only, and a bare `def` there is a compile error
+      // ("Expected a step") that fails every run before its first stage.
+      script {
+        def handoff = reaches('deliver')
+        slackNotify('good', handoff
+          ? "SUCCESS: ${env.JOB_NAME} #${env.BUILD_NUMBER} handed ${env.IMAGE_TAG} to mnmsw-api-spec-deliver. The delivery result is reported there. (<${env.BUILD_URL}|Open>)"
+          : "SUCCESS: ${env.JOB_NAME} #${env.BUILD_NUMBER} (<${env.BUILD_URL}|Open>)")
+      }
     }
     failure {
       slackNotify('danger', "FAILURE: ${env.JOB_NAME} #${env.BUILD_NUMBER} (<${env.BUILD_URL}|Open>)")

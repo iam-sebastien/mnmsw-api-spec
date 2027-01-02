@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="auto" viewBox="0 0 1900 1100" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="title desc">
+  <title id="title">mnmsw-api-spec CI to CD boundary</title>
+  <desc id="desc">A detailed drawing showing a developer push, GitHub pull request checks, merge to main, Jenkins CI build and security stages, signed artifact handoff, and the arrow into a separate CD repository.</desc>
+  <defs>
+    <filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".018" numOctaves="1" seed="61" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.4"/></filter>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="4" orient="auto"><path d="M1 1L10 4 1 8" fill="none" stroke="#f5eef7" stroke-width="1.5"/></marker>
+    <marker id="greenArrow" markerWidth="12" markerHeight="12" refX="10" refY="4" orient="auto"><path d="M1 1L10 4 1 8" fill="none" stroke="#68e0ae" stroke-width="1.5"/></marker>
+    <style>
+      .lane{fill:#201a29;stroke:#675a72;stroke-width:2}.lane2{fill:#211c32;stroke:#8068ed;stroke-width:2}.out{fill:#173b38;stroke:#68e0ae;stroke-width:2}.box{fill:#2b2533;stroke:#eee9f2;stroke-width:2}.sec{fill:#42283e;stroke:#e47ca9;stroke-width:2}.build{fill:#253d5d;stroke:#72b1e6;stroke-width:2}.warn{fill:#523b26;stroke:#ffd36e;stroke-width:2}.line{fill:none;stroke:#f2ecf5;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.arrow{fill:none;stroke:#f2ecf5;stroke-width:2.2;stroke-linecap:round;marker-end:url(#arrow)}.flow{fill:none;stroke:#68e0ae;stroke-width:2.5;stroke-linecap:round;marker-end:url(#greenArrow)}.title{font:700 31px system-ui,sans-serif;fill:#fff;text-anchor:middle}.laneTitle{font:700 21px system-ui,sans-serif;fill:#ffd36e}.label{font:700 18px system-ui,sans-serif;fill:#fff;text-anchor:middle}.small{font:15px system-ui,sans-serif;fill:#d7cbdc;text-anchor:middle}.tiny{font:13px system-ui,sans-serif;fill:#aaa0af;text-anchor:middle}.note{font:700 19px system-ui,sans-serif;fill:#ffd36e;text-anchor:middle}
+    </style>
+  </defs>
+  <rect width="1900" height="1100" fill="#15121b"/>
+  <path d="M45 75Q480 55 950 72T1850 65M45 1045Q500 1028 950 1045T1850 1038" fill="none" stroke="#8d8293" stroke-width="1.5"/>
+  <text x="950" y="52" class="title">mnmsw-api-spec · CI → CD boundary</text>
+  <text x="950" y="82" class="small">developer change becomes a verified, signed artifact for the separate CD repository</text>
+
+  <!-- developer and GitHub event -->
+  <g transform="translate(70 145)">
+    <circle cx="58" cy="42" r="28" class="build"/><circle cx="58" cy="30" r="9" fill="#f2ecf5"/><path d="M36 72q22-27 44 0" class="line"/><path d="M40 104h38" class="line"/><text x="58" y="145" class="label">Developer</text><text x="58" y="170" class="small">git push</text>
+  </g>
+  <path d="M190 210Q230 190 270 210" class="arrow"/><text x="230" y="178" class="tiny">push branch</text>
+  <g transform="translate(275 155)">
+    <path d="M15 35L65 8 115 35 65 62Z M15 35v55l50 28 50-28V35" class="build"/><circle cx="65" cy="35" r="8" fill="#15121b" stroke="#f2ecf5" stroke-width="2"/><circle cx="30" cy="78" r="8" fill="#15121b" stroke="#f2ecf5" stroke-width="2"/><circle cx="100" cy="78" r="8" fill="#15121b" stroke="#f2ecf5" stroke-width="2"/><path d="M65 43v20M65 63L30 78M65 63l35 15" class="line"/><text x="65" y="145" class="label">GitHub</text><text x="65" y="170" class="small">branch + pull request</text>
+  </g>
+  <path d="M410 210Q450 190 490 210" class="arrow"/><text x="450" y="178" class="tiny">open PR</text>
+
+  <!-- GHA lane -->
+  <rect x="495" y="115" width="1055" height="260" rx="20" class="lane"/>
+  <text x="525" y="150" class="laneTitle">GitHub Actions · automatic pull-request and scheduled validation</text>
+  <g transform="translate(530 195)"><rect width="210" height="110" rx="14" class="sec"/><text x="105" y="32" class="label">Gitleaks</text><text x="105" y="59" class="small">secret history</text><text x="105" y="85" class="tiny">fail on findings</text></g><path d="M740 250H775" class="arrow"/>
+  <g transform="translate(780 195)"><rect width="210" height="110" rx="14" class="sec"/><text x="105" y="32" class="label">Trivy SCA</text><text x="105" y="59" class="small">source vuln + licence</text><text x="105" y="85" class="tiny">Dockerfile misconfig</text></g><path d="M990 250H1025" class="arrow"/>
+  <g transform="translate(1030 195)"><rect width="210" height="110" rx="14" class="box"/><text x="105" y="32" class="label">Tests</text><text x="105" y="59" class="small">unittest + coverage</text><text x="105" y="85" class="tiny">JUnit artifact</text></g><path d="M1240 250H1275" class="arrow"/>
+  <g transform="translate(1280 195)"><rect width="235" height="110" rx="14" class="build"/><text x="117" y="32" class="label">Build + smoke test</text><text x="117" y="59" class="small">runtime image</text><text x="117" y="85" class="tiny">healthz + greet</text></g>
+  <text x="1020" y="345" class="tiny">PR gate · no registry publish</text>
+
+  <path d="M1550 250Q1610 250 1660 290" class="flow"/><text x="1600" y="220" class="note">checks pass</text>
+  <g transform="translate(1655 245)"><path d="M55 5l43 24v45L55 98 12 74V29Z" class="out"/><path d="M33 57l17 17 28-35" class="line"/><text x="55" y="135" class="label">Merge main</text><text x="55" y="160" class="small">release eligible</text></g>
+
+  <!-- Jenkins lane -->
+  <rect x="80" y="430" width="1500" height="285" rx="20" class="lane2"/>
+  <text x="110" y="465" class="laneTitle">Jenkinsfile · controlled CI release build</text>
+  <text x="110" y="492" class="tiny" text-anchor="start">Manual `UP_TO` run. This repository owns the CI artifact; deployment is not performed here.</text>
+  <g transform="translate(110 535)"><rect width="215" height="120" rx="14" class="sec"/><text x="107" y="34" class="label">Source gates</text><text x="107" y="62" class="small">Gitleaks + Trivy</text><text x="107" y="88" class="tiny">SCA · licences</text></g><path d="M325 595H365" class="arrow"/>
+  <g transform="translate(370 535)"><rect width="215" height="120" rx="14" class="box"/><text x="107" y="34" class="label">SAST</text><text x="107" y="62" class="small">SonarQube</text><text x="107" y="88" class="tiny">coverage + gate</text></g><path d="M585 595H625" class="arrow"/>
+  <g transform="translate(630 535)"><rect width="215" height="120" rx="14" class="build"/><text x="107" y="34" class="label">Kaniko</text><text x="107" y="62" class="small">Nexus push</text><text x="107" y="88" class="tiny">immutable digest</text></g><path d="M845 595H885" class="arrow"/>
+  <g transform="translate(890 535)"><rect width="215" height="120" rx="14" class="sec"/><text x="107" y="34" class="label">Image SCA</text><text x="107" y="62" class="small">Trivy + SBOM</text><text x="107" y="88" class="tiny">CycloneDX</text></g><path d="M1105 595H1145" class="arrow"/>
+  <g transform="translate(1150 535)"><rect width="215" height="120" rx="14" class="sec"/><text x="107" y="34" class="label">Cosign</text><text x="107" y="62" class="small">sign + attest</text><text x="107" y="88" class="tiny">verify evidence</text></g><path d="M1365 595H1405" class="flow"/>
+  <g transform="translate(1410 535)"><rect width="135" height="120" rx="14" class="out"/><text x="67" y="34" class="label" style="font-size:15px">Handoff</text><text x="67" y="62" class="tiny">digest</text><text x="67" y="84" class="tiny">SBOM</text></g>
+  <g transform="translate(1590 485)"><rect width="240" height="80" rx="14" class="box"/><text x="120" y="33" class="label">Slack</text><text x="120" y="57" class="tiny">CI status + handoff</text></g><path d="M1545 595Q1580 565 1630 565" class="arrow"/>
+
+  <!-- CD boundary -->
+  <path d="M1475 655Q1475 750 1475 805" class="flow"/>
+  <text x="1475" y="735" class="note">signed artifact contract</text>
+  <rect x="1130" y="815" width="690" height="150" rx="22" class="out"/>
+  <text x="1475" y="855" class="label" style="font-size:25px">CD repository</text>
+  <text x="1475" y="885" class="small">consumes the verified image digest + tag + SBOM + evidence</text>
+  <text x="1475" y="915" class="tiny">deployment, environments, DAST, promotion, Argo CD and admission live there</text>
+  <text x="800" y="1030" class="small">CI responsibility ends at a reproducible, scanned, signed artifact.</text>
+</svg>

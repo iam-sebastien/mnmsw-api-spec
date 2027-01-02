@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="auto" viewBox="0 0 1600 700" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="title desc">
+  <title id="title">mnmsw-api-spec CI pipeline overview</title>
+  <desc id="desc">A hand-drawn overview of the CI pipeline from source code through validation, image build, scanning, SBOM, Cosign signing and handoff to a separate CD repository.</desc>
+  <defs>
+    <filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".018" numOctaves="1" seed="51" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.5"/></filter>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="4" orient="auto"><path d="M1 1L10 4 1 8" fill="none" stroke="#f5eef7" stroke-width="1.5"/></marker>
+    <style>.ink{fill:none;stroke:#f5eef7;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;filter:url(#rough)}.thin{fill:none;stroke:#9b8fa1;stroke-width:1.5;stroke-linecap:round;filter:url(#rough)}.arrow{fill:none;stroke:#f5eef7;stroke-width:2.3;stroke-linecap:round;marker-end:url(#arrow);filter:url(#rough)}.txt{font:700 23px 'Chalkboard SE','Comic Sans MS',cursive;fill:#f5eef7;text-anchor:middle}.sub{font:17px 'Chalkboard SE','Comic Sans MS',cursive;fill:#d1c6d5;text-anchor:middle}.tiny{font:14px 'Chalkboard SE','Comic Sans MS',cursive;fill:#a89eae;text-anchor:middle}.note{font:700 19px 'Chalkboard SE','Comic Sans MS',cursive;fill:#ffd36e;text-anchor:middle}.git{fill:#2089d7;stroke:#f5eef7;stroke-width:2}.jenkins{fill:#8068ed;stroke:#f5eef7;stroke-width:2}.security{fill:#db5b79;stroke:#f5eef7;stroke-width:2}.image{fill:#f47b55;stroke:#f5eef7;stroke-width:2}.artifact{fill:#43c994;stroke:#f5eef7;stroke-width:2}</style>
+  </defs>
+  <rect width="1600" height="700" fill="#17131d"/>
+  <path d="M45 75Q400 55 800 72T1555 65M45 650Q400 635 800 650T1555 642" class="thin" opacity=".55"/>
+  <text x="800" y="58" class="txt" style="font-size:34px">mnmsw-api-spec</text>
+  <text x="800" y="91" class="sub">CI pipeline · build a trusted artifact for the CD repository</text>
+
+  <g transform="translate(55 220)"><path d="M12 35L62 8 112 35 62 62Z M12 35v55l50 28 50-28V35" class="git"/><circle cx="62" cy="35" r="8" fill="#17131d" stroke="#f5eef7" stroke-width="2"/><circle cx="27" cy="78" r="8" fill="#17131d" stroke="#f5eef7" stroke-width="2"/><circle cx="97" cy="78" r="8" fill="#17131d" stroke="#f5eef7" stroke-width="2"/><path d="M62 43v20M62 63L27 78M62 63l35 15" class="thin"/><text x="62" y="145" class="txt">Source</text><text x="62" y="170" class="sub">GitHub</text></g>
+  <path d="M185 290Q225 270 265 290" class="arrow"/>
+  <g transform="translate(270 225)"><circle cx="62" cy="62" r="53" class="jenkins"/><path d="M34 77l13-31 14 31M67 77l14-31 13 31M45 63h38" class="ink"/><text x="62" y="145" class="txt">Jenkins</text><text x="62" y="170" class="sub">CI run</text></g>
+  <path d="M390 290Q430 270 470 290" class="arrow"/>
+  <g transform="translate(475 225)"><path d="M60 4l51 28-17 63H26L9 32Z" class="security"/><path d="M36 58l17 17 31-37" class="ink"/><text x="60" y="137" class="txt">SCA</text><text x="60" y="162" class="sub">Trivy</text><text x="60" y="184" class="tiny">dependencies</text></g>
+  <path d="M600 290Q640 270 680 290" class="arrow"/>
+  <g transform="translate(685 225)"><path d="M60 4l51 28-17 63H26L9 32Z" class="security"/><path d="M36 58l17 17 31-37" class="ink"/><text x="60" y="137" class="txt">SAST</text><text x="60" y="162" class="sub">SonarQube</text><text x="60" y="184" class="tiny">quality gate</text></g>
+  <path d="M810 290Q850 270 890 290" class="arrow"/>
+  <g transform="translate(895 225)"><circle cx="62" cy="62" r="53" class="artifact"/><path d="M35 64l19 18 35-43" class="ink"/><text x="62" y="145" class="txt">Tests</text><text x="62" y="170" class="sub">coverage + JUnit</text></g>
+  <path d="M1020 290Q1060 270 1100 290" class="arrow"/>
+  <g transform="translate(1105 225)"><path d="M14 30L57 15l43 15-9 56H23Z" class="image"/><path d="M27 44l30-13 30 13-30 13Z" fill="#17131d" stroke="#f5eef7" stroke-width="1.5"/><text x="57" y="145" class="txt">Build</text><text x="57" y="170" class="sub">Kaniko + Nexus</text></g>
+  <path d="M1220 290Q1260 270 1300 290" class="arrow"/>
+  <g transform="translate(1305 225)"><path d="M62 5l49 27v52L62 110 13 84V32Z" class="security"/><path d="M34 58l20 20 35-43" class="ink"/><text x="62" y="145" class="txt">Sign</text><text x="62" y="170" class="sub">Cosign + SBOM</text></g>
+  <path d="M1425 290Q1460 270 1500 290" class="arrow"/>
+  <g transform="translate(1450 225)"><path d="M57 5l43 24v45L57 98 14 74V29Z" class="artifact"/><path d="M35 57l17 17 28-35" class="ink"/><text x="57" y="145" class="txt">Handoff</text><text x="57" y="170" class="tiny">signed digest → CD repo</text></g>
+
+  <path d="M1250 385Q1250 430 1170 455" class="arrow"/>
+  <g transform="translate(1000 420)"><path d="M57 5L105 31v47L57 104 9 78V31Z" class="jenkins"/><path d="M31 57h52M57 31v52" class="ink"/><text x="57" y="135" class="txt">Slack</text><text x="57" y="160" class="tiny">CI success · failure · handoff</text></g>
+  <text x="800" y="535" class="note">CI stops here — deployment and environment promotion belong to the separate CD repository</text>
+  <path d="M250 585Q800 565 1350 585" class="thin"/>
+  <text x="800" y="620" class="sub">Outputs: immutable image digest · image tag · CycloneDX SBOM · Trivy reports · JUnit · coverage · Cosign evidence</text>
+</svg>

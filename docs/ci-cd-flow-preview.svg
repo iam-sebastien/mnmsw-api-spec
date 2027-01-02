@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="auto" viewBox="0 0 1600 960" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="title desc">
+  <title id="title">mnmsw-api-spec DevSecOps pipeline</title>
+  <desc id="desc">A hand-drawn DevSecOps lifecycle from plan and code through build, test, security, release, deployment and operations, with promotion through dev, staging and production.</desc>
+  <defs>
+    <filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".018" numOctaves="1" seed="12" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.5"/></filter>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="4" orient="auto"><path d="M1 1L10 4 1 8" fill="none" stroke="#f3edf5" stroke-width="1.5"/></marker>
+    <style>
+      .line{fill:none;stroke:#f3edf5;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;filter:url(#rough)}
+      .faint{fill:none;stroke:#8d8293;stroke-width:1.5;stroke-linecap:round;filter:url(#rough)}
+      .arrow{fill:none;stroke:#f3edf5;stroke-width:2.3;stroke-linecap:round;marker-end:url(#arrow);filter:url(#rough)}
+      .security{fill:none;stroke:#ffcf70;stroke-width:2.2;stroke-dasharray:8 8;stroke-linecap:round;filter:url(#rough)}
+      .title{font:700 34px 'Chalkboard SE','Comic Sans MS',cursive;fill:#f3edf5;text-anchor:middle}
+      .node{font:700 22px 'Chalkboard SE','Comic Sans MS',cursive;fill:#f3edf5;text-anchor:middle}
+      .sub{font:17px 'Chalkboard SE','Comic Sans MS',cursive;fill:#d0c6d4;text-anchor:middle}
+      .tiny{font:14px 'Chalkboard SE','Comic Sans MS',cursive;fill:#a89eae;text-anchor:middle}
+      .note{font:700 20px 'Chalkboard SE','Comic Sans MS',cursive;fill:#ffcf70;text-anchor:middle}
+      .blue{fill:#2089d7;stroke:#f3edf5;stroke-width:2}.purple{fill:#8068ed;stroke:#f3edf5;stroke-width:2}.orange{fill:#f47b55;stroke:#f3edf5;stroke-width:2}.green{fill:#43c994;stroke:#f3edf5;stroke-width:2}.pink{fill:#db5b79;stroke:#f3edf5;stroke-width:2}
+    </style>
+  </defs>
+  <rect width="1600" height="960" fill="#17131d"/>
+  <path d="M50 82Q400 62 800 78T1550 70M50 875Q400 855 800 870T1550 862" class="faint" opacity=".55"/>
+  <text x="800" y="58" class="title">DEVSECOPS PIPELINE</text>
+  <text x="800" y="91" class="sub">mnmsw-api-spec · security is part of every stage</text>
+
+  <!-- lifecycle path -->
+  <text x="800" y="140" class="note">PLAN → CODE → BUILD → TEST → SECURE → RELEASE → DEPLOY → OPERATE</text>
+  <path d="M125 305 C300 185 515 185 690 305 S1060 425 1235 305 S1420 185 1490 295" class="line" opacity=".5"/>
+
+  <!-- Plan -->
+  <g transform="translate(70 240)">
+    <circle cx="70" cy="70" r="64" class="purple"/><path d="M40 43h60v55H40zM50 31v24M90 31v24M49 67h42M49 82h31" class="line"/>
+    <text x="70" y="158" class="node">PLAN</text><text x="70" y="183" class="sub">requirements</text>
+  </g>
+  <path d="M210 310Q240 300 270 310" class="arrow"/>
+
+  <!-- Code -->
+  <g transform="translate(275 240)">
+    <circle cx="70" cy="70" r="64" class="blue"/><path d="M39 54l30-25 30 25M39 86l30 25 30-25M69 30v79" class="line"/>
+    <text x="70" y="158" class="node">CODE</text><text x="70" y="183" class="sub">GitHub · PR</text>
+  </g>
+  <path d="M415 310Q445 300 475 310" class="arrow"/>
+
+  <!-- Build -->
+  <g transform="translate(480 240)">
+    <circle cx="70" cy="70" r="64" class="orange"/><path d="M35 64q5-35 35-35t35 35v34H35Z" class="line"/><circle cx="56" cy="58" r="8" fill="#fff"/><circle cx="84" cy="58" r="8" fill="#fff"/><circle cx="56" cy="58" r="3"/><circle cx="84" cy="58" r="3"/>
+    <text x="70" y="158" class="node">BUILD</text><text x="70" y="183" class="sub">Kaniko image</text>
+  </g>
+  <path d="M620 310Q650 300 680 310" class="arrow"/>
+
+  <!-- Test -->
+  <g transform="translate(685 240)">
+    <circle cx="70" cy="70" r="64" class="green"/><path d="M38 72l19 19 43-51" class="line"/>
+    <text x="70" y="158" class="node">TEST</text><text x="70" y="183" class="sub">unittest · coverage</text>
+  </g>
+  <path d="M825 310Q855 300 885 310" class="arrow"/>
+
+  <!-- Secure -->
+  <g transform="translate(890 240)">
+    <circle cx="70" cy="70" r="64" class="pink"/><path d="M39 65l31-45 31 45v35H39Z" class="line"/><path d="M55 68l12 12 23-28" class="line"/>
+    <text x="70" y="158" class="node">SECURE</text><text x="70" y="183" class="sub">SAST · SCA · image</text>
+  </g>
+  <path d="M1030 310Q1060 300 1090 310" class="arrow"/>
+
+  <!-- Release -->
+  <g transform="translate(1095 240)">
+    <circle cx="70" cy="70" r="64" class="purple"/><path d="M38 38h64v65H38zM51 25v25M89 25v25M50 66h40M50 82h27" class="line"/>
+    <text x="70" y="158" class="node">RELEASE</text><text x="70" y="183" class="sub">Cosign · SBOM</text>
+  </g>
+  <path d="M1235 310Q1265 300 1295 310" class="arrow"/>
+
+  <!-- Deploy -->
+  <g transform="translate(1300 240)">
+    <circle cx="70" cy="70" r="64" class="blue"/><path d="M70 25l35 20v47L70 112 35 92V45Z" class="line"/><path d="M48 68l15 15 29-34" class="line"/>
+    <text x="70" y="158" class="node">DEPLOY</text><text x="70" y="183" class="sub">Argo CD · GitOps</text>
+  </g>
+  <path d="M1440 310Q1470 300 1500 310" class="arrow"/>
+
+  <!-- Operate -->
+  <g transform="translate(1440 500)">
+    <circle cx="70" cy="70" r="64" class="green"/><path d="M70 25l30 18v38Q70 105 40 81V43Z" class="line"/><path d="M52 62l13 13 24-29" class="line"/>
+    <text x="70" y="158" class="node">OPERATE</text><text x="70" y="183" class="sub">Kubernetes</text>
+  </g>
+  <path d="M1510 430Q1510 465 1510 495" class="arrow"/>
+  <path d="M1440 610Q1250 700 1050 610T650 610T260 610" class="faint"/>
+  <text x="800" y="690" class="note">feedback loop: observe → improve → repeat</text>
+
+  <!-- security belt -->
+  <path d="M90 760Q300 725 520 760T950 760T1510 760" class="security"/>
+  <text x="800" y="735" class="note">SECURITY THROUGHOUT THE LIFECYCLE</text>
+  <g transform="translate(100 790)">
+    <rect width="210" height="70" rx="16" class="gray"/><text x="105" y="30" class="node">SCA</text><text x="105" y="55" class="tiny">Trivy dependencies</text>
+  </g>
+  <g transform="translate(350 790)">
+    <rect width="210" height="70" rx="16" class="gray"/><text x="105" y="30" class="node">SAST</text><text x="105" y="55" class="tiny">SonarQube quality gate</text>
+  </g>
+  <g transform="translate(600 790)">
+    <rect width="210" height="70" rx="16" class="gray"/><text x="105" y="30" class="node">DAST</text><text x="105" y="55" class="tiny">OWASP ZAP + OpenAPI</text>
+  </g>
+  <g transform="translate(850 790)">
+    <rect width="210" height="70" rx="16" class="gray"/><text x="105" y="30" class="node">SIGN</text><text x="105" y="55" class="tiny">Cosign + SBOM</text>
+  </g>
+  <g transform="translate(1100 790)">
+    <rect width="210" height="70" rx="16" class="gray"/><text x="105" y="30" class="node">ADMIT</text><text x="105" y="55" class="tiny">Kyverno verification</text>
+  </g>
+  <g transform="translate(1350 790)">
+    <rect width="210" height="70" rx="16" class="gray"/><text x="105" y="30" class="node">NOTIFY</text><text x="105" y="55" class="tiny">Slack evidence</text>
+  </g>
+
+  <!-- promotion strip -->
+  <text x="800" y="40" class="tiny" opacity="0">.</text>
+  <path d="M160 910H1440" class="faint"/>
+  <text x="800" y="914" class="sub">promotion path:  DEV  →  STAGING  →  ZAP  →  HUMAN APPROVAL  →  PRODUCTION</text>
+</svg>

@@ -1,0 +1,66 @@
+/* ---- Flashlight --------------------------------------------------------------------------------------------------
+   One pointer lights the surface and the nearest stretch of border of every nearby card. effects/useFlashlight.ts
+   writes --fx and --fy (the pointer in the card's own pixels, unclamped) and data-lit. The real 1px border is the
+   resting state and is never removed; the masked layers only add to it. */
+
+.flashlight {
+  --fl-radius: 255px; /* keep in step with FLASHLIGHT_RADIUS */
+  --fl-rim: 244, 230, 200;
+  --fl-glow: 203, 181, 141;
+  position: relative;
+  isolation: isolate;
+  border: 1px solid rgba(226, 230, 229, .1);
+  border-radius: 16px;
+  background: rgba(240, 238, 232, .018);
+}
+
+.flashlight__glow {
+  position: absolute;
+  inset: -1px; /* the card's border box, so the pointer's coordinates line up with the gradient */
+  z-index: -1; /* above the card's own background and border, below its content */
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .25s ease;
+  background: radial-gradient(var(--fl-radius) circle at var(--fx, -999px) var(--fy, -999px), rgba(var(--fl-glow), .1), transparent 72%);
+}
+.flashlight[data-lit="true"] .flashlight__glow { opacity: 1; }
+
+@supports ((mask-composite: exclude) or (-webkit-mask-composite: xor)) {
+  /* A quiet gradient on the perimeter, so the resting border has a little depth. */
+  .flashlight::before,
+  .flashlight__glow::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    z-index: -1;
+    padding: 1px;
+    border-radius: inherit;
+    pointer-events: none;
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  }
+  .flashlight::before {
+    background: linear-gradient(160deg, rgba(226, 230, 229, .2), rgba(226, 230, 229, .04) 42%, rgba(226, 230, 229, .1));
+  }
+  /* The rim: the same centre and radius as the glow, so only the border near the pointer brightens. */
+  .flashlight__glow::after {
+    inset: 0;
+    background: radial-gradient(var(--fl-radius) circle at var(--fx, -999px) var(--fy, -999px), rgba(var(--fl-rim), .95), rgba(var(--fl-glow), .42) 38%, transparent 100%);
+  }
+}
+
+.flashlight:focus-visible { outline: 1px solid var(--gold); outline-offset: 4px; }
+
+/* No hover on touch, and no decorative layers in forced colours: the plain border carries the card. */
+@media (hover: none) {
+  .flashlight__glow { display: none; }
+}
+@media (forced-colors: active) {
+  .flashlight { border-color: CanvasText; }
+  .flashlight::before, .flashlight__glow { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flashlight__glow { transition: none; }
+}

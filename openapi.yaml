@@ -4,7 +4,7 @@ openapi: 3.0.3
 info:
   title: mnmsw-api-spec
   version: 1.0.0
-  description: A small HTTP service whose job is to be built, scanned, signed and deployed.
+  description: Platform Engineering Lab web service with preserved machine routes and sanitized live public status.
 servers:
   - url: http://localhost:8080
 paths:
@@ -73,6 +73,43 @@ paths:
                 required: [error]
                 properties:
                   error:
+                    type: string
+  /api/public/status:
+    get:
+      summary: Sanitized aggregate platform status
+      operationId: getPublicPlatformStatus
+      responses:
+        "200":
+          description: Aggregate status and collection time; contains no resource-level details
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, checked_at]
+                properties:
+                  status:
+                    type: string
+                    enum: [healthy, degraded, unavailable]
+                  checked_at:
+                    type: string
+                    format: date-time
+                    nullable: true
+  /api/config:
+    get:
+      summary: Public browser OIDC settings
+      operationId: getBrowserConfig
+      responses:
+        "200":
+          description: Issuer and public client identifier only; no client secret
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [oidc_issuer, oidc_client_id]
+                properties:
+                  oidc_issuer:
+                    type: string
+                  oidc_client_id:
                     type: string
   /metrics:
     get:

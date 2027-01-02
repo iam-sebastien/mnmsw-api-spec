@@ -14,15 +14,17 @@ plugin names contain words such as `auth` or `token`, so .gitleaks.toml exempts 
 jenkins-image workflow fails unless every line is a `name:version` pin).
 
 Usage:  scripts/jenkins-plugin-lock.py [CORE_VERSION] [plugin ...] > images/jenkins-controller/plugins.txt
-        scripts/jenkins-plugin-lock.py 2.580.3 kubernetes workflow-aggregator git job-dsl \
-            configuration-as-code oic-auth matrix-auth pipeline-stage-view authorize-project slack
+        scripts/jenkins-plugin-lock.py 2.595 kubernetes workflow-aggregator git job-dsl \
+            configuration-as-code oic-auth matrix-auth pipeline-stage-view authorize-project slack \
+            prometheus opentelemetry sonar github
 Needs only the Python standard library and network access to updates.jenkins.io.
 """
 import json
 import sys
 import urllib.request
 
-DEFAULT_CORE = "2.580.3"
+# The core in images/jenkins-controller/Dockerfile (its FROM line). Keep the two the same.
+DEFAULT_CORE = "2.595"
 DEFAULT_TOP = [
     "kubernetes",
     "workflow-aggregator",
@@ -34,7 +36,21 @@ DEFAULT_TOP = [
     "pipeline-stage-view",
     "authorize-project",
     "slack",
+    # Observability: metrics for Prometheus at /prometheus/, and one trace per build sent to the OpenTelemetry
+    # collector (platform/jenkins/values.yaml in mnmsw-k8s configures both).
+    "prometheus",
+    "opentelemetry",
+    # withSonarQubeEnv in the Jenkinsfile. Added to plugins.txt by hand in #18 but not
+    # here, so a re-run dropped it.
+    "sonar",
+    # Receives GitHub's push webhook at /github-webhook/ (checked against a shared secret) and starts the jobs that
+    # build that repository: the githubPush() trigger in jenkins/jobs.groovy. Brings only github-api with it.
+    "github",
 ]
+
+
+def version_key(version: str) -> tuple:
+    return tuple(int(part) for part in version.split("."))
 
 
 def main() -> int:
@@ -43,9 +59,8 @@ def main() -> int:
     url = f"https://updates.jenkins.io/update-center.actual.json?version={core}"
     with urllib.request.urlopen(url, timeout=120) as resp:  # follows the redirect to a mirror
         center = json.load(resp)
-    if center["core"]["version"] != core:
-        print(f"update center answered for core {center['core']['version']}, not {core}", file=sys.stderr)
-        return 1
+    # center["core"] is the newest core this update center offers, not the one asked for: for an LTS it is the
+    # same, for a weekly it is the latest weekly. What matters is that no plugin picked needs a newer core.
     plugins = center["plugins"]
 
     wanted, queue = {}, list(top)
@@ -55,6 +70,9 @@ def main() -> int:
             continue
         if name not in plugins:
             print(f"plugin {name} is not in the update center for core {core}", file=sys.stderr)
+            return 1
+        if version_key(plugins[name]["requiredCore"]) > version_key(core):
+            print(f"plugin {name} {plugins[name]['version']} needs core {plugins[name]['requiredCore']}", file=sys.stderr)
             return 1
         wanted[name] = plugins[name]["version"]
         queue.extend(d["name"] for d in plugins[name]["dependencies"] if not d.get("optional"))

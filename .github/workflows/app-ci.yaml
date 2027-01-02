@@ -27,6 +27,19 @@ jobs:
         with:
           python-version: "3.13"
 
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26.7.0"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Test and build frontend
+        working-directory: web
+        run: |
+          npm ci
+          npm test
+          npm run build
+
       - name: Validate release version
         run: python scripts/validate_version.py
 
@@ -92,6 +105,11 @@ jobs:
             | python -c 'import json, sys; assert json.load(sys.stdin)["version"] == "ci"'
           curl --fail --silent --show-error 'http://127.0.0.1:18080/api/greet?name=Ada' \
             | python -c 'import json, sys; assert json.load(sys.stdin)["message"] == "Hello, Ada!"'
+          curl --fail --silent --show-error -H 'Accept: text/html' http://127.0.0.1:18080/ \
+            | python -c 'import sys; html=sys.stdin.read(); assert "id=\"root\"" in html and "/ui/assets/" in html'
+          asset_path="$(curl --fail --silent --show-error -H 'Accept: text/html' http://127.0.0.1:18080/ \
+            | python -c 'import sys; html=sys.stdin.read(); script=next(part for part in html.split("<script") if "src=" in part); print(script.split("src=")[1].split("\"")[1])')"
+          curl --fail --silent --show-error "http://127.0.0.1:18080$asset_path" >/dev/null
 
       - name: Scan source with Trivy
         run: |
@@ -106,11 +124,15 @@ jobs:
             --ignorefile /repo/.trivyignore.yaml --exit-code 1 --skip-dirs /repo/.git /repo
 
       - name: Scan runtime image with Trivy
+        # The scanner container has no Docker socket, so it cannot see the locally built image. Hand it the image as an
+        # archive instead of giving a third-party container control of the runner's Docker daemon.
         run: |
+          scan_dir="$(mktemp -d)"
+          docker save --output "$scan_dir/image.tar" mnmsw-api-spec:ci
           docker run --rm \
-            -v "$PWD:/repo:ro" -v "$HOME/.cache/trivy:/root/.cache/trivy" \
+            -v "$PWD:/repo:ro" -v "$scan_dir:/image:ro" -v "$HOME/.cache/trivy:/root/.cache/trivy" \
             ghcr.io/aquasecurity/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
-            image --severity HIGH,CRITICAL --ignorefile /repo/.trivyignore.yaml --exit-code 1 mnmsw-api-spec:ci
+            image --severity HIGH,CRITICAL --ignorefile /repo/.trivyignore.yaml --exit-code 1 --input /image/image.tar
 
   release:
     name: semver-release

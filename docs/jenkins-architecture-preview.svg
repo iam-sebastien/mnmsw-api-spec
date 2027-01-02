@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="auto" viewBox="0 0 1800 1200" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="title desc">
+  <title id="title">Jenkins CI architecture on the 7-node Proxmox Kubernetes homelab</title>
+  <desc id="desc">Actual homelab topology: Tailscale zero-trust access reaches an NGINX ingress and Jenkins controller in Kubernetes. Jenkins uses the Kubernetes plugin to create ephemeral agents across three control-plane and four worker nodes. The cluster runs on a Proxmox HA layer on Dell PowerEdge hardware with Longhorn storage and platform services.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="4" orient="auto"><path d="M1 1L10 4 1 8" fill="none" stroke="#eee9f2" stroke-width="1.5"/></marker>
+    <style>
+      .layer{fill:#201a29;stroke:#675a72;stroke-width:2}.access{fill:#202d4d;stroke:#70a9df;stroke-width:2}.jenkins{fill:#302249;stroke:#9275ed;stroke-width:2}.cluster{fill:#182f2c;stroke:#58d0a2;stroke-width:2}.node{fill:#293d5d;stroke:#73b2e7;stroke-width:2}.control{fill:#40334e;stroke:#c18bea;stroke-width:2}.platform{fill:#35302c;stroke:#e5b66d;stroke-width:2}.infra{fill:#303039;stroke:#a8a0b0;stroke-width:2}.line{fill:none;stroke:#eee9f2;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.arrow{fill:none;stroke:#eee9f2;stroke-width:2.2;stroke-linecap:round;marker-end:url(#arrow)}.title{font:700 31px system-ui,sans-serif;fill:#fff;text-anchor:middle}.section{font:700 21px system-ui,sans-serif;fill:#ffd36e}.label{font:700 17px system-ui,sans-serif;fill:#fff;text-anchor:middle}.small{font:15px system-ui,sans-serif;fill:#d7cbdc;text-anchor:middle}.tiny{font:13px system-ui,sans-serif;fill:#aaa0af;text-anchor:middle}
+    </style>
+  </defs>
+  <rect width="1800" height="1200" fill="#15121b"/>
+  <text x="900" y="50" class="title">Jenkins CI · 7-node Proxmox Kubernetes homelab</text>
+  <text x="900" y="80" class="small">zero-trust access · HA control plane · ephemeral agents · production-minded platform services</text>
+
+  <!-- access path -->
+  <rect x="45" y="115" width="1710" height="165" rx="20" class="access"/>
+  <text x="75" y="150" class="section">ACCESS &amp; ROUTING</text>
+  <g transform="translate(100 180)"><circle cx="48" cy="38" r="30" class="node"/><path d="M35 41q13-27 26 0M36 50h24" class="line"/><text x="48" y="100" class="label">Developer</text><text x="48" y="123" class="tiny">Tailscale client</text></g>
+  <path d="M210 220H275" class="arrow"/>
+  <g transform="translate(280 175)"><path d="M10 45q0-34 45-34t45 34q0 34-45 34T10 45Z" class="node"/><path d="M35 31q20-18 40 0M30 57q25 18 50 0" class="line"/><text x="55" y="105" class="label">Tailscale</text><text x="55" y="128" class="tiny">zero-trust + MagicDNS</text></g>
+  <path d="M410 220H480" class="arrow"/>
+  <g transform="translate(485 175)"><path d="M12 30h86v62H12Z" class="platform"/><path d="M25 47h60M25 65h45" class="line"/><text x="55" y="125" class="label">NGINX Ingress</text><text x="55" y="148" class="tiny">jenkins.lab.internal</text></g>
+  <path d="M615 220H685" class="arrow"/>
+  <g transform="translate(690 160)"><rect width="280" height="120" rx="16" class="jenkins"/><text x="140" y="34" class="label">Jenkins controller</text><text x="140" y="61" class="small">`ci` namespace</text><text x="140" y="86" class="tiny">SSO · JCasC · Job DSL seed</text><text x="140" y="107" class="tiny">custom controller image + 87 plugins</text></g>
+  <path d="M975 220H1040" class="arrow"/>
+  <g transform="translate(1045 175)"><path d="M12 30L55 8l43 22-9 61H21Z" class="platform"/><path d="M29 47l27-13 27 13-27 13Z" fill="#15121b" stroke="#eee9f2"/><text x="55" y="125" class="label">Nexus</text><text x="55" y="148" class="tiny">private image registry</text></g>
+  <g transform="translate(1250 175)"><path d="M55 8l43 24v45L55 101 12 77V32Z" class="platform"/><path d="M32 54h46M55 31v47" class="line"/><text x="55" y="125" class="label">SonarQube</text><text x="55" y="148" class="tiny">SAST quality gate</text></g>
+  <g transform="translate(1450 175)"><path d="M55 8l43 24v45L55 101 12 77V32Z" class="platform"/><path d="M30 55h50M55 30v50" class="line"/><text x="55" y="125" class="label">Slack</text><text x="55" y="148" class="tiny">build notifications</text></g>
+
+  <!-- Kubernetes cluster -->
+  <rect x="45" y="325" width="1710" height="480" rx="22" class="cluster"/>
+  <text x="75" y="362" class="section">KUBERNETES v1.34 · HA PRODUCTION HOMELAB</text>
+  <text x="75" y="389" class="tiny" text-anchor="start">Kubernetes API VIP: 10.10.100.100:6443 · Kubernetes plugin provisions agents across the worker pool.</text>
+  <path d="M830 280V425" class="arrow"/><text x="850" y="360" class="tiny" text-anchor="start">Kubernetes plugin</text>
+
+  <g transform="translate(90 425)"><rect width="560" height="210" rx="18" class="control"/><text x="280" y="34" class="label">Control plane · HA</text><g transform="translate(25 65)"><rect width="150" height="95" rx="12" class="node"/><text x="75" y="35" class="label">k8s-cp1</text><text x="75" y="61" class="tiny">v1.34</text></g><g transform="translate(205 65)"><rect width="150" height="95" rx="12" class="node"/><text x="75" y="35" class="label">k8s-cp2</text><text x="75" y="61" class="tiny">v1.34</text></g><g transform="translate(385 65)"><rect width="150" height="95" rx="12" class="node"/><text x="75" y="35" class="label">k8s-cp3</text><text x="75" y="61" class="tiny">v1.34</text></g></g>
+  <g transform="translate(680 425)"><rect width="650" height="210" rx="18" class="node"/><text x="325" y="34" class="label">Worker nodes · ephemeral Jenkins agents + workloads</text><g transform="translate(20 65)"><rect width="140" height="95" rx="12" class="build"/><text x="70" y="35" class="label">k8s-wrk1</text><text x="70" y="61" class="tiny">agent capacity</text></g><g transform="translate(180 65)"><rect width="140" height="95" rx="12" class="build"/><text x="70" y="35" class="label">k8s-wrk2</text><text x="70" y="61" class="tiny">agent capacity</text></g><g transform="translate(340 65)"><rect width="140" height="95" rx="12" class="build"/><text x="70" y="35" class="label">k8s-wrk3</text><text x="70" y="61" class="tiny">agent capacity</text></g><g transform="translate(500 65)"><rect width="120" height="95" rx="12" class="build"/><text x="60" y="35" class="label">k8s-wrk4</text><text x="60" y="61" class="tiny">agent capacity</text></g></g>
+  <g transform="translate(1370 425)"><rect width="335" height="210" rx="18" class="box"/><text x="167" y="34" class="label">Ephemeral agent pod</text><text x="167" y="61" class="small">created per stage</text><text x="167" y="88" class="tiny">jnlp · tools · stage container</text><text x="167" y="116" class="tiny">non-root · no service token</text><text x="167" y="144" class="tiny">resource bounded</text><path d="M70 175h195" class="line"/><text x="167" y="195" class="tiny">deleted after execution</text></g>
+
+  <g transform="translate(90 680)"><rect width="1615" height="85" rx="16" class="platform"/><text x="807" y="32" class="label">Platform services</text><text x="807" y="60" class="small">Longhorn storage · MetalLB service IPs · CoreDNS · Prometheus · Grafana · NGINX ingress</text></g>
+
+  <!-- virtualization -->
+  <rect x="45" y="850" width="1710" height="220" rx="22" class="layer"/>
+  <text x="75" y="887" class="section">PROXMOX VE · VIRTUALIZATION / HA LAYER</text>
+  <g transform="translate(100 925)"><rect width="330" height="105" rx="14" class="infra"/><text x="165" y="35" class="label">Dell PowerEdge R740</text><text x="165" y="62" class="small">bare-metal host</text><text x="165" y="87" class="tiny">enterprise storage + redundant PSU</text></g>
+  <path d="M430 977H500" class="arrow"/>
+  <g transform="translate(505 925)"><rect width="260" height="105" rx="14" class="infra"/><text x="130" y="35" class="label">ha1</text><text x="130" y="62" class="small">Proxmox VE</text><text x="130" y="87" class="tiny">HA / network / LB</text></g>
+  <path d="M765 977H825" class="arrow"/>
+  <g transform="translate(830 925)"><rect width="260" height="105" rx="14" class="infra"/><text x="130" y="35" class="label">ha2</text><text x="130" y="62" class="small">Proxmox VE</text><text x="130" y="87" class="tiny">HA / network / LB</text></g>
+  <path d="M1090 977H1150" class="arrow"/>
+  <g transform="translate(1155 925)"><rect width="260" height="105" rx="14" class="infra"/><text x="130" y="35" class="label">proxmox</text><text x="130" y="62" class="small">main hypervisor</text><text x="130" y="87" class="tiny">VM / LXC management</text></g>
+  <text x="1540" y="975" class="small">HA virtual IP + shared</text><text x="1540" y="1000" class="small">Longhorn-backed workloads</text>
+</svg>
