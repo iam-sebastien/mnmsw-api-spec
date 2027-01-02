@@ -362,6 +362,12 @@ Notable changes to this project are documented here. This changelog follows
 
 ### Fixed
 
+- Bring `main`'s front-end install and type check back to green (2027-01-02). `npm ci` refused the repository: `web/package.json` asked for
+  `@fontsource/instrument-serif` 5.3.1 while the lockfile (after Dependabot's bump) resolved 6.0.1 and recorded 5.3.1 as its own request; both now
+  say 6.0.1, the only file the site imports from it (`400-italic.css`) is in that release, and the build still bundles the italic. Behind it, the
+  Mermaid 13 bump had removed the `flowchart.htmlLabels` option the diagram set-up passed, so `tsc` failed; the option is dropped (13 draws
+  labels as SVG text only, and a real interview diagram renders with the site's settings). `npm ci`, `tsc`, `oxlint`, 818 tests and the build pass.
+
 - Stop the SonarQube stage failing with HTTP 401 (builds #29 to #31, 2026-12-22). The scanner's token lived in Jenkins'
   credential store, which only the SYSTEM identity can read, while a build looks a credential up as the job's identity,
   `mnmsw-ci` since the build-identity fallback of 2026-12-21. The scan pod now reads the token itself, as `SONAR_TOKEN`, from

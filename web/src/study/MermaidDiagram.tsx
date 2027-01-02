@@ -45,7 +45,7 @@ function draw(code: string, tone: Tone): Promise<string> {
           secondaryColor: colours.node,
           tertiaryColor: colours.node,
         },
-        flowchart: { htmlLabels: true, curve: "basis" },
+        flowchart: { curve: "basis" },
       });
       configured = tone;
     }
