@@ -179,7 +179,7 @@ describe("every place that writes HTML into a page", () => {
     expect(code.match(/mermaid\.initialize\(/g)).toHaveLength(1);
     expect(code).toMatch(/securityLevel:\s*"strict"/);
     expect(code).not.toMatch(/securityLevel:\s*"(loose|antiscript|sandbox)"/);
-    // Its labels are drawn as HTML (flowchart.htmlLabels), which is what strict mode cleans; nothing here swaps the cleaner or turns on maths.
+    // Mermaid 13 draws labels as SVG text only (its flowchart.htmlLabels option is gone), and strict mode cleans what it draws; nothing here swaps the cleaner or turns on maths.
     expect(code).not.toMatch(/dompurifyConfig|katex|legacyMathML|secure:\s*\[|trust/i);
   });
 
