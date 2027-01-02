@@ -14,8 +14,9 @@ import { WALKTHROUGH_PATH, walkthroughReady } from "./walkthrough";
 import { INTERVIEW_PATH } from "./interview";
 import { BOOKS_PATH } from "./books";
 import { SKILLS_PATH } from "./skills";
-import { BOOK_SHELVES, bookOfReadPath, bookReadPath } from "./bookshelf";
+import { BOOK_SHELVES, bookIdOfReadPath, bookOfReadPath, bookReadPath } from "./bookshelf";
 import { NOTEBOOK_PATH } from "./notebook";
+import { SIGN_IN_PATH, SIGN_UP_PATH } from "@/account/links";
 
 export interface PageMeta {
   title: string;
@@ -53,6 +54,14 @@ const PAGES: Record<string, PageMeta> = {
   [NOTEBOOK_PATH]: {
     title: pageTitle("Your notes"),
     description: "Write notes with a category and tags, search them, and keep them in your own browser; nothing is sent to the server.",
+  },
+  [SIGN_IN_PATH]: {
+    title: pageTitle("Sign in"),
+    description: "Sign in to save your notes and learning progress to an account and pick them up on any device.",
+  },
+  [SIGN_UP_PATH]: {
+    title: pageTitle("Create account"),
+    description: "Create an account to save your notes and learning progress and pick them up on any device.",
   },
   [STUDY_PATH]: {
     title: pageTitle("Interview Q&A"),
@@ -97,6 +106,8 @@ export function pageMeta(path: string): PageMeta {
   if (reader) return { title: pageTitle(`Read ${reader.title} questions`), description: `Read ${reader.title} interview questions as a book: ${reader.count} questions, each with an answer, turned one page at a time.` };
   const shelved = bookOfReadPath(path);
   if (shelved) return { title: pageTitle(fitted(shelved.book.title, 60 - SITE.length - 3)), description: `Read ${shelved.book.title}${shelved.book.author ? `, by ${shelved.book.author}` : ""}, page by page, in the same book reader as the interview questions.` };
+  // A book added from the site is not in the seed list: the reader asks the library, so the page only says what it is.
+  if (bookIdOfReadPath(path)) return { title: pageTitle("Book"), description: "A book from the library, read a page at a time." };
   return NOT_FOUND_META;
 }
 

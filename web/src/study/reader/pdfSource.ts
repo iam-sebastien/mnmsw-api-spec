@@ -11,9 +11,11 @@ const FILE_PROBLEMS = new Set(["PasswordException", "InvalidPDFException", "Miss
  * come down, and pages are drawn on the page's own canvas: the worker, WebAssembly and font files are off, as the content security
  * policy requires (see pdfRead.ts), and fonts that are not inside the file are drawn with pdf.js's own outlines.
  */
-export async function openPdf(url: string): Promise<PageSource> {
+export async function openPdf(url: string, headers?: Record<string, string>): Promise<PageSource> {
   const task = pdfjs.getDocument({
     url,
+    // A private book asks for the editor's token on every piece it fetches.
+    ...(headers ? { httpHeaders: headers } : {}),
     worker: workerFor(),
     disableWorkerRendering: true,
     useWasm: false,

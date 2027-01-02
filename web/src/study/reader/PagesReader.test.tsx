@@ -135,19 +135,13 @@ describe("PagesReader", () => {
     expect(bar()).toHaveTextContent("Page 1 of 1");
     expect(screen.getByRole("button", { name: "Previous page" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled();
-    const file = within(bar()).getByRole("link", { name: "Open the picture itself in a new tab" });
-    expect(file).toHaveAttribute("href", "/assets/book-test.jpg");
-    expect(file).toHaveAttribute("target", "_blank");
-    expect(file).toHaveAttribute("rel", expect.stringContaining("noopener"));
   });
 
-  it("links to the PDF itself, in a tab of its own", () => {
+  it("offers no link to the bare file: the library gives a file only to a request that carries the sign-in's token, which a link cannot", () => {
     open({ source: source(13, 0.707) });
 
-    const file = within(bar()).getByRole("link", { name: "Open the PDF itself in a new tab" });
-    expect(file).toHaveAttribute("href", "/assets/book-test.pdf");
-    expect(file).toHaveAttribute("target", "_blank");
-    expect(file).toHaveAttribute("rel", expect.stringContaining("noopener"));
+    expect(within(bar()).queryByRole("link", { name: /itself/ })).toBeNull();
+    expect(within(bar()).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/books"]);
   });
 
   it("keeps the place in this browser, opens on the page an address names, and ignores one that is not there", () => {

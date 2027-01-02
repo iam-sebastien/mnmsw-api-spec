@@ -52,6 +52,137 @@
   white-space: nowrap;
 }
 
+/* The editor's caption: the author gives way (an ellipsis), then a "Private" mark and the button that opens the book's details. */
+.bk-under .bk-by {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* With the editor's controls the caption is two lines: who wrote it, then whether it is private and the button. The shelf's row is
+   as tall as its caption (--label is both), so the shelf makes room. */
+.bk-editing {
+  --label: 70px;
+}
+
+.bk-editing .bk-under {
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 0;
+  padding-top: 6px;
+}
+
+.bk-own {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.bk-private {
+  flex: none;
+  padding: 3px 6px;
+  border: 1px solid color-mix(in srgb, var(--warn) 60%, transparent);
+  border-radius: 4px;
+  color: var(--warn);
+  font: 700 12px/1 var(--cat-mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.bk-manage {
+  flex: none;
+  min-width: var(--hit);
+  min-height: var(--hit);
+  border: 0;
+  background: none;
+  color: var(--cat-muted);
+  font: 600 12px/1 var(--cat-mono);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.bk-manage:hover {
+  color: var(--cat-accent);
+}
+
+/* The overflow of the caption would cut a ring drawn outside the button, so the ring is drawn inside it. */
+.bk-manage:focus-visible {
+  outline: 2px solid var(--cat-accent);
+  outline-offset: -4px;
+}
+
+/* Sign in, add a book and sign out, above the shelves. */
+.bk-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 0 0 16px;
+  color: var(--cat-muted);
+  font: 500 13px/1.4 var(--cat-mono);
+}
+
+/* The add and edit dialog (the note dialog's frame is notebook.css's). */
+.bk-who {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--ink);
+  font-size: var(--fs-small);
+}
+
+.bk-who legend {
+  padding: 0 6px;
+  color: var(--muted);
+  font-size: var(--fs-meta);
+}
+
+.bk-who label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--hit);
+  cursor: pointer;
+}
+
+.bk-who input {
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.bk-who-note {
+  margin: 0 0 6px;
+  color: var(--warn);
+  font-size: var(--fs-meta);
+  line-height: 1.5;
+}
+
+.bk-progress {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: var(--fs-meta);
+}
+
+.bk-progress progress {
+  width: 100%;
+  height: 10px;
+  accent-color: var(--accent);
+}
+
+.bk-error {
+  margin: 0;
+  color: var(--red);
+  font-size: var(--fs-small);
+  line-height: 1.5;
+}
+
 .bk-status {
   min-height: 1.4em;
   margin: 0;
@@ -77,12 +208,13 @@
   color: var(--cat-accent);
 }
 
-.nb-back {
+/* Not `.nb-back`: that is the note dialog's full-screen backdrop (notebook.css), and sharing the name made this link a dim layer over the whole page. */
+.nb-backlink {
   margin: 0 0 12px;
   font-size: var(--fs-small);
 }
 
-.nb-back a {
+.nb-backlink a {
   display: inline-flex;
   align-items: center;
   min-height: var(--hit);
@@ -92,6 +224,6 @@
   text-underline-offset: 3px;
 }
 
-.nb-back a:hover {
+.nb-backlink a:hover {
   color: var(--ink);
 }

@@ -1,5 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { endGatedServer, stubGatedServer } from "@/test/gatedServer";
 import { PHONE_QUERY } from "@/hooks/useMotion";
 import { SolisHero } from "./SolisHero";
 
@@ -23,7 +24,12 @@ function visitor({ reduce = false, phone = false, connection }: {
   if (connection) Object.defineProperty(navigator, "connection", { configurable: true, value: connection });
 }
 
+beforeEach(() => {
+  stubGatedServer(); // a signed-in visitor, and the server that sends the services' addresses to one
+});
+
 afterEach(() => {
+  endGatedServer();
   if (matchMediaDescriptor) Object.defineProperty(window, "matchMedia", matchMediaDescriptor);
   else Reflect.deleteProperty(window, "matchMedia");
   if (connectionDescriptor) Object.defineProperty(navigator, "connection", connectionDescriptor);
@@ -37,7 +43,7 @@ describe("Explore environment hero: the background", () => {
     ["Save-Data", { connection: { saveData: true, effectiveType: "4g" } }],
     ["a 3g connection", { connection: { saveData: false, effectiveType: "3g" } }],
     ["a visitor who asked for less motion", { reduce: true }],
-  ])("has none of its own on %s, so the site's background shows, and the headline and the four services are there", (_name, options) => {
+  ])("has none of its own on %s, so the site's background shows, and the headline and the four services are there", async (_name, options) => {
     visitor(options);
     const { container } = render(<SolisHero />);
 
@@ -46,7 +52,7 @@ describe("Explore environment hero: the background", () => {
     expect(container.innerHTML).not.toMatch(/solis-(clip|still)|\.webp|\.mp4|\.webm/);
     expect(screen.getByRole("heading", { level: 1, name: "Explore the running platform." })).toBeInTheDocument();
     const services = screen.getByRole("list", { name: "Services you can open after signing in" });
-    expect(within(services).getAllByRole("link")).toHaveLength(4);
+    expect(await within(services).findAllByRole("link")).toHaveLength(4);
   });
 });
 
@@ -54,10 +60,11 @@ describe("Explore environment hero: nothing on it moves", () => {
   it.each([
     ["a desktop window", {}],
     ["a visitor who asked for less motion", { reduce: true }],
-  ])("sets the headline, the eyebrow, the copy and the cards in place from the first frame on %s", (_name, options) => {
+  ])("sets the headline, the eyebrow, the copy and the cards in place from the first frame on %s", async (_name, options) => {
     visitor(options);
     const { container } = render(<SolisHero />);
     const ui = container.querySelector(".solis__ui")!;
+    await within(screen.getByRole("list", { name: "Services you can open after signing in" })).findAllByRole("link");
 
     // An entrance animation leaves its start state (opacity 0, an offset) as an inline style; plain markup leaves none.
     expect(container.querySelectorAll("[style]")).toHaveLength(0);

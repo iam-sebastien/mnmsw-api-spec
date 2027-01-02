@@ -1,0 +1,39 @@
+/* Sign in and Create account (/signin, /signup): the site's own pages in front of the provider's. The head and the list of what an account
+   keeps stand on the left, the way in (one button) on the right; on a phone it is head, button, list. The page's one headline takes the
+   index step, because the way in has to be on the first screen. */
+.auth { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 27em); grid-template-areas: "head panel" "keeps panel"; column-gap: clamp(32px, 7vw, 112px); align-content: start; align-items: start; }
+.auth__head { grid-area: head; }
+.auth__head .ph h1 { max-width: 9em; font-size: var(--fs-display-sm); }
+.auth__head .ph p { overflow-wrap: anywhere; }
+.auth__panel { grid-area: panel; display: grid; gap: 20px; padding: 28px; border: 1px solid var(--line); border-radius: 18px; background: var(--panel); }
+.auth__panel .button { width: 100%; }
+.auth__panel .button:disabled { opacity: .7; cursor: default; }
+.auth__panel p { margin: 0; }
+.auth__note { color: var(--muted); font-size: var(--fs-body-sm); }
+.auth__note b { color: var(--ink); font-family: var(--mono); font-size: var(--fs-meta); font-weight: 500; overflow-wrap: anywhere; }
+.auth__switch { padding-top: 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: var(--fs-small); }
+.auth__problem { padding: 12px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--warn-soft); color: var(--ink); font-size: var(--fs-small); }
+.auth__keeps { grid-area: keeps; }
+.auth__keeps h2 { margin: 0 0 16px; font-size: var(--fs-title); line-height: var(--lh-title); letter-spacing: var(--ls-title); }
+.auth__keeps ul { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.auth__keeps li { display: grid; grid-template-columns: minmax(0, 7em) minmax(0, 1fr); gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--line); font-size: var(--fs-body-sm); }
+.auth__keeps li span { color: var(--muted); }
+.auth__keeps p { max-width: var(--measure); margin: 16px 0 0; color: var(--muted); font-size: var(--fs-body-sm); }
+.auth__panel .button[aria-busy="true"] { opacity: .7; cursor: progress; }
+.auth__below { grid-area: keeps; }
+.auth__steps { display: grid; gap: 0; margin: 0 0 40px; padding: 0; list-style: none; counter-reset: step; border-top: 1px solid var(--line); }
+.auth__steps li { display: grid; grid-template-columns: 28px minmax(0, 1fr); column-gap: 16px; row-gap: 4px; padding: 16px 0; border-bottom: 1px solid var(--line); font-size: var(--fs-body-sm); counter-increment: step; }
+.auth__steps li::before { content: counter(step); grid-row: 1 / span 2; display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--accent); border-radius: 50%; color: var(--accent); font-family: var(--mono); font-size: var(--fs-meta); }
+.auth__steps strong { grid-column: 2; }
+.auth__steps span { grid-column: 2; color: var(--muted); }
+.auth__steps b { color: var(--ink); font-family: var(--mono); font-size: var(--fs-meta); font-weight: 500; overflow-wrap: anywhere; }
+.auth--wall .auth__keeps li { display: block; padding: 16px 0; }
+.auth--wall .auth__keeps ul { margin-bottom: 0; }
+.auth__checking { grid-column: 1 / -1; margin: 0; padding: 48px 0; color: var(--muted); font-size: var(--fs-body-sm); }
+@media (max-width: 900px) {
+  .auth { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "panel" "keeps"; }
+  .auth__panel { margin-bottom: var(--space-section); padding: 24px; }
+}
+@media (max-width: 600px) {
+  .auth__keeps li { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+}

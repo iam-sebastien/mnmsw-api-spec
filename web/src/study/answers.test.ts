@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { endGatedServer, stubGatedServer } from "@/test/gatedServer";
 import { BOOKS, TOTALS, loadBook } from "./books";
 import { ANSWER_TAGS, loadAnswers, splitAnswer, type Answer } from "./answers";
 
@@ -11,6 +12,12 @@ async function everything() {
   for (const book of BOOKS) all[book.slug] = await loadAnswers(book.slug);
   return all;
 }
+
+let server: ReturnType<typeof stubGatedServer>;
+beforeEach(() => {
+  server = stubGatedServer();
+});
+afterEach(endGatedServer);
 
 describe("the answers", () => {
   it("are one for every question of every book, in the order of the book's rows", async () => {
@@ -80,9 +87,11 @@ describe("the answers", () => {
     }
   }, 30_000);
 
-  it("are fetched once however many pages ask, and refuse a book that does not exist", async () => {
+  it("are fetched once however many pages ask, and a book that the server does not have is a failure, not an empty book", async () => {
     expect(loadAnswers("linux")).toBe(loadAnswers("linux"));
-    await expect(loadAnswers("not-a-book")).rejects.toThrow(/no answers/);
+    await loadAnswers("linux");
+    expect(server.mock.calls.map(([address]) => String(address))).toEqual(["/api/study/answers/linux"]);
+    await expect(loadAnswers("not-a-book")).rejects.toThrow(/could not be read \(404\)/);
   });
 });
 

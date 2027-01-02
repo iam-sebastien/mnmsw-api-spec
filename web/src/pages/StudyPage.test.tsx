@@ -1,10 +1,17 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { BRAND } from "@/brand/brand";
 import { BOOKS, COMPANIES, TOTALS } from "@/study/books";
+import { endGatedServer, stubGatedServer } from "@/test/gatedServer";
 import { StudyPage } from "./StudyPage";
 
-afterEach(() => window.history.replaceState({}, "", "/"));
+beforeEach(() => {
+  stubGatedServer();
+});
+afterEach(() => {
+  endGatedServer();
+  window.history.replaceState({}, "", "/");
+});
 
 const fmt = (n: number) => n.toLocaleString("en-US");
 

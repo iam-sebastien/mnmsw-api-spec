@@ -17,6 +17,8 @@ export interface ShelfBook {
   /** How many pages a PDF has; a picture is one. */
   pages: number;
   bytes: number;
+  /** Only the live library says it (content/ has none): a private book is read by its editor alone, and its file needs a token. */
+  visibility?: "public" | "private";
 }
 
 export interface BookShelf {
@@ -392,8 +394,17 @@ export function bookById(id: string): { book: ShelfBook; shelf: BookShelf } | un
 /** Where a book is read, such as /books/complete-notes: a page of its own, in the reader the interview books use. */
 export const bookReadPath = (id: string) => `${BOOKS_PATH}/${id}`;
 
-/** The book an address names as its reader, or nothing (/books/notebook is the notebook, not a book). */
+/** The book an address names as its reader, or nothing (/books/notebook is the notebook, not a book). Only for the seed list. */
 export function bookOfReadPath(path: string) {
   const match = /^\/books\/([a-z0-9-]+)$/.exec(path);
   return match ? bookById(match[1] as string) : undefined;
+}
+
+/**
+ * The id an address names as a book's reader, whether or not the seed list knows it: a book added from the site has an address the
+ * moment it is added, and the library (content of the reader page) says whether it exists and whether this visitor may read it.
+ */
+export function bookIdOfReadPath(path: string): string | undefined {
+  const match = /^\/books\/([a-z0-9][a-z0-9-]{0,63})$/.exec(path);
+  return match && match[1] !== "notebook" ? match[1] : undefined;
 }

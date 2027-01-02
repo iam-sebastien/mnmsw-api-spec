@@ -2,6 +2,7 @@ import { SERVICE_CARDS } from "@/content/architecture";
 import { mailtoHref } from "@/content/profile";
 import { WALKTHROUGH_PATH, walkthroughSteps } from "@/content/walkthrough";
 import { isSnapshot } from "@/snapshot";
+import { useServiceLinks } from "./links";
 import "@fontsource/instrument-serif/400-italic.css";
 import "@/styles/solis.css";
 
@@ -19,6 +20,8 @@ export function SolisHero() {
   // In a saved copy (see snapshot.ts) the services are named but not linked: their addresses only work on the private network.
   const saved = isSnapshot();
   const withScreenshots = saved ? new Set(walkthroughSteps().map((step) => step.service)) : new Set<string>();
+  // The services' addresses are the server's to send, to a signed-in visitor (pages/environment/links.ts): a card is a link once its address is here.
+  const { links, failed } = useServiceLinks(!saved);
 
   return (
     <section className="solis shell" aria-label="Explore environment">
@@ -58,8 +61,14 @@ export function SolisHero() {
                     <span aria-hidden="true">{service.tag}</span>
                   </div>
                 )
+              ) : links?.[service.id] === undefined ? (
+                // Its address has not come yet, or could not be had: the service is named, not linked.
+                <div>
+                  <strong>{service.name}</strong>
+                  <span aria-hidden="true">{service.tag}</span>
+                </div>
               ) : (
-                <a href={service.href} target="_blank" rel="noopener noreferrer">
+                <a href={links[service.id]} target="_blank" rel="noopener noreferrer">
                   <strong>{service.name}<span className="sr-only"> (opens in a new tab)</span></strong>
                   <span aria-hidden="true">{service.tag}</span>
                   <svg width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true">
@@ -70,6 +79,7 @@ export function SolisHero() {
             </li>
           ))}
         </ul>
+        {failed && <p className="solis__note" role="status">The addresses could not be loaded just now. Reload the page to try again.</p>}
       </div>
     </section>
   );

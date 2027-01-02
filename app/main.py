@@ -11,13 +11,14 @@ Routes
   GET /environment the four private services a reviewer can open after a Keycloak sign-in (/hiring is the older address)
   GET /interview   questions an interviewer would ask about the platform, each answered from the page that says it
   GET /books       PDFs and cheatsheets as books on shelves (served from /assets), and the visitor's written notes on a shelf of their own
-  GET /books/<book>  one book read as a book (the reader the interview books use), a page at a time; the books are listed in _SPA_ROUTES and a test keeps them equal to content/bookshelf.ts
+  GET /books/<book>  one book read as a book (the reader the interview books use), a page at a time; the seeded books are listed in _SPA_ROUTES (a test keeps them equal to content/bookshelf.ts), and any other well-formed address is a book added from the site: the same page, and the reader asks the library (/api/library, its own service) whether the book exists
   GET /books/notebook  the notebook itself: search, templates and a backup file for the notes
   GET /notes       the older address of /books
   GET /study       interview question books and the visitor's own study files, kept in their browser
   GET /study/<book> one book of questions (the sixteen books are listed in _SPA_ROUTES; a test keeps them equal to the data)
   GET /study/<book>/book the same book read as a book, one question at a time, in pages that turn
   GET /progress    the visitor's learning-path ticks, kept in their browser (the private dashboard is /dashboard)
+  GET /signin, /signup  the site's own pages in front of the visitors' sign-in provider (not for search results: X-Robots-Tag noindex)
   GET /dashboard   private dashboard shell (/ops is the older address); the API itself is a separate protected service
   GET /api/public/status  sanitized aggregate status from the internal read-only API, with Argo CD's application
                           names and states (app/public_inventory.py)
@@ -48,27 +49,16 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 from urllib.parse import parse_qs
 
 from .public_inventory import public_applications
+from .sign_in import accounts_on, security_headers, visitor_sign_in
 
 SERVICE = "mnmsw-api-spec"
 
 # The one input this service accepts. Anything outside it is a 400, not an echo.
 _NAME_RE = re.compile(r"[A-Za-z0-9 ._-]{1,40}")
 
-# Browser assets are local bundles. Keycloak is the only allowed cross-origin connection for OIDC.
-SECURITY_HEADERS = [
-    ("X-Content-Type-Options", "nosniff"),
-    ("X-Frame-Options", "DENY"),
-    ("Referrer-Policy", "no-referrer"),
-    ("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
-     "img-src 'self' data:; media-src 'self'; font-src 'self'; connect-src 'self' https://keycloak.lab.internal; "
-     "form-action 'self' https://keycloak.lab.internal; base-uri 'self'; object-src 'none'; frame-ancestors 'none'"),
-    # What the OWASP ZAP baseline scan of the delivery pipeline reports as a warning when it is missing, and a warning
-    # stops the delivery before production. A JSON service needs no browser feature and shares nothing with other origins.
-    ("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()"),
-    ("Cross-Origin-Resource-Policy", "same-origin"),
-    ("Cross-Origin-Opener-Policy", "same-origin"),
-    ("Cross-Origin-Embedder-Policy", "require-corp"),
-]
+# The page's security headers depend on which sign-in providers are configured (app/sign_in.py); the functions below read the environment
+# on each response, and this constant is what a deployment with none configured sends.
+SECURITY_HEADERS = security_headers()
 
 # What a browser may keep, by kind of response. The default is to keep nothing: every JSON answer, the probes, the metrics and every
 # error say "no-store". Three kinds of file are kept on purpose (see _ui_asset, _asset and _page):
@@ -87,7 +77,8 @@ _IMMUTABLE = "public, max-age=31536000, immutable"
 # A PDF opened in its own tab is drawn by the browser's PDF viewer, which embeds the file; with "Cross-Origin-Embedder-Policy:
 # require-corp" on the PDF itself Chrome shows a blank page (checked: every other header here is fine with it). The header
 # only matters to a page that runs script, and a PDF is not one, so PDFs go without it and keep all the rest.
-_PDF_HEADERS = [header for header in SECURITY_HEADERS if header[0] != "Cross-Origin-Embedder-Policy"]
+def _pdf_headers():
+    return [header for header in security_headers() if header[0] != "Cross-Origin-Embedder-Policy"]
 
 # The books on the Books page (web/src/content/bookshelf.ts), each read at /books/<id>; a test keeps this list equal to the data.
 _BOOK_IDS = (
@@ -105,6 +96,7 @@ _SPA_ROUTES = (
     "/environment", "/skills",
     "/portfolio", "/about", "/hiring",
     "/interview", "/dashboard", "/ops",
+    "/signin", "/signup",
     "/notes", "/books", "/books/notebook", *(f"/books/{book}" for book in _BOOK_IDS), "/study", "/progress",
     "/study/linux", "/study/scripting", "/study/networking", "/study/git", "/study/docker", "/study/kubernetes",
     "/study/terraform", "/study/ci-cd", "/study/observability-sre", "/study/security", "/study/ansible",
@@ -118,6 +110,15 @@ _ROUTES = ("/",) + _SPA_ROUTES + (
     "/healthz", "/robots.txt", "/api/greet", "/api/version", "/api/public/status", "/api/config", "/metrics",
 )
 _PAGE_ROUTES = {route: "ui/index.html" for route in _SPA_ROUTES}
+_NOINDEX_ROUTES = ("/signin", "/signup")
+# A book added from the site has no entry above: the address is its id (lower-case letters, digits and hyphens, as the library makes them), the page is
+# the same shell, and the reader asks the library whether the book exists and whether this visitor may read it. Anything else under /books/ is not found.
+_BOOK_PATH = re.compile(r"/books/[a-z0-9][a-z0-9-]{0,63}")
+_BOOK_LABEL = "/books/:book"
+
+
+def _is_page(path):
+    return path in _PAGE_ROUTES or _BOOK_PATH.fullmatch(path) is not None
 # The query a trailing-slash redirect keeps (a reader's "?q=1"): letters, digits and the punctuation a URL allows, nothing that could end the header line.
 _SAFE_QUERY = re.compile(r"[A-Za-z0-9%._~!$&'()*+,;=:@/?-]*")
 _STATIC_DIR = Path(__file__).with_name("static")
@@ -220,7 +221,7 @@ def _metrics_text():
 def _send(start_response, status, body, content_type, head=False, extra=(), cache=_NO_STORE):
     data = body.encode("utf-8")
     headers = [("Content-Type", content_type), ("Content-Length", str(len(data))), ("Cache-Control", cache)]
-    headers += SECURITY_HEADERS + list(extra)
+    headers += security_headers() + list(extra)
     start_response(status, headers)
     return [] if head else [data]
 
@@ -254,7 +255,7 @@ def _matches(if_none_match, etag):
 
 def _not_modified(start_response, etag, cache, extra=()):
     """A 304: no body, and the headers a cache needs to keep its copy (validator, cache rule, Vary) and every security header."""
-    start_response("304 Not Modified", [("ETag", etag), ("Cache-Control", cache)] + list(extra) + SECURITY_HEADERS)
+    start_response("304 Not Modified", [("ETag", etag), ("Cache-Control", cache)] + list(extra) + security_headers())
     return []
 
 
@@ -324,7 +325,9 @@ def _page(start_response, filename, head=False, route=None, if_none_match=""):
     etag = _etag(body)
     if _matches(if_none_match, etag):
         return _not_modified(start_response, etag, _REVALIDATE)
-    return _send(start_response, "200 OK", body, "text/html; charset=utf-8", head, extra=[("ETag", etag)], cache=_REVALIDATE)
+    # The two account pages are for a person who is about to sign in, not for a search result.
+    extra = [("ETag", etag)] + ([("X-Robots-Tag", "noindex")] if route in _NOINDEX_ROUTES else [])
+    return _send(start_response, "200 OK", body, "text/html; charset=utf-8", head, extra=extra, cache=_REVALIDATE)
 
 
 _RANGE_RE = re.compile(r"bytes=(\d*)-(\d*)")
@@ -363,7 +366,7 @@ def _asset(start_response, path, head=False, byte_range=None, accept_encoding=""
     if file_path.suffix not in _ASSET_TYPES or not file_path.is_file():
         _count("assets", "404")
         return _json(start_response, "404 Not Found", {"error": "not found"}, head)
-    security = _PDF_HEADERS if file_path.suffix == ".pdf" else SECURITY_HEADERS
+    security = _pdf_headers() if file_path.suffix == ".pdf" else security_headers()
     try:
         etag = _file_etag(file_path)
     except OSError:
@@ -390,7 +393,7 @@ def _asset(start_response, path, head=False, byte_range=None, accept_encoding=""
     if wanted is False:
         _count("assets", "416")
         start_response("416 Range Not Satisfiable", [("Content-Range", f"bytes */{size}"), ("Content-Length", "0"),
-                                                      ("Cache-Control", _NO_STORE)] + SECURITY_HEADERS)
+                                                      ("Cache-Control", _NO_STORE)] + security_headers())
         return []
     headers = [("Content-Type", _ASSET_TYPES[file_path.suffix]), ("Accept-Ranges", "bytes"),
                ("ETag", etag), ("Cache-Control", _REVALIDATE)]
@@ -469,7 +472,7 @@ def _ui_asset(start_response, path, head=False, accept_encoding="", if_none_matc
     body, encoding = _encoded(file_path, body, accept_encoding)
     headers = [("Content-Type", _ASSET_TYPES[file_path.suffix]), ("Content-Length", str(len(body))),
                ("ETag", etag), ("Cache-Control", cache)]
-    headers += encoding + SECURITY_HEADERS
+    headers += encoding + security_headers()
     start_response("200 OK", headers)
     return [] if head else [body]
 
@@ -534,11 +537,18 @@ def _public_status():
 
 
 def _public_config():
-    """Only public OIDC settings belong in browser configuration; never return secrets."""
-    return {
+    """Only public OIDC settings belong in browser configuration; never return secrets. `oidc_*` is the operations dashboard's sign-in
+    (the lab's Keycloak). `accounts` switches on the visitors' Sign in and Create account buttons (and the saving of notes and progress
+    to an account): off unless ACCOUNTS_ENABLED is exactly "true" and a provider is configured, so the site shows none of it, and
+    names no provider, until the service behind it is ready. The visitors' provider is a different one from the lab's."""
+    config = {
         "oidc_issuer": os.environ.get("OIDC_ISSUER", ""),
         "oidc_client_id": os.environ.get("OIDC_CLIENT_ID", ""),
+        "accounts": accounts_on(),
     }
+    if config["accounts"]:
+        config["visitor_issuer"], config["visitor_client_id"] = visitor_sign_in()
+    return config
 
 
 def _wants_html(environ):
@@ -550,7 +560,7 @@ def app(environ, start_response):
     """The WSGI entry point."""
     method = environ.get("REQUEST_METHOD", "GET")
     path = environ.get("PATH_INFO", "/") or "/"
-    route = path if path in _ROUTES else "other"
+    route = path if path in _ROUTES else (_BOOK_LABEL if _BOOK_PATH.fullmatch(path) else "other")
 
     if method not in ("GET", "HEAD"):
         _count(route, "405")
@@ -569,7 +579,7 @@ def app(environ, start_response):
     # "/about/" is the page "/about": a known page with a slash (or more) on the end moves to the address without it, and
     # nothing else does (an unknown path stays a 404, so no address a visitor types is ever sent somewhere the server has not listed).
     # The new address is a path alone, taken from the list and never from the request, so the reply cannot point off this site.
-    if path.endswith("/") and path.rstrip("/") in _PAGE_ROUTES:
+    if path.endswith("/") and _is_page(path.rstrip("/")):
         target = path.rstrip("/")
         query = environ.get("QUERY_STRING", "")
         if query and _SAFE_QUERY.fullmatch(query):
@@ -577,9 +587,9 @@ def app(environ, start_response):
         _count(route, "301")
         return _json(start_response, "301 Moved Permanently", {"moved": target}, head, extra=[("Location", target)], cache=_REVALIDATE)
 
-    if path in _PAGE_ROUTES:
+    if _is_page(path):
         _count(route, "200")
-        return _page(start_response, _PAGE_ROUTES[path], head, route=path, if_none_match=if_none_match)
+        return _page(start_response, "ui/index.html", head, route=path, if_none_match=if_none_match)
 
     if path == "/" and _wants_html(environ):
         _count(route, "200")

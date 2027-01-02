@@ -1,12 +1,19 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { BRAND } from "@/brand/brand";
 import { bookBySlug } from "@/study/books";
+import { endGatedServer, stubGatedServer } from "@/test/gatedServer";
 import { StudyTopicPage } from "./StudyTopicPage";
 
 const book = (slug: string) => bookBySlug(slug) as NonNullable<ReturnType<typeof bookBySlug>> & { shelf: string };
 
-afterEach(() => window.history.replaceState({}, "", "/"));
+beforeEach(() => {
+  stubGatedServer();
+});
+afterEach(() => {
+  endGatedServer();
+  window.history.replaceState({}, "", "/");
+});
 
 /** The page's own count line; the file library below has a status line of its own. */
 const count = () => document.querySelector(".qa-count") as HTMLElement;

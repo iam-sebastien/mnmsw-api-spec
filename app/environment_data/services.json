@@ -1,0 +1,6 @@
+[
+  {"id": "argocd", "href": "https://argocd.lab.internal/"},
+  {"id": "jenkins", "href": "https://jenkins.lab.internal/"},
+  {"id": "grafana", "href": "https://grafana.lab.internal/"},
+  {"id": "homepage", "href": "https://homepage.lab.internal/"}
+]

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "@/App";
+import { readFileSync } from "node:fs";
 import { SiteHeader } from "./SiteHeader";
 
 function mobile() {
@@ -16,6 +17,24 @@ function mobile() {
 afterEach(() => {
   vi.unstubAllGlobals();
   window.history.replaceState({}, "", "/");
+});
+
+describe("the bar's links are all plain text", () => {
+  it("draws Explore environment like the other links (no class of its own), and has no sound button", () => {
+    vi.stubGlobal("matchMedia", undefined);
+    render(<SiteHeader activePath="/skills" reducedMotion />);
+    const links = within(screen.getByRole("navigation", { name: "Primary navigation" })).getAllByRole("link").filter((link) => link.dataset.id);
+    expect(links.map((link) => link.textContent)).toEqual(["Home", "Skills", "Interview Q&A", "Books", "Explore environment"]);
+    for (const link of links) expect([...link.classList]).toEqual(["animated-background-item"]);
+    expect(screen.queryByRole("button", { name: /sound/i })).toBeNull();
+  });
+
+  it("marks the current page with brighter text and the soft fill, and underlines no link and fills none solid", () => {
+    const sheet = `${readFileSync("src/styles.css", "utf8")}\n${readFileSync("src/styles/navigation.css", "utf8")}`;
+    expect(sheet).not.toMatch(/\.nav-links[^{}]*\[aria-current[^{}]*\{[^}]*text-decoration:\s*underline/);
+    expect(sheet).not.toMatch(/\.site-header[^{}]*\[aria-current[^{}]*\{[^}]*text-decoration:\s*underline/);
+    expect(sheet).not.toMatch(/nav-cta/);
+  });
 });
 
 describe("current page in the navigation", () => {

@@ -1,6 +1,8 @@
 import { useEffect, useId, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { NoteEditor, type Draft } from "@/components/notebook/NoteEditor";
+import { AccountNote } from "@/components/account/AccountNote";
 import { PageHead } from "@/components/page/parts";
+import { useAccountsEnabled } from "@/account/enabled";
 import { useNotebook, WONT_KEEP } from "@/hooks/useNotebook";
 import { BOOKS_PATH } from "@/content/books";
 import {
@@ -37,6 +39,7 @@ const when = (time: number) => new Date(time).toLocaleDateString("en-GB", { day:
 export function NotebookPage() {
   const ids = useId();
   const { notes, keep, status, setStatus } = useNotebook();
+  const accounts = useAccountsEnabled();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState(ALL_CATEGORIES);
   const [tag, setTag] = useState(ALL_TAGS);
@@ -117,8 +120,9 @@ export function NotebookPage() {
 
   return (
     <main className="pf shell qa nb">
-      <p className="nb-back"><a href={BOOKS_PATH}>← Books</a></p>
-      <PageHead title="Your" em="notes." note="Your DevOps second brain. Saved in this browser, on this device." />
+      <p className="nb-backlink"><a href={BOOKS_PATH}>← Books</a></p>
+      <PageHead title="Your" em="notes." note={accounts ? "Your DevOps second brain. Saved in this browser, and in your account when you are signed in." : "Your DevOps second brain. Saved in this browser, on this device."} />
+      <AccountNote what="notes" />
 
       <div className="nb-tools">
         <div className="nb-menu" ref={menuRef}>

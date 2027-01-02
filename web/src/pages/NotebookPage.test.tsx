@@ -287,3 +287,12 @@ describe("NotebookPage", () => {
     expect(screen.getByText("No notes yet.")).toBeInTheDocument();
   });
 });
+
+describe("the back link", () => {
+  it("does not share a class with the note dialog's backdrop, which would lay a dim, click-taking layer over the whole page", () => {
+    render(<NotebookPage />);
+    const link = screen.getByRole("link", { name: "← Books" });
+    expect(link.parentElement).toHaveClass("nb-backlink");
+    expect(link.parentElement).not.toHaveClass("nb-back");
+  });
+});

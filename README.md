@@ -23,7 +23,7 @@ read-only collection for the private operations dashboard.
 | Endpoint | Purpose |
 |---|---|
 | `/` | Public bashdojo portfolio with live aggregate status |
-| `/skills`, `/about`, `/environment`, `/interview` | Public engineering pages; `/about` is the evidence route for recruiters and hiring managers, `/environment` (older address `/hiring`) puts the four reviewer services on one picture, each opening the real service behind its own Keycloak login (those four addresses are the only private ones in the public bundle), `/interview` asks the questions an interviewer would ask about the platform and answers each in the words of the page that already says it, with its sources |
+| `/skills`, `/about`, `/environment`, `/interview` | Public engineering pages; `/about` is the evidence route for recruiters and hiring managers, `/environment` (older address `/hiring`) puts the four reviewer services on one picture, each opening the real service behind its own Keycloak login (the server sends those four addresses to a signed-in visitor; the public script does not carry them), `/interview` asks the questions an interviewer would ask about the platform and answers each in the words of the page that already says it, with its sources |
 | `/dashboard` | Operations interface; detailed data is available only on the Tailscale host after Keycloak authorization |
 | `/portfolio`, `/ops`, `/hiring` | Aliases for `/`, `/dashboard` and `/environment` |
 | `/api/version` | Immutable build identity for delivery verification |

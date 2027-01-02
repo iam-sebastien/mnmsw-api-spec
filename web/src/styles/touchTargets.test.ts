@@ -12,7 +12,6 @@ const SHEETS = [
   "src/styles.css",
   ...readdirSync("src/styles").filter((name) => name.endsWith(".css")).map((name) => `src/styles/${name}`),
   "src/night/home.css",
-  "src/night/sound.css",
   "src/globe/globe.css",
 ];
 
@@ -33,7 +32,7 @@ const controlClasses = (() => {
   return found;
 })();
 
-/** The element a rule's selector ends on, without its states: "a.nav-cta" for ".nav-links a.nav-cta:hover". A pseudo-element is the drawn part of a control, not its hit area. */
+/** The element a rule's selector ends on, without its states: "a.acct-btn" for ".nav-account a.acct-btn:hover". A pseudo-element is the drawn part of a control, not its hit area. */
 const subject = (selector: string) => selector.split(/\s*[>+~]\s*|\s+/).pop()!;
 const isPseudoElement = (selector: string) => /::/.test(subject(selector));
 const targetsAControl = (selector: string) => {
@@ -90,9 +89,9 @@ describe("the smallest hit area", () => {
     expect(find("src/styles.css", 'input[type="checkbox"]::before')).toMatch(/width:\s*20px/);
   });
 
-  it("is the height of the header's call to action and of every footer link", () => {
+  it("is the height of every header link and of every footer link", () => {
     const find = (path: string, selector: string) => rules(readFileSync(path, "utf8")).filter((rule) => rule.selector === selector).map((rule) => rule.body).join(";");
-    expect(find("src/styles.css", ".nav-links a.nav-cta")).toMatch(/min-height:\s*var\(--hit\)/);
+    expect(find("src/styles.css", ".nav-links a")).toMatch(/min-height:\s*var\(--hit\)/);
     expect(find("src/styles.css", ".brand-link")).toMatch(/min-height:\s*var\(--hit\)/);
     expect(find("src/styles/navigation.css", ".footer-col a")).toMatch(/min-height:\s*var\(--hit\)/);
     expect(find("src/styles/navigation.css", ".footer-col a")).toMatch(/min-width:\s*var\(--hit\)/);

@@ -42,9 +42,10 @@ describe("saved copy build: which addresses get a page", () => {
 });
 
 describe("saved copy build: names that must not reach a public host", () => {
-  it("lets the five hosts the public bundle names on purpose through", () => {
-    expect(ALLOWED_HOSTS.size).toBe(5);
+  it("lets the one host the public bundle names on purpose through, and not the four services, whose addresses the server sends", () => {
+    expect([...ALLOWED_HOSTS]).toEqual(["keycloak.lab.internal"]);
     expect(privateNames([...ALLOWED_HOSTS].map((host) => `https://${host}/`).join(" "))).toEqual([]);
+    for (const service of ["argocd", "jenkins", "grafana", "homepage"]) expect(privateNames(`https://${service}.lab.internal/`)).toEqual([`${service}.lab.internal`]);
   });
 
   it("finds any other lab host, a tailnet host, a node address and an in-cluster service name", () => {

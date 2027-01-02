@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { endGatedServer, stubGatedServer } from "@/test/gatedServer";
 import StudyBookReader from "./StudyBookReader";
 
 /** jsdom has no layout, so every question is one page; the reader then moves from question to question, which is what these follow. */
@@ -7,8 +8,14 @@ const key = (name: string, init: KeyboardEventInit = {}) => act(() => { fireEven
 const heading = () => screen.getByRole("heading", { level: 2 });
 const bar = () => document.querySelector(".rdr-bar") as HTMLElement;
 
-beforeEach(() => window.localStorage.clear());
-afterEach(() => window.history.replaceState({}, "", "/"));
+beforeEach(() => {
+  window.localStorage.clear();
+  stubGatedServer();
+});
+afterEach(() => {
+  endGatedServer();
+  window.history.replaceState({}, "", "/");
+});
 
 describe("StudyBookReader", () => {
   it("opens a book on its first question, with the book named and its place counted", async () => {

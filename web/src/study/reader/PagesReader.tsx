@@ -3,7 +3,7 @@ import { BOOKS_PATH } from "@/content/books";
 import type { ShelfBook } from "@/content/bookshelf";
 import { sizeLabel } from "@/study/files";
 import { motionAllowed, useTwoPage, useViewport } from "./hooks";
-import { ChevronIcon, CloseIcon, ExpandIcon, FileIcon, SoundIcon, TurnIcon } from "./icons";
+import { ChevronIcon, CloseIcon, ExpandIcon, SoundIcon, TurnIcon } from "./icons";
 import { pageLayout } from "./layout";
 import type { PageSource } from "./pageSource";
 import { OPEN_MS, PageTurn, TURN_MS } from "./PageTurn";
@@ -206,7 +206,6 @@ export function PagesReader({ book, shelf, source }: { book: ShelfBook; shelf: s
       <header className="rdr-bar">
         <div className="rdr-bar__side">
           <a className="rdr-tool" href={BOOKS_PATH} aria-label="Exit to the Books shelves"><CloseIcon /> <span>Exit</span></a>
-          <a className="rdr-tool" href={book.file} target="_blank" rel="noopener" aria-label={`Open the ${book.kind === "pdf" ? "PDF" : "picture"} itself in a new tab`}><FileIcon /> <span>{book.kind === "pdf" ? "PDF" : "Picture"}</span></a>
         </div>
         <p className="rdr-where"><span>{shelf}</span> / <b>{book.title}</b></p>
         <div className="rdr-bar__side rdr-bar__end">
