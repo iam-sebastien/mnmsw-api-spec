@@ -1,0 +1,14 @@
+{
+  "id": "session-1797171558467",
+  "startedAt": "2026-12-13T14:19:18.467Z",
+  "cwd": "/Users/sebm4/homelab/mnmsw-api-spec",
+  "context": {},
+  "metrics": {
+    "edits": 0,
+    "commands": 0,
+    "tasks": 0,
+    "errors": 0
+  },
+  "endedAt": "2026-12-13T14:19:44.226Z",
+  "duration": 25760
+}
